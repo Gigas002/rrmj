@@ -1,7 +1,5 @@
 mod board;
 #[cfg(feature = "debug-menu")]
-mod debug_menu;
-#[cfg(feature = "debug-menu")]
 mod debug_setup;
 mod hand_result;
 mod help;
@@ -14,7 +12,6 @@ mod render;
 mod replay_review;
 mod rules;
 mod rules_content;
-mod scenario_menu;
 mod scores;
 mod setup;
 mod table;
@@ -46,7 +43,7 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) {
 }
 
 fn draw_main_menu_screen(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
-    menu::draw_main_menu(frame, area, app, theme);
+    app.draw_menu(frame, theme);
     if app.setup_open() {
         setup::draw_setup_popup(frame, area, app, theme);
     }

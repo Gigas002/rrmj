@@ -123,7 +123,3 @@ pub fn riichi_badge(theme: &Theme, pulsing: bool) -> Span<'static> {
         .pulsing(pulsing)
         .span(theme)
 }
-
-pub fn muted_span(text: impl Into<String>, theme: &Theme) -> Span<'static> {
-    Span::styled(text.into(), theme.muted_style())
-}

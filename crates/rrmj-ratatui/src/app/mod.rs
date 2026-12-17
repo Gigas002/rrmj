@@ -39,9 +39,13 @@ use crate::ui::input::{self, BindAction, Key, Keybinds};
 use crate::ui::{self, Flow};
 use crate::utils::unix_timestamp_string;
 use rrmj_app::recordings::{self, Library, RecordingEntry};
+use rrmj_app::scenarios;
 
 use self::path_input::PathInputAction;
 use crate::draw;
+use crate::screens::main_menu::{self, Item as MainMenuItem, MainMenu};
+use crate::screens::recordings::{self as recordings_screen, Kind as RecordingsKind, Recordings};
+use crate::screens::scenarios::{self as scenarios_screen, Scenarios, Source};
 use rrmj_app::TimerKind;
 use rrmj_app::text::{self, describe_event, format_decision_timer};
 use rrmj_app::{Match, SystemClock};
@@ -83,18 +87,16 @@ pub enum Screen {
     ReplayReview,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MainMenuMode {
-    Root,
-    LoadGame,
-    Replays,
-    Scenarios,
-    #[cfg(feature = "debug-menu")]
-    Debug,
+/// The menu screen under the main menu's dialogs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Menu {
+    /// The main menu.
+    Main(MainMenu),
+    /// The saves or the replays.
+    Recordings(Recordings),
+    /// Scenario packs.
+    Scenarios(Scenarios),
 }
-
-pub(crate) const REPLAYS_MENU_INDEX: usize = 2;
-pub(crate) const ROOT_MENU_LEN: usize = if cfg!(feature = "debug-menu") { 7 } else { 6 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TableMode {
@@ -111,20 +113,12 @@ pub struct App {
     screen: Screen,
     settings: Settings,
     settings_field: SettingsField,
-    menu_index: usize,
-    main_menu_mode: MainMenuMode,
-    load_entries: Vec<RecordingEntry>,
-    replay_entries: Vec<RecordingEntry>,
+    /// The menu screen shown while no match or replay is.
+    menu: Menu,
     replay_review: Option<ReplayReview>,
-    scenario_entries: Vec<rrmj_app::ScenarioEntry>,
-    scenario_filter_tag: Option<String>,
     scenario_setup: Option<LoadGameSetup>,
     import_scenario: Option<PathInputDialog>,
     import_scenario_target: scenario_menu::ImportScenarioTarget,
-    #[cfg(feature = "debug-menu")]
-    debug_entries: Vec<rrmj_app::ScenarioEntry>,
-    #[cfg(feature = "debug-menu")]
-    debug_filter_tag: Option<String>,
     setup: Option<NewGameSetup>,
     load_setup: Option<LoadGameSetup>,
     #[cfg(feature = "debug-menu")]
@@ -170,20 +164,11 @@ impl App {
             screen: Screen::MainMenu,
             settings,
             settings_field: SettingsField::Theme,
-            menu_index: 0,
-            main_menu_mode: MainMenuMode::Root,
-            load_entries: Vec::new(),
-            replay_entries: Vec::new(),
+            menu: Menu::Main(MainMenu::default()),
             replay_review: None,
-            scenario_entries: Vec::new(),
-            scenario_filter_tag: None,
             scenario_setup: None,
             import_scenario: None,
             import_scenario_target: scenario_menu::ImportScenarioTarget::Player,
-            #[cfg(feature = "debug-menu")]
-            debug_entries: Vec::new(),
-            #[cfg(feature = "debug-menu")]
-            debug_filter_tag: None,
             setup: None,
             load_setup: None,
             #[cfg(feature = "debug-menu")]
@@ -301,8 +286,7 @@ impl App {
         self.hand_result = None;
         self.game_summary = None;
         self.screen = Screen::MainMenu;
-        self.main_menu_mode = MainMenuMode::Root;
-        self.menu_index = 0;
+        self.menu = Menu::Main(MainMenu::default());
         self.table_mode = TableMode::Normal;
         self.scores_open = false;
         self.recommendations_open = false;
@@ -529,7 +513,7 @@ impl App {
         }
 
         match self.screen {
-            Screen::MainMenu => self.handle_main_menu(&key, action),
+            Screen::MainMenu => self.handle_menu(key),
             Screen::Table => self.handle_table(&key, action),
             Screen::ReplayReview => self.handle_replay_review_key(&key, action),
         }
@@ -643,166 +627,144 @@ impl App {
         Ok(())
     }
 
-    fn handle_main_menu(
-        &mut self,
-        key: &KeyEvent,
-        action: Option<BindAction>,
-    ) -> Result<(), AppError> {
-        #[cfg(feature = "debug-menu")]
-        {
-            self.handle_debug_mode_menu(key, action)
-        }
-
-        #[cfg(not(feature = "debug-menu"))]
-        {
-            if self.main_menu_mode == MainMenuMode::LoadGame {
-                return self.handle_load_game_menu(key, action);
-            }
-            if self.main_menu_mode == MainMenuMode::Replays {
-                return self.handle_replays_menu(key, action);
-            }
-            if self.main_menu_mode == MainMenuMode::Scenarios {
-                return self.handle_scenarios_menu(key, action);
-            }
-
-            if self.is_activate(key) {
-                return match self.menu_index {
-                    0 => {
-                        self.setup = Some(NewGameSetup::new(
-                            self.settings.default_difficulty,
-                            self.settings.human_seat,
-                            self.settings.timers(),
-                        ));
+    /// Hands `key` to the menu screen and acts on what it asks for.
+    fn handle_menu(&mut self, key: KeyEvent) -> Result<(), AppError> {
+        let key = Key::new(key.code, key.modifiers);
+        let keys = &self.settings.keybinds;
+        match &mut self.menu {
+            Menu::Main(menu) => match menu.key(key, keys) {
+                main_menu::Outcome::Stay => Ok(()),
+                main_menu::Outcome::Chosen(item) => self.choose(item),
+                main_menu::Outcome::Quit => {
+                    self.leave_match(Leave::Quit);
+                    Ok(())
+                }
+            },
+            Menu::Recordings(list) => {
+                let kind = list.kind();
+                match list.key(key, keys) {
+                    recordings_screen::Outcome::Stay => Ok(()),
+                    recordings_screen::Outcome::Back => {
+                        self.menu = Menu::Main(MainMenu::at(kind.item()));
                         Ok(())
                     }
-                    1 => self.open_load_game_menu(),
-                    REPLAYS_MENU_INDEX => self.open_replays_menu(),
-                    scenario_menu::SCENARIOS_MENU_INDEX => self.open_scenarios_menu(),
-                    scenario_menu::SETTINGS_MENU_INDEX => {
-                        self.settings_field = SettingsField::Theme;
-                        self.settings_open = true;
-                        Ok(())
-                    }
-                    _ => {
+                    recordings_screen::Outcome::Open(entry) => match kind {
+                        RecordingsKind::Saves => self.open_load_seat_picker(entry),
+                        RecordingsKind::Replays => self.open_replay_review(entry),
+                    },
+                    recordings_screen::Outcome::Quit => {
                         self.leave_match(Leave::Quit);
                         Ok(())
                     }
-                };
-            }
-
-            let max = ROOT_MENU_LEN.saturating_sub(1);
-            match action {
-                Some(BindAction::MenuUp) => {
-                    self.menu_index = self.menu_index.saturating_sub(1);
                 }
-                Some(BindAction::MenuDown) => {
-                    self.menu_index = (self.menu_index + 1).min(max);
+            }
+            Menu::Scenarios(list) => {
+                let source = list.source().clone();
+                match list.key(key, keys) {
+                    scenarios_screen::Outcome::Stay => Ok(()),
+                    scenarios_screen::Outcome::Back => {
+                        self.menu = Menu::Main(MainMenu::at(source.item()));
+                        Ok(())
+                    }
+                    scenarios_screen::Outcome::Import => {
+                        self.open_import_scenario(match source {
+                            Source::Player(_) => scenario_menu::ImportScenarioTarget::Player,
+                            #[cfg(feature = "debug-menu")]
+                            Source::Debug => scenario_menu::ImportScenarioTarget::Debug,
+                        });
+                        Ok(())
+                    }
+                    scenarios_screen::Outcome::Open(entry) => match source {
+                        Source::Player(_) => self.open_scenario_seat_picker(entry),
+                        #[cfg(feature = "debug-menu")]
+                        Source::Debug => self.open_debug_seat_picker(entry),
+                    },
+                    scenarios_screen::Outcome::Quit => {
+                        self.leave_match(Leave::Quit);
+                        Ok(())
+                    }
                 }
-                Some(BindAction::Quit) => self.leave_match(Leave::Quit),
-                _ => {}
             }
-            Ok(())
         }
     }
 
-    fn open_load_game_menu(&mut self) -> Result<(), AppError> {
-        self.load_entries = self.library().list(GameStatus::InProgress)?;
-        self.main_menu_mode = MainMenuMode::LoadGame;
-        self.menu_index = 0;
-        if self.load_entries.is_empty() {
-            self.status = "No in-progress saves found".into();
+    /// Acts on the main menu's `item`.
+    fn choose(&mut self, item: MainMenuItem) -> Result<(), AppError> {
+        match item {
+            MainMenuItem::NewGame => {
+                self.setup = Some(NewGameSetup::new(
+                    self.settings.default_difficulty,
+                    self.settings.human_seat,
+                    self.settings.timers(),
+                ));
+            }
+            MainMenuItem::Saves => self.open_recordings(RecordingsKind::Saves)?,
+            MainMenuItem::Replays => self.open_recordings(RecordingsKind::Replays)?,
+            MainMenuItem::Scenarios => {
+                let dir = self.settings.resolved_scenarios_dir();
+                self.open_scenarios(Source::Player(dir))?;
+            }
+            #[cfg(feature = "debug-menu")]
+            MainMenuItem::Debug => self.open_scenarios(Source::Debug)?,
+            MainMenuItem::Settings => {
+                self.settings_field = SettingsField::Theme;
+                self.settings_open = true;
+            }
+            MainMenuItem::Exit => self.leave_match(Leave::Quit),
+        }
+        Ok(())
+    }
+
+    /// Lists the saves or the replays.
+    fn open_recordings(&mut self, kind: RecordingsKind) -> Result<(), AppError> {
+        let entries = self.library().list(kind.status())?;
+        self.status = if entries.is_empty() {
+            match kind {
+                RecordingsKind::Saves => "No in-progress saves found".into(),
+                RecordingsKind::Replays => "No finished replays found".into(),
+            }
         } else {
-            self.status.clear();
-        }
+            String::new()
+        };
+        self.menu = Menu::Recordings(Recordings::new(kind, entries));
         Ok(())
     }
 
-    fn open_replays_menu(&mut self) -> Result<(), AppError> {
-        self.replay_entries = self.library().list(GameStatus::Finished)?;
-        self.main_menu_mode = MainMenuMode::Replays;
-        self.menu_index = 0;
-        if self.replay_entries.is_empty() {
-            self.status = "No finished replays found".into();
+    /// Lists the scenarios of `source`.
+    fn open_scenarios(&mut self, source: Source) -> Result<(), AppError> {
+        let dir = match &source {
+            Source::Player(dir) => dir.clone(),
+            #[cfg(feature = "debug-menu")]
+            Source::Debug => crate::paths::bundled_debug_scenarios_dir(),
+        };
+        let entries = scenarios::list(&dir)?;
+        self.status = if !entries.is_empty() {
+            String::new()
+        } else if matches!(source, Source::Player(_)) {
+            format!("No scenarios in {} (press i to import)", dir.display())
         } else {
-            self.status.clear();
-        }
+            format!("No scenarios in {}", dir.display())
+        };
+        self.menu = Menu::Scenarios(Scenarios::new(source, entries));
         Ok(())
     }
 
-    fn handle_load_game_menu(
-        &mut self,
-        key: &KeyEvent,
-        action: Option<BindAction>,
-    ) -> Result<(), AppError> {
-        if self.settings.keybinds.is_bound(key, BindAction::Back) {
-            self.main_menu_mode = MainMenuMode::Root;
-            self.menu_index = 1;
-            return Ok(());
-        }
-        if self.load_entries.is_empty() {
-            if self.is_activate(key) || self.settings.keybinds.is_bound(key, BindAction::Back) {
-                self.main_menu_mode = MainMenuMode::Root;
-                self.menu_index = 1;
-            }
-            return Ok(());
-        }
-        if self.is_activate(key) {
-            return self.open_load_seat_picker();
-        }
-        let max = self.load_entries.len().saturating_sub(1);
-        match action {
-            Some(BindAction::MenuUp) => {
-                self.menu_index = self.menu_index.saturating_sub(1);
-            }
-            Some(BindAction::MenuDown) => {
-                self.menu_index = (self.menu_index + 1).min(max);
-            }
-            Some(BindAction::Quit) => self.leave_match(Leave::Quit),
-            _ => {}
-        }
-        Ok(())
+    /// The menu screen shown while no match or replay is.
+    pub fn menu(&self) -> &Menu {
+        &self.menu
     }
 
-    fn handle_replays_menu(
-        &mut self,
-        key: &KeyEvent,
-        action: Option<BindAction>,
-    ) -> Result<(), AppError> {
-        if self.settings.keybinds.is_bound(key, BindAction::Back) {
-            self.main_menu_mode = MainMenuMode::Root;
-            self.menu_index = REPLAYS_MENU_INDEX;
-            return Ok(());
+    /// Draws the menu screen.
+    pub fn draw_menu(&self, frame: &mut ratatui::Frame, theme: &Theme) {
+        let keys = &self.settings.keybinds;
+        match &self.menu {
+            Menu::Main(menu) => menu.draw(keys, theme, frame),
+            Menu::Recordings(list) => list.draw(keys, theme, frame),
+            Menu::Scenarios(list) => list.draw(keys, theme, frame),
         }
-        if self.replay_entries.is_empty() {
-            if self.is_activate(key) || self.settings.keybinds.is_bound(key, BindAction::Back) {
-                self.main_menu_mode = MainMenuMode::Root;
-                self.menu_index = REPLAYS_MENU_INDEX;
-            }
-            return Ok(());
-        }
-        if self.is_activate(key) {
-            return self.open_replay_review();
-        }
-        let max = self.replay_entries.len().saturating_sub(1);
-        match action {
-            Some(BindAction::MenuUp) => {
-                self.menu_index = self.menu_index.saturating_sub(1);
-            }
-            Some(BindAction::MenuDown) => {
-                self.menu_index = (self.menu_index + 1).min(max);
-            }
-            Some(BindAction::Quit) => self.leave_match(Leave::Quit),
-            _ => {}
-        }
-        Ok(())
     }
 
-    fn open_replay_review(&mut self) -> Result<(), AppError> {
-        let entry = self
-            .replay_entries
-            .get(self.menu_index)
-            .cloned()
-            .ok_or(AppError::NothingSelected("replay"))?;
+    fn open_replay_review(&mut self, entry: RecordingEntry) -> Result<(), AppError> {
         let recording = recordings::read(&entry.path)?;
         let title = recording
             .meta
@@ -824,7 +786,6 @@ impl App {
     fn close_replay_review(&mut self) {
         self.replay_review = None;
         self.screen = Screen::MainMenu;
-        self.main_menu_mode = MainMenuMode::Replays;
     }
 
     fn tick_replay(&mut self) -> Result<(), AppError> {
@@ -890,12 +851,7 @@ impl App {
         Ok(())
     }
 
-    fn open_load_seat_picker(&mut self) -> Result<(), AppError> {
-        let entry = self
-            .load_entries
-            .get(self.menu_index)
-            .cloned()
-            .ok_or(AppError::NothingSelected("save"))?;
+    fn open_load_seat_picker(&mut self, entry: RecordingEntry) -> Result<(), AppError> {
         let recording = recordings::read(&entry.path)?;
         if recording.game_status != GameStatus::InProgress {
             self.status = "Only in-progress saves can be loaded".into();
@@ -911,7 +867,6 @@ impl App {
             self.settings.human_seat,
             self.settings.timers(),
         ));
-        self.main_menu_mode = MainMenuMode::Root;
         Ok(())
     }
 
@@ -919,7 +874,6 @@ impl App {
         let action = self.settings.keybinds.action_for(&key);
         if self.settings.keybinds.is_bound(&key, BindAction::Back) {
             self.load_setup = None;
-            self.main_menu_mode = MainMenuMode::LoadGame;
             return Ok(());
         }
         if self.is_activate(&key) {
@@ -1380,22 +1334,6 @@ impl App {
         Theme::named(&self.settings.theme)
     }
 
-    pub const fn menu_index(&self) -> usize {
-        self.menu_index
-    }
-
-    pub const fn main_menu_mode(&self) -> MainMenuMode {
-        self.main_menu_mode
-    }
-
-    pub fn load_entries(&self) -> &[RecordingEntry] {
-        &self.load_entries
-    }
-
-    pub fn replay_entries(&self) -> &[RecordingEntry] {
-        &self.replay_entries
-    }
-
     pub fn replay_review(&self) -> Option<&ReplayReview> {
         self.replay_review.as_ref()
     }
@@ -1410,10 +1348,6 @@ impl App {
 
     pub fn resume_setup_open(&self) -> bool {
         self.load_setup.is_some() || self.scenario_setup.is_some()
-    }
-
-    pub const fn debug_menu_enabled(&self) -> bool {
-        cfg!(feature = "debug-menu")
     }
 
     pub fn human_seat_active(&self) -> usize {

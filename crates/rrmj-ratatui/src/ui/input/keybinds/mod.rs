@@ -113,6 +113,23 @@ impl Keybinds {
             .unwrap_or_else(|| fallback_chord(action))
     }
 
+    /// Whether `key` is the one bound to `action`: a forward lookup, so a key several
+    /// actions share answers for each of them.
+    pub fn pressed(&self, key: KeyChord, action: BindAction) -> bool {
+        self.chord(action) == key
+    }
+
+    /// Whether `key` selects, confirms or continues: what Enter does by default.
+    pub fn activates(&self, key: KeyChord) -> bool {
+        [
+            BindAction::MenuSelect,
+            BindAction::Confirm,
+            BindAction::Continue,
+        ]
+        .into_iter()
+        .any(|action| self.pressed(key, action))
+    }
+
     pub fn action_for(&self, event: &ratatui::crossterm::event::KeyEvent) -> Option<BindAction> {
         let chord = KeyChord::new(event.code, event.modifiers);
         self.reverse.get(&chord).copied()

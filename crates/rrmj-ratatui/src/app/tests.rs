@@ -89,10 +89,13 @@ fn a_corrupt_save_does_not_break_the_menus() {
     )
     .unwrap();
 
-    app.open_load_game_menu().expect("load menu opens");
-    assert!(app.load_entries.is_empty());
-    app.open_replays_menu().expect("replays menu opens");
-    assert!(app.replay_entries.is_empty());
+    for kind in [RecordingsKind::Saves, RecordingsKind::Replays] {
+        app.open_recordings(kind).expect("the list opens");
+        let Menu::Recordings(list) = &app.menu else {
+            panic!("not a list: {:?}", app.menu);
+        };
+        assert!(list.entries().is_empty());
+    }
 }
 
 #[test]
@@ -111,13 +114,21 @@ fn errors_are_reported_not_fatal() {
 fn launch_scenario(dir: &std::path::Path, name: &str) -> App {
     let mut app = app_in(dir);
     app.settings.scenarios_dir = Some(crate::paths::bundled_debug_scenarios_dir());
-    app.open_scenarios_menu().expect("scenarios menu");
-    let index = app
-        .filtered_scenario_entries()
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Enter);
+    let Menu::Scenarios(list) = &app.menu else {
+        panic!("not the scenarios: {:?}", app.menu);
+    };
+    let index = list
+        .shown()
         .iter()
         .position(|entry| entry.path.file_stem().is_some_and(|stem| stem == name))
         .expect("scenario listed");
-    app.menu_index = index;
+    for _ in 0..index {
+        press(&mut app, KeyCode::Down);
+    }
     press(&mut app, KeyCode::Enter);
     let setup = app.scenario_setup.as_mut().expect("seat picker open");
     setup.selected = LoadSetupField::Confirm;
@@ -154,13 +165,13 @@ fn keys_in_the_scenario_seat_picker_stay_there() {
     let dir = tempfile::tempdir().unwrap();
     let mut app = app_in(dir.path());
     app.settings.scenarios_dir = Some(crate::paths::bundled_debug_scenarios_dir());
-    app.open_scenarios_menu().unwrap();
+    app.choose(MainMenuItem::Scenarios).unwrap();
     press(&mut app, KeyCode::Enter);
     assert!(app.scenario_setup.is_some());
-    let menu_index = app.menu_index;
+    let menu = app.menu.clone();
     press(&mut app, KeyCode::Down);
     press(&mut app, KeyCode::Down);
-    assert_eq!(app.menu_index, menu_index, "the menu below did not move");
+    assert_eq!(app.menu, menu, "the menu below did not move");
 }
 
 #[test]

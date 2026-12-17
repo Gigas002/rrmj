@@ -80,3 +80,13 @@ help = "?"
         KeyChord::new(KeyCode::Char('q'), KeyModifiers::empty())
     );
 }
+
+#[test]
+fn pressed_answers_for_every_action_sharing_a_key() {
+    let binds = Keybinds::default_map();
+    let enter = KeyChord::new(KeyCode::Enter, KeyModifiers::NONE);
+    assert!(binds.pressed(enter, BindAction::MenuSelect));
+    assert!(binds.pressed(enter, BindAction::Confirm));
+    assert!(binds.activates(enter));
+    assert!(!binds.activates(KeyChord::new(KeyCode::Esc, KeyModifiers::NONE)));
+}

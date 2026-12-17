@@ -3,7 +3,8 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
-use crate::app::{App, MainMenuMode, Screen};
+use crate::app::{App, Menu, Screen};
+use crate::screens::scenarios::Source;
 use crate::ui::input::{BindAction, action_label, format_chord};
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
@@ -65,7 +66,7 @@ pub fn draw_help_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, theme:
         )));
     }
 
-    if app.main_menu_mode() == MainMenuMode::Scenarios {
+    if matches!(app.menu(), Menu::Scenarios(list) if matches!(list.source(), Source::Player(_))) {
         lines.push(Line::from(""));
         lines.push(Line::from(Span::styled(
             "Scenarios (community packs)",
@@ -77,7 +78,7 @@ pub fn draw_help_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, theme:
     }
 
     #[cfg(feature = "debug-menu")]
-    if app.main_menu_mode() == MainMenuMode::Debug {
+    if matches!(app.menu(), Menu::Scenarios(list) if matches!(list.source(), Source::Debug)) {
         lines.push(Line::from(""));
         lines.push(Line::from(Span::styled(
             "Debug scenarios (repo CI fixtures)",

@@ -1,0 +1,53 @@
+use ratatui::Terminal;
+use ratatui::backend::TestBackend;
+
+use super::*;
+
+fn screen(props: &Props, width: u16, height: u16) -> Vec<String> {
+    let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+    let Ok(_) = terminal.draw(|f| render(props, &Theme::dark(), f, f.area()));
+    let buf = terminal.backend().buffer();
+    (0..height)
+        .map(|y| (0..width).map(|x| buf[(x, y)].symbol()).collect())
+        .collect()
+}
+
+#[test]
+fn the_art_the_box_and_the_hints() {
+    let props = Props {
+        title: "Main menu".into(),
+        lines: vec![
+            MenuLine::Item {
+                label: "Start".into(),
+                detail: None,
+                selected: true,
+            },
+            MenuLine::Item {
+                label: "Load".into(),
+                detail: Some("2 saves".into()),
+                selected: false,
+            },
+            MenuLine::Blank,
+            MenuLine::Hint("f filter".into()),
+        ],
+        hints: vec![Hint::new("q", "quit")],
+    };
+    let rows = screen(&props, 40, 20);
+    assert!(rows[0].starts_with("┌rrmj"), "{rows:?}");
+    assert!(rows[2].contains("██████"), "{rows:?}");
+    assert!(rows[8].starts_with("┌Main menu"), "{rows:?}");
+    assert_eq!(rows[9].trim_matches(|c| c == '│' || c == ' '), "> Start");
+    assert_eq!(
+        rows[10].trim_matches(|c| c == '│' || c == ' '),
+        "Load — 2 saves"
+    );
+    assert_eq!(rows[12].trim_matches(|c| c == '│' || c == ' '), "f filter");
+    assert_eq!(rows[17].trim(), "q quit");
+}
+
+#[test]
+fn menu_hints_name_the_bound_keys() {
+    let hints = menu_hints(&Keybinds::default_map());
+    let keys: Vec<&str> = hints.iter().map(|h| h.key.as_str()).collect();
+    assert_eq!(keys, ["Up/Down", "Enter", "h", "?"]);
+}

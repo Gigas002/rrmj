@@ -10,11 +10,13 @@ mod error;
 mod draw;
 mod logger;
 mod paths;
+mod screens;
 mod settings;
 #[cfg(test)]
 mod testing;
 mod ui;
 mod utils;
+mod widgets;
 
 use std::process::ExitCode;
 

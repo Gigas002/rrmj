@@ -1,14 +1,10 @@
-use ratatui::crossterm::event::{KeyCode, KeyEvent};
+use ratatui::crossterm::event::KeyEvent;
 
 use super::path_input::{PathInputAction, PathInputDialog};
-use super::{App, LoadGameSetup, LoadSetupField, MainMenuMode, ResumeSetupKind, Screen, TableMode};
+use super::{App, LoadGameSetup, LoadSetupField, Menu, ResumeSetupKind, Screen, TableMode};
 use crate::error::AppError;
 use crate::ui::input::BindAction;
 use rrmj_app::scenarios::{self, ScenarioEntry};
-
-pub const SCENARIOS_MENU_INDEX: usize = 3;
-
-pub const SETTINGS_MENU_INDEX: usize = if cfg!(feature = "debug-menu") { 5 } else { 4 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImportScenarioTarget {
@@ -29,39 +25,6 @@ impl App {
             return Ok(true);
         }
         Ok(false)
-    }
-
-    pub(super) fn open_scenarios_menu(&mut self) -> Result<(), AppError> {
-        let dir = self.settings.resolved_scenarios_dir();
-        self.scenario_entries = scenarios::list(&dir)?;
-        self.scenario_filter_tag = None;
-        self.main_menu_mode = MainMenuMode::Scenarios;
-        self.menu_index = 0;
-        if self.scenario_entries.is_empty() {
-            self.status = format!("No scenarios in {} (press i to import)", dir.display());
-        } else {
-            self.status.clear();
-        }
-        Ok(())
-    }
-
-    fn cycle_scenario_filter(&mut self) -> Result<(), AppError> {
-        if self.main_menu_mode != MainMenuMode::Scenarios {
-            return Ok(());
-        }
-        let tags = scenarios::all_tags(&self.scenario_entries);
-        self.scenario_filter_tag = match &self.scenario_filter_tag {
-            None => tags.first().cloned(),
-            Some(current) => {
-                let pos = tags.iter().position(|t| t == current);
-                match pos {
-                    Some(i) if i + 1 < tags.len() => Some(tags[i + 1].clone()),
-                    _ => None,
-                }
-            }
-        };
-        self.menu_index = 0;
-        Ok(())
     }
 
     fn default_import_scenario_path(&self, target: ImportScenarioTarget) -> std::path::PathBuf {
@@ -113,7 +76,9 @@ impl App {
                                 match scenarios::import(&dir, &setup.resume.entry.path) {
                                     Ok(copied) => {
                                         setup.resume.entry.path = copied;
-                                        self.scenario_entries = scenarios::list(&dir)?;
+                                        if let Menu::Scenarios(list) = &mut self.menu {
+                                            list.reload(scenarios::list(&dir)?);
+                                        }
                                     }
                                     Err(err) => {
                                         self.status = format!("Import failed: {err}");
@@ -121,7 +86,6 @@ impl App {
                                     }
                                 }
                                 self.scenario_setup = Some(setup);
-                                self.main_menu_mode = MainMenuMode::Root;
                             }
                             #[cfg(feature = "debug-menu")]
                             ImportScenarioTarget::Debug => {
@@ -138,7 +102,6 @@ impl App {
                                     resume.recording,
                                     self.settings.human_seat,
                                 ));
-                                self.main_menu_mode = MainMenuMode::Root;
                             }
                         }
                         self.close_import_scenario();
@@ -151,57 +114,10 @@ impl App {
         Ok(())
     }
 
-    pub(super) fn handle_scenarios_menu(
+    pub(super) fn open_scenario_seat_picker(
         &mut self,
-        key: &KeyEvent,
-        action: Option<BindAction>,
+        entry: ScenarioEntry,
     ) -> Result<(), AppError> {
-        if key.code == KeyCode::Char('i') {
-            self.open_import_scenario(ImportScenarioTarget::Player);
-            return Ok(());
-        }
-        if key.code == KeyCode::Char('f') {
-            return self.cycle_scenario_filter();
-        }
-        if self.keybinds().is_bound(key, BindAction::Back) {
-            self.main_menu_mode = MainMenuMode::Root;
-            self.menu_index = SCENARIOS_MENU_INDEX;
-            self.scenario_filter_tag = None;
-            return Ok(());
-        }
-        let filtered = self.filtered_scenario_entries();
-        if filtered.is_empty() {
-            if self.is_activate(key) || self.keybinds().is_bound(key, BindAction::Back) {
-                self.main_menu_mode = MainMenuMode::Root;
-                self.menu_index = SCENARIOS_MENU_INDEX;
-            }
-            return Ok(());
-        }
-        if self.is_activate(key) {
-            let index = self.menu_index;
-            return self.open_scenario_seat_picker(index);
-        }
-        let max = filtered.len().saturating_sub(1);
-        match action {
-            Some(BindAction::MenuUp) => {
-                self.menu_index = self.menu_index.saturating_sub(1);
-            }
-            Some(BindAction::MenuDown) => {
-                self.menu_index = (self.menu_index + 1).min(max);
-            }
-            Some(BindAction::Quit) => self.quit = true,
-            _ => {}
-        }
-        Ok(())
-    }
-
-    fn open_scenario_seat_picker(&mut self, index: usize) -> Result<(), AppError> {
-        let entry =
-            scenarios::filter_by_tag(&self.scenario_entries, self.scenario_filter_tag.as_deref())
-                .into_iter()
-                .nth(index)
-                .cloned()
-                .ok_or(AppError::NothingSelected("scenario"))?;
         let recording = rrmj_app::recordings::read(&entry.path)?;
         recording.validate().map_err(AppError::Engine)?;
         self.scenario_setup = Some(LoadGameSetup::from_scenario(
@@ -210,7 +126,6 @@ impl App {
             self.settings.human_seat,
             self.settings.timers(),
         ));
-        self.main_menu_mode = MainMenuMode::Root;
         Ok(())
     }
 
@@ -218,7 +133,6 @@ impl App {
         let action = self.keybinds().action_for(&key);
         if self.keybinds().is_bound(&key, BindAction::Back) {
             self.scenario_setup = None;
-            self.main_menu_mode = MainMenuMode::Scenarios;
             return Ok(());
         }
         if self.is_activate(&key) {
@@ -262,14 +176,6 @@ impl App {
         self.screen = Screen::Table;
         self.status = format!("Scenario: {title}");
         self.settle_loaded_game()
-    }
-
-    pub fn scenario_filter_tag(&self) -> Option<&str> {
-        self.scenario_filter_tag.as_deref()
-    }
-
-    pub fn filtered_scenario_entries(&self) -> Vec<&ScenarioEntry> {
-        scenarios::filter_by_tag(&self.scenario_entries, self.scenario_filter_tag.as_deref())
     }
 
     pub fn resume_setup(&self) -> Option<(&LoadGameSetup, ResumeSetupKind)> {

@@ -43,9 +43,6 @@ pub enum AppError {
         /// What is wrong, and where.
         detail: String,
     },
-    /// An action needed a selected entry and there was none.
-    #[error("no {0} selected")]
-    NothingSelected(&'static str),
     /// The log file can't be opened.
     #[error("cannot open the log file {}: {source}", path.display())]
     LogFile {
@@ -69,7 +66,7 @@ impl AppError {
             | Self::Config { .. }
             | Self::LogFile { .. }
             | Self::NoTerminal => 2,
-            Self::Engine(_) | Self::App(_) | Self::Terminal(_) | Self::NothingSelected(_) => 1,
+            Self::Engine(_) | Self::App(_) | Self::Terminal(_) => 1,
         }
     }
 }

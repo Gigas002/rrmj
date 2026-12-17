@@ -95,7 +95,7 @@ from step R.8 on, with no exceptions; the `crates` gate keeps it so.
 | rrmj-ratatui | `app/` | Terminal check, setup and restore; runs the root screen |
 | rrmj-ratatui | `ui/` | The loop (`Screen`, injected `Clock` and `Events`), `input/` (keys, keybinds) |
 | rrmj-ratatui | `screens/` | One folder per screen or overlay below: `mod.rs` + `view_model/` + `view/` |
-| rrmj-ratatui | `widgets/` | Domain-aware pieces: `playfield`, `seat_panel`, `center_panel`, `action_bar`, `recording_list`, `scenario_list` |
+| rrmj-ratatui | `widgets/` | Domain-aware pieces: `menu_frame`, `recording_list`, `scenario_list`, `playfield`, `seat_panel`, `center_panel`, `action_bar` |
 
 **Crate rules**: `rrmj-app` and `rrmj-ratatui-ui` join the workspace (R.4, R.8);
 `serde_json` leaves `rrmj-core` (R.4).
@@ -104,7 +104,7 @@ from step R.8 on, with no exceptions; the `crates` gate keeps it so.
 the overlays open over it, and the status line.
 
 ```text
-main_menu: the start; → new_game, saves, replays, scenarios, settings, (debug), quit
+main_menu: the start; → new_game, recordings (saves, replays), scenarios (player's, debug), settings, quit
 ┌ rrmj ──────────────────────────────┐
 │        ██████  ██████  ███ ...     │
 └────────────────────────────────────┘
@@ -117,12 +117,13 @@ main_menu: the start; → new_game, saves, replays, scenarios, settings, (debug)
 │             Exit                   │
 └────────────────────────────────────┘
  ↑/↓ navigate  enter select  h help  ? rules
-view model: title, items (label, selected), hints; widgets: —; design system: menu, hints
+view model: title, items (label, selected), hints; widgets: menu_frame; design system: menu_item, hints
 ```
 
 ```text
-saves / replays / scenarios: lists of recordings or packs; enter → resume (saves,
-scenarios) or replay; esc → main_menu; scenarios: f filter by tag, i import a path
+recordings (saves or replays) / scenarios (the player's, or debug's): lists of recordings
+or packs; enter → resume (saves, scenarios) or replay; esc → main_menu, on the entry that
+opened them; scenarios: f filter by tag, i import a path
 ┌ Scenarios ─────────────────────────────────┐
 │ > [calls] Chi from the left — kamicha only │
 │   [yaku] Pinfu ron — ryanmen wait          │
@@ -130,7 +131,7 @@ scenarios) or replay; esc → main_menu; scenarios: f filter by tag, i import a 
 │ [calls] f cycle tag filter  i import       │
 └────────────────────────────────────────────┘
 view model: title, rows (label, detail, selected) or empty message, filter, hints;
-widgets: recording_list, scenario_list; design system: menu, hints
+widgets: menu_frame, recording_list, scenario_list; design system: menu_item, hints
 ```
 
 ```text
@@ -206,7 +207,7 @@ view models: items or text and hints; design system: dialog, menu, text_input, s
 ```
 
 ```text
-replay: a finished match, stepped or autoplayed; tab/1–4 view seat; esc → replays
+replay: a finished match, stepped or autoplayed; tab/1–4 view seat; esc → recordings
 ┌ Replay ─────────── (the playfield) ┐
 Event 12/340 · paused · View East (You) · Discard · title
 ┌ Replay info ──────┐┌ Event log ──────────┐
@@ -285,7 +286,8 @@ done before the restructure.
   terminal exits 2.
 - [x] R.10 `ui/`: the loop with injected `Clock` and `Events`, `input/` keys and
   keybinds; the root screen routes; test: the loop on scripted keys and a manual clock.
-- [ ] R.11 Screens `main_menu`, `saves`, `replays`, `scenarios` (state, view model, view).
+- [x] R.11 Screens `main_menu`, `recordings` (saves, replays), `scenarios` (state, view model,
+  view).
 - [ ] R.12 Screens `new_game`, `resume`, `settings`.
 - [ ] R.13 Screen `table` and the widgets `playfield`, `seat_panel`, `center_panel`,
   `action_bar`.
@@ -359,3 +361,7 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
 - [x] R.10 `ui/`: the template's loop (`Screen`, `Flow`, `FRAME`) on an injected `Clock` and
   `Events`, `ui/input/` (presses only) with the keybinds; `App` is the root screen and
   takes its time from the loop; the old drawing code waits in `draw/` until R.16.
+- [x] R.11 Screens `main_menu`, `recordings` (`Kind`: saves or replays) and `scenarios`
+  (`Source`: the player's or debug's), each state + view model + view, on the widgets
+  `menu_frame`, `recording_list` and `scenario_list`; a screen's keys return an `Outcome`
+  the root acts on, and hand it the entry chosen, so "nothing selected" can't happen.
