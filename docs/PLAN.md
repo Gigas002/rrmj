@@ -95,7 +95,7 @@ from step R.8 on, with no exceptions; the `crates` gate keeps it so.
 | rrmj-ratatui | `app/` | Terminal check, setup and restore; runs the root screen |
 | rrmj-ratatui | `ui/` | The loop (`Screen`, injected `Clock` and `Events`), `input/` (keys, keybinds) |
 | rrmj-ratatui | `screens/` | One folder per screen or overlay below: `mod.rs` + `view_model/` + `view/` |
-| rrmj-ratatui | `widgets/` | Domain-aware pieces: `menu_frame`, `recording_list`, `scenario_list`, `playfield`, `seat_panel`, `center_panel`, `action_bar` |
+| rrmj-ratatui | `widgets/` | Domain-aware pieces: `key_hints`, `menu_frame`, `recording_list`, `scenario_list`, `form_dialog`, `seat_row`, `playfield`, `seat_panel`, `center_panel`, `action_bar` |
 
 **Crate rules**: `rrmj-app` and `rrmj-ratatui-ui` join the workspace (R.4, R.8);
 `serde_json` leaves `rrmj-core` (R.4).
@@ -146,7 +146,8 @@ new_game: seats, difficulties, timers; enter on Start → table
 │ Call response timer: 5 s            │
 │ > Start match                       │
 └─────────────────────────────────────┘
-view model: rows (label, value, selected), confirm, hints; design system: dialog, form
+view model: seats, rows (label, value, selected), confirm, hints; widgets: form_dialog,
+seat_row, key_hints; design system: dialog, field, form, hints
 ```
 
 ```text
@@ -158,7 +159,8 @@ resume: the seat and timers for a save, a scenario or a debug scenario → table
 │ CPU decision delay: 300 ms  ...     │
 │ > Load game                         │
 └─────────────────────────────────────┘
-view model: source, saved seat, rows, confirm label, hints; design system: dialog, form
+view model: source, saved seat, rows (no pacing for a debug scenario), confirm label,
+hints; widgets: form_dialog, key_hints; design system: dialog, field, form, hints
 ```
 
 ```text
@@ -168,7 +170,8 @@ settings: preferences, written to config.toml on esc
 │   Rules profile: standard  ...      │
 │ Config file: ~/.config/rrmj/...     │
 └─────────────────────────────────────┘
-view model: rows, paths, hints; design system: dialog, form
+view model: rows, paths, hints; widgets: form_dialog, key_hints; design system: dialog,
+menu_item, hints
 ```
 
 ```text
@@ -288,7 +291,7 @@ done before the restructure.
   keybinds; the root screen routes; test: the loop on scripted keys and a manual clock.
 - [x] R.11 Screens `main_menu`, `recordings` (saves, replays), `scenarios` (state, view model,
   view).
-- [ ] R.12 Screens `new_game`, `resume`, `settings`.
+- [x] R.12 Screens `new_game`, `resume`, `settings`.
 - [ ] R.13 Screen `table` and the widgets `playfield`, `seat_panel`, `center_panel`,
   `action_bar`.
 - [ ] R.14 Overlays `pause`, `path_prompt`, `scores`, `recommendations`, `hand_result`,
@@ -365,3 +368,7 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
   (`Source`: the player's or debug's), each state + view model + view, on the widgets
   `menu_frame`, `recording_list` and `scenario_list`; a screen's keys return an `Outcome`
   the root acts on, and hand it the entry chosen, so "nothing selected" can't happen.
+- [x] R.12 Dialogs `new_game`, `resume` (`Kind`: save, scenario, debug: one picker for the
+  three) and `settings` (a copy of the preferences as `Prefs`, applied by the root on each
+  change), on the widgets `form_dialog`, `seat_row` and `key_hints`; `App` holds one
+  `dialog` in place of six fields.

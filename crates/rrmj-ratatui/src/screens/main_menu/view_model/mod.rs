@@ -2,6 +2,7 @@
 
 use super::MainMenu;
 use crate::ui::input::Keybinds;
+use crate::widgets::key_hints;
 use crate::widgets::menu_frame::{self, MenuLine};
 
 #[cfg(test)]
@@ -29,7 +30,7 @@ pub fn build(menu: &MainMenu, keys: &Keybinds) -> MainMenuVm {
                     selected: *item == selected,
                 })
                 .collect(),
-            hints: menu_frame::menu_hints(keys),
+            hints: key_hints::menu(keys),
         },
     }
 }

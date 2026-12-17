@@ -18,17 +18,24 @@ pub fn lines(
     confirm_selected: bool,
     theme: &Theme,
 ) -> Vec<Line<'static>> {
-    let confirm_style = if confirm_selected {
+    fields
+        .iter()
+        .map(|field| field.line(theme))
+        .chain(std::iter::once(confirm_line(
+            confirm,
+            confirm_selected,
+            theme,
+        )))
+        .collect()
+}
+
+/// The confirm entry alone (`> Start match`), bold while `selected`: for a form whose
+/// fields are not all [`Field`]s.
+pub fn confirm_line(confirm: &str, selected: bool, theme: &Theme) -> Line<'static> {
+    let style = if selected {
         theme.status_style().add_modifier(Modifier::BOLD)
     } else {
         theme.text_style()
     };
-    fields
-        .iter()
-        .map(|field| field.line(theme))
-        .chain(std::iter::once(Line::from(Span::styled(
-            format!("> {confirm}"),
-            confirm_style,
-        ))))
-        .collect()
+    Line::from(Span::styled(format!("> {confirm}"), style))
 }

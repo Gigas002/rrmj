@@ -47,7 +47,7 @@ pub fn draw_help_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, theme:
         ));
     }
 
-    if app.resume_setup_open() {
+    if app.resume_open() {
         lines.push(Line::from(""));
         lines.push(Line::from(Span::styled(
             "Resume setup (saved game or scenario)",

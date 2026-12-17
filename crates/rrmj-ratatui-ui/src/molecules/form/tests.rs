@@ -19,3 +19,12 @@ fn fields_then_the_confirm_entry() {
             .contains(Modifier::BOLD)
     );
 }
+
+#[test]
+fn the_confirm_line_alone_is_the_forms_last_line() {
+    let theme = Theme::dark();
+    assert_eq!(
+        confirm_line("Load game", true, &theme),
+        lines(&[], "Load game", true, &theme)[0]
+    );
+}

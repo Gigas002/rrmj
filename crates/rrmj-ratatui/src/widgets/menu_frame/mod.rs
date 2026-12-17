@@ -22,8 +22,6 @@ use rrmj_ratatui_ui::atoms::menu_item::MenuItem;
 use rrmj_ratatui_ui::molecules::hints::Hints;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
-use crate::ui::input::{BindAction, Keybinds, format_chord};
-
 #[cfg(test)]
 mod tests;
 
@@ -65,28 +63,6 @@ pub struct Props {
     pub lines: Vec<MenuLine>,
     /// The hints under it.
     pub hints: Vec<Hint>,
-}
-
-/// The hint for `action`'s key: `Enter select`.
-pub fn hint(keys: &Keybinds, action: BindAction, label: &str) -> Hint {
-    Hint::new(format_chord(keys.chord(action)), label)
-}
-
-/// The hints every menu has: move, select, help, rules.
-pub fn menu_hints(keys: &Keybinds) -> Vec<Hint> {
-    vec![
-        Hint::new(
-            format!(
-                "{}/{}",
-                format_chord(keys.chord(BindAction::MenuUp)),
-                format_chord(keys.chord(BindAction::MenuDown))
-            ),
-            "navigate",
-        ),
-        hint(keys, BindAction::MenuSelect, "select"),
-        hint(keys, BindAction::Help, "help"),
-        hint(keys, BindAction::RulesReference, "rules"),
-    ]
 }
 
 /// The line `line` is drawn as.

@@ -1,25 +1,15 @@
 #[cfg(feature = "debug-menu")]
 mod debug_menu;
-#[cfg(feature = "debug-menu")]
-mod debug_setup;
-mod load_setup;
 mod path_input;
 mod pause;
 mod replay_review;
 mod scenario_menu;
-mod settings;
-mod setup;
 
-#[cfg(feature = "debug-menu")]
-pub use debug_setup::{DebugScenarioSetup, DebugSetupField};
-pub use load_setup::{LoadGameSetup, LoadSetupField, ResumeSetupKind};
 pub use path_input::PathInputDialog;
 pub use pause::PauseItem;
 pub use replay_review::ReplayReview;
 pub use rrmj_app::ActionMenu;
 pub use rrmj_app::text::HandResultSummary;
-pub use settings::SettingsField;
-pub use setup::{NewGameSetup, SetupField};
 
 use std::io;
 use std::path::PathBuf;
@@ -32,7 +22,6 @@ use rrmj_core::event::Event as GameEvent;
 use rrmj_core::rules::Recommendation;
 use rrmj_core::state::HandPhase;
 
-use crate::config::cycle_theme;
 use crate::error::AppError;
 use crate::settings::Settings;
 use crate::ui::input::{self, BindAction, Key, Keybinds};
@@ -44,11 +33,15 @@ use rrmj_app::scenarios;
 use self::path_input::PathInputAction;
 use crate::draw;
 use crate::screens::main_menu::{self, Item as MainMenuItem, MainMenu};
+use crate::screens::new_game::{self, NewGame};
 use crate::screens::recordings::{self as recordings_screen, Kind as RecordingsKind, Recordings};
+use crate::screens::resume::{self, Kind as ResumeKind, Resume};
 use crate::screens::scenarios::{self as scenarios_screen, Scenarios, Source};
+use crate::screens::settings::view_model::Files as SettingsFiles;
+use crate::screens::settings::{self as settings_screen, Prefs, SettingsScreen};
 use rrmj_app::TimerKind;
 use rrmj_app::text::{self, describe_event, format_decision_timer};
-use rrmj_app::{Match, SystemClock};
+use rrmj_app::{Match, MatchSetup, ResumeSetup, SystemClock};
 use rrmj_core::game::GamePhase;
 use rrmj_core::replay::GameStatus;
 use rrmj_ratatui_ui::tokens::theme::Theme;
@@ -87,6 +80,17 @@ pub enum Screen {
     ReplayReview,
 }
 
+/// A form open over the menu.
+#[derive(Debug, Clone)]
+pub enum Dialog {
+    /// The new-game form.
+    NewGame(NewGame),
+    /// The seat picker before playing on from a recording (boxed: it holds the recording).
+    Resume(Box<Resume>),
+    /// The preferences.
+    Settings(SettingsScreen),
+}
+
 /// The menu screen under the main menu's dialogs.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Menu {
@@ -112,17 +116,13 @@ pub enum TableMode {
 pub struct App {
     screen: Screen,
     settings: Settings,
-    settings_field: SettingsField,
     /// The menu screen shown while no match or replay is.
     menu: Menu,
+    /// The form open over the menu, if any.
+    dialog: Option<Dialog>,
     replay_review: Option<ReplayReview>,
-    scenario_setup: Option<LoadGameSetup>,
     import_scenario: Option<PathInputDialog>,
     import_scenario_target: scenario_menu::ImportScenarioTarget,
-    setup: Option<NewGameSetup>,
-    load_setup: Option<LoadGameSetup>,
-    #[cfg(feature = "debug-menu")]
-    debug_setup: Option<DebugScenarioSetup>,
     /// The match in play.
     session: Option<Match>,
     /// The clock time the app was last brought up to, by the loop.
@@ -140,7 +140,6 @@ pub struct App {
     recommendations_open: bool,
     recommendations_scroll: usize,
     recommendations_cache: Vec<Recommendation>,
-    settings_open: bool,
     rules_open: bool,
     rules_scroll: usize,
     status: String,
@@ -163,16 +162,11 @@ impl App {
         Self {
             screen: Screen::MainMenu,
             settings,
-            settings_field: SettingsField::Theme,
             menu: Menu::Main(MainMenu::default()),
+            dialog: None,
             replay_review: None,
-            scenario_setup: None,
             import_scenario: None,
             import_scenario_target: scenario_menu::ImportScenarioTarget::Player,
-            setup: None,
-            load_setup: None,
-            #[cfg(feature = "debug-menu")]
-            debug_setup: None,
             session: None,
             now: Duration::ZERO,
             table_mode: TableMode::Normal,
@@ -188,7 +182,6 @@ impl App {
             recommendations_open: false,
             recommendations_scroll: 0,
             recommendations_cache: Vec::new(),
-            settings_open: false,
             rules_open: false,
             rules_scroll: 0,
             status: String::new(),
@@ -463,21 +456,8 @@ impl App {
         if self.rules_open {
             return self.handle_rules_key(key);
         }
-        if self.settings_open {
-            return self.handle_settings_key(key);
-        }
-        if self.setup.is_some() && self.screen == Screen::MainMenu {
-            return self.handle_setup_key(key);
-        }
-        if self.load_setup.is_some() && self.screen == Screen::MainMenu {
-            return self.handle_load_setup_key(key);
-        }
-        if self.handle_scenario_setup_key_if_open(key)? {
-            return Ok(());
-        }
-        #[cfg(feature = "debug-menu")]
-        if self.handle_debug_setup_key_if_open(key)? {
-            return Ok(());
+        if self.dialog.is_some() {
+            return self.handle_dialog(key);
         }
 
         let action = self.settings.keybinds.action_for(&key);
@@ -692,11 +672,11 @@ impl App {
     fn choose(&mut self, item: MainMenuItem) -> Result<(), AppError> {
         match item {
             MainMenuItem::NewGame => {
-                self.setup = Some(NewGameSetup::new(
+                self.dialog = Some(Dialog::NewGame(NewGame::new(
                     self.settings.default_difficulty,
                     self.settings.human_seat,
                     self.settings.timers(),
-                ));
+                )));
             }
             MainMenuItem::Saves => self.open_recordings(RecordingsKind::Saves)?,
             MainMenuItem::Replays => self.open_recordings(RecordingsKind::Replays)?,
@@ -707,8 +687,7 @@ impl App {
             #[cfg(feature = "debug-menu")]
             MainMenuItem::Debug => self.open_scenarios(Source::Debug)?,
             MainMenuItem::Settings => {
-                self.settings_field = SettingsField::Theme;
-                self.settings_open = true;
+                self.dialog = Some(Dialog::Settings(SettingsScreen::new(self.prefs())));
             }
             MainMenuItem::Exit => self.leave_match(Leave::Quit),
         }
@@ -861,49 +840,133 @@ impl App {
             self.status = "Save is already finished".into();
             return Ok(());
         }
-        self.load_setup = Some(LoadGameSetup::new(
+        let setup = ResumeSetup::new(
             entry,
             recording,
             self.settings.human_seat,
             self.settings.timers(),
-        ));
+        );
+        self.dialog = Some(Dialog::Resume(Box::new(Resume::new(
+            ResumeKind::Save,
+            setup,
+        ))));
         Ok(())
     }
 
-    fn handle_load_setup_key(&mut self, key: KeyEvent) -> Result<(), AppError> {
-        let action = self.settings.keybinds.action_for(&key);
-        if self.settings.keybinds.is_bound(&key, BindAction::Back) {
-            self.load_setup = None;
-            return Ok(());
+    /// Hands `key` to the open form and acts on what it asks for.
+    fn handle_dialog(&mut self, key: KeyEvent) -> Result<(), AppError> {
+        let key = Key::new(key.code, key.modifiers);
+        let keys = &self.settings.keybinds;
+        match &mut self.dialog {
+            None => Ok(()),
+            Some(Dialog::NewGame(form)) => match form.key(key, keys) {
+                new_game::Outcome::Stay => Ok(()),
+                new_game::Outcome::Back => {
+                    self.dialog = None;
+                    Ok(())
+                }
+                new_game::Outcome::Start => match self.dialog.take() {
+                    Some(Dialog::NewGame(form)) => self.start_match(form.into_setup()),
+                    _ => Ok(()),
+                },
+                new_game::Outcome::Quit => {
+                    self.leave_match(Leave::Quit);
+                    Ok(())
+                }
+            },
+            Some(Dialog::Resume(picker)) => match picker.key(key, keys) {
+                resume::Outcome::Stay => Ok(()),
+                resume::Outcome::Back => {
+                    self.dialog = None;
+                    Ok(())
+                }
+                resume::Outcome::Start => match self.dialog.take() {
+                    Some(Dialog::Resume(picker)) => {
+                        let kind = picker.kind();
+                        let setup = (*picker).into_setup();
+                        match kind {
+                            ResumeKind::Save => self.confirm_load_game(setup),
+                            ResumeKind::Scenario => self.confirm_scenario_launch(setup),
+                            #[cfg(feature = "debug-menu")]
+                            ResumeKind::Debug => self.confirm_debug_scenario(setup),
+                        }
+                    }
+                    _ => Ok(()),
+                },
+                resume::Outcome::Quit => {
+                    self.leave_match(Leave::Quit);
+                    Ok(())
+                }
+            },
+            Some(Dialog::Settings(screen)) => match screen.key(key, keys) {
+                settings_screen::Outcome::Stay => Ok(()),
+                settings_screen::Outcome::Changed => {
+                    let prefs = screen.prefs().clone();
+                    self.apply_prefs(prefs);
+                    Ok(())
+                }
+                settings_screen::Outcome::Close => {
+                    self.settings.save_config()?;
+                    self.dialog = None;
+                    Ok(())
+                }
+                settings_screen::Outcome::Quit => {
+                    self.leave_match(Leave::Quit);
+                    Ok(())
+                }
+            },
         }
-        if self.is_activate(&key) {
-            let confirm = self
-                .load_setup
-                .as_ref()
-                .is_some_and(|load| load.selected == LoadSetupField::Confirm);
-            if confirm {
-                return self.confirm_load_game();
-            }
-            if let Some(load) = self.load_setup.as_mut() {
-                load.cycle_selected();
-            }
-            return Ok(());
-        }
-        let Some(load) = self.load_setup.as_mut() else {
-            return Ok(());
-        };
-        match action {
-            Some(BindAction::MenuUp) => load.select_prev(),
-            Some(BindAction::MenuDown) => load.select_next(),
-            Some(BindAction::MenuToggle) | Some(BindAction::MenuCycle) => load.cycle_selected(),
-            Some(BindAction::Quit) => self.leave_match(Leave::Quit),
-            _ => {}
-        }
-        Ok(())
     }
 
-    fn confirm_load_game(&mut self) -> Result<(), AppError> {
-        let load = self.load_setup.take().expect("load setup present").resume;
+    /// The preferences the Settings screen changes, as they stand.
+    fn prefs(&self) -> Prefs {
+        let s = &self.settings;
+        Prefs {
+            theme: s.theme.clone(),
+            rules_profile: s.rules_profile,
+            default_difficulty: s.default_difficulty,
+            human_seat: s.human_seat,
+            cpu_step_delay_ms: s.cpu_step_delay_ms,
+            turn_timer_ms: s.turn_timer_ms,
+            response_timer_ms: s.response_timer_ms,
+        }
+    }
+
+    /// Takes on `prefs` from the Settings screen: they apply at once (the theme too).
+    fn apply_prefs(&mut self, prefs: Prefs) {
+        let s = &mut self.settings;
+        s.theme = prefs.theme;
+        s.rules_profile = prefs.rules_profile;
+        s.default_difficulty = prefs.default_difficulty;
+        s.human_seat = prefs.human_seat;
+        s.cpu_step_delay_ms = prefs.cpu_step_delay_ms;
+        s.turn_timer_ms = prefs.turn_timer_ms;
+        s.response_timer_ms = prefs.response_timer_ms;
+    }
+
+    /// Draws the open form, if any.
+    pub fn draw_dialog(&self, frame: &mut ratatui::Frame, theme: &Theme) {
+        let keys = &self.settings.keybinds;
+        match &self.dialog {
+            None => {}
+            Some(Dialog::NewGame(form)) => form.draw(keys, theme, frame),
+            Some(Dialog::Resume(picker)) => picker.draw(keys, theme, frame),
+            Some(Dialog::Settings(screen)) => {
+                let files = SettingsFiles {
+                    config: self.settings.config_path.as_deref(),
+                    keybinds: &self.settings.keybinds_path,
+                };
+                screen.draw(files, keys, theme, frame);
+            }
+        }
+    }
+
+    /// Whether the seat picker for a save or a scenario is open.
+    pub fn resume_open(&self) -> bool {
+        matches!(&self.dialog, Some(Dialog::Resume(picker)) if matches!(picker.kind(), ResumeKind::Save | ResumeKind::Scenario))
+    }
+
+    fn confirm_load_game(&mut self, load: ResumeSetup) -> Result<(), AppError> {
         let human = load.selected_seat;
         let saved_human_seat = load.saved_human_seat;
         let using_saved = load.using_saved_seat();
@@ -953,101 +1016,7 @@ impl App {
         Ok(())
     }
 
-    fn handle_settings_key(&mut self, key: KeyEvent) -> Result<(), AppError> {
-        let action = self.settings.keybinds.action_for(&key);
-        if self.settings.keybinds.is_bound(&key, BindAction::Back) {
-            self.save_config()?;
-            self.settings_open = false;
-            return Ok(());
-        }
-        match action {
-            Some(BindAction::Quit) => self.leave_match(Leave::Quit),
-            Some(BindAction::MenuUp) => {
-                self.settings_field = self.settings_field.prev();
-            }
-            Some(BindAction::MenuDown) => {
-                self.settings_field = self.settings_field.next();
-            }
-            Some(BindAction::MenuCycle) | Some(BindAction::MenuToggle) => {
-                self.apply_settings_change();
-            }
-            _ if self.is_activate(&key) => {
-                self.apply_settings_change();
-            }
-            _ => {}
-        }
-        Ok(())
-    }
-
-    fn apply_settings_change(&mut self) {
-        match self.settings_field {
-            SettingsField::Theme => {
-                self.settings.theme = cycle_theme(&self.settings.theme);
-            }
-            SettingsField::RulesProfile => {
-                self.settings.rules_profile = self.settings.rules_profile.next();
-            }
-            SettingsField::DefaultDifficulty => {
-                self.settings.default_difficulty =
-                    rrmj_app::prefs::cycle_difficulty(self.settings.default_difficulty);
-            }
-            SettingsField::HumanSeat => {
-                self.settings.human_seat = (self.settings.human_seat + 1) % 4;
-            }
-            SettingsField::CpuStepDelay => {
-                self.settings.cpu_step_delay_ms =
-                    rrmj_app::prefs::cycle_cpu(self.settings.cpu_step_delay_ms);
-            }
-            SettingsField::TurnTimer => {
-                self.settings.turn_timer_ms =
-                    rrmj_app::prefs::cycle_turn(self.settings.turn_timer_ms);
-            }
-            SettingsField::ResponseTimer => {
-                self.settings.response_timer_ms =
-                    rrmj_app::prefs::cycle_response(self.settings.response_timer_ms);
-            }
-        }
-    }
-
-    fn save_config(&mut self) -> Result<(), AppError> {
-        self.settings.save_config()
-    }
-
-    fn handle_setup_key(&mut self, key: KeyEvent) -> Result<(), AppError> {
-        let action = self.settings.keybinds.action_for(&key);
-        if self.settings.keybinds.is_bound(&key, BindAction::Back) {
-            self.setup = None;
-            return Ok(());
-        }
-        if self.is_activate(&key) {
-            let confirm = self
-                .setup
-                .as_ref()
-                .is_some_and(|setup| setup.selected == SetupField::Confirm);
-            if confirm {
-                return self.start_match();
-            }
-            if let Some(setup) = self.setup.as_mut() {
-                setup.toggle_selected();
-            }
-            return Ok(());
-        }
-        let Some(setup) = self.setup.as_mut() else {
-            return Ok(());
-        };
-        match action {
-            Some(BindAction::MenuUp) => setup.select_prev(),
-            Some(BindAction::MenuDown) => setup.select_next(),
-            Some(BindAction::MenuToggle) => setup.toggle_selected(),
-            Some(BindAction::MenuCycle) => setup.cycle_selected(),
-            Some(BindAction::Quit) => self.leave_match(Leave::Quit),
-            _ => {}
-        }
-        Ok(())
-    }
-
-    fn start_match(&mut self) -> Result<(), AppError> {
-        let setup = self.setup.take().expect("setup present").match_setup;
+    fn start_match(&mut self, setup: MatchSetup) -> Result<(), AppError> {
         let seed = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs())
@@ -1314,20 +1283,8 @@ impl App {
         &self.settings.keybinds
     }
 
-    pub fn keybinds_path(&self) -> &PathBuf {
-        &self.settings.keybinds_path
-    }
-
     pub fn settings(&self) -> &Settings {
         &self.settings
-    }
-
-    pub fn config_path(&self) -> Option<&std::path::Path> {
-        self.settings.config_path.as_deref()
-    }
-
-    pub const fn settings_field(&self) -> SettingsField {
-        self.settings_field
     }
 
     pub fn theme(&self) -> Theme {
@@ -1336,18 +1293,6 @@ impl App {
 
     pub fn replay_review(&self) -> Option<&ReplayReview> {
         self.replay_review.as_ref()
-    }
-
-    pub fn setup(&self) -> Option<&NewGameSetup> {
-        self.setup.as_ref()
-    }
-
-    pub fn setup_open(&self) -> bool {
-        self.setup.is_some()
-    }
-
-    pub fn resume_setup_open(&self) -> bool {
-        self.load_setup.is_some() || self.scenario_setup.is_some()
     }
 
     pub fn human_seat_active(&self) -> usize {
@@ -1408,10 +1353,6 @@ impl App {
 
     pub fn export_save_path(&self) -> Option<&str> {
         self.export_save.as_ref().map(PathInputDialog::path)
-    }
-
-    pub const fn settings_open(&self) -> bool {
-        self.settings_open
     }
 
     pub const fn rules_open(&self) -> bool {

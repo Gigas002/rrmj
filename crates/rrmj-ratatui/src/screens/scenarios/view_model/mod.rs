@@ -1,7 +1,8 @@
 //! A list of scenarios as plain values, read from its state; drawn by [`super::view`].
 
 use super::{Scenarios, Source};
-use crate::ui::input::{BindAction, Keybinds};
+use crate::ui::input::Keybinds;
+use crate::widgets::key_hints;
 use crate::widgets::menu_frame::{self, MenuLine};
 use crate::widgets::scenario_list;
 
@@ -39,13 +40,11 @@ pub fn build(list: &Scenarios, keys: &Keybinds) -> ScenariosVm {
             ],
         ),
     };
-    let mut hints = menu_frame::menu_hints(keys);
-    hints.insert(2, menu_frame::hint(keys, BindAction::Back, "back"));
     ScenariosVm {
         frame: menu_frame::Props {
             title: title.into(),
             lines: scenario_list::props(&list.shown(), list.selected(), list.filter(), empty),
-            hints,
+            hints: key_hints::list(keys),
         },
     }
 }

@@ -20,12 +20,8 @@ fn app_in(dir: &std::path::Path) -> App {
 /// A match with the human in seat 0 and three CPUs, nothing played yet.
 fn app_with_match(dir: &std::path::Path) -> App {
     let mut app = app_in(dir);
-    app.setup = Some(NewGameSetup::new(
-        Difficulty::Easy,
-        0,
-        rrmj_app::Timers::new(0, 0, 0),
-    ));
-    app.start_match().expect("match starts");
+    let form = NewGame::new(Difficulty::Easy, 0, rrmj_app::Timers::new(0, 0, 0));
+    app.start_match(form.into_setup()).expect("match starts");
     app
 }
 
@@ -130,8 +126,11 @@ fn launch_scenario(dir: &std::path::Path, name: &str) -> App {
         press(&mut app, KeyCode::Down);
     }
     press(&mut app, KeyCode::Enter);
-    let setup = app.scenario_setup.as_mut().expect("seat picker open");
-    setup.selected = LoadSetupField::Confirm;
+    assert!(
+        matches!(app.dialog, Some(Dialog::Resume(_))),
+        "seat picker open"
+    );
+    press(&mut app, KeyCode::Up);
     press(&mut app, KeyCode::Enter);
     assert_eq!(app.screen, Screen::Table, "{}", app.status);
     app
@@ -167,7 +166,7 @@ fn keys_in_the_scenario_seat_picker_stay_there() {
     app.settings.scenarios_dir = Some(crate::paths::bundled_debug_scenarios_dir());
     app.choose(MainMenuItem::Scenarios).unwrap();
     press(&mut app, KeyCode::Enter);
-    assert!(app.scenario_setup.is_some());
+    assert!(matches!(app.dialog, Some(Dialog::Resume(_))));
     let menu = app.menu.clone();
     press(&mut app, KeyCode::Down);
     press(&mut app, KeyCode::Down);
@@ -219,4 +218,27 @@ fn ctrl_c_stops_the_game_even_in_a_match() {
     let interrupt = Key::new(KeyCode::Char('c'), KeyModifiers::CONTROL);
     let mut events = Scripted::new(&clock, [Step::Key(interrupt)]);
     ui::run(&mut app, &mut events, &clock, &mut |_| Ok(())).expect("Ctrl-C ends the loop");
+}
+
+#[test]
+fn a_setting_applies_at_once_and_esc_saves_and_closes() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app_in(dir.path());
+    let config = dir.path().join("config.toml");
+    app.settings.config_path = Some(config.clone());
+    app.choose(MainMenuItem::Settings).unwrap();
+    let before = app.theme().id;
+    press(&mut app, KeyCode::Enter);
+    assert_ne!(
+        app.theme().id,
+        before,
+        "the theme changed while the dialog is open"
+    );
+    press(&mut app, KeyCode::Esc);
+    assert!(app.dialog.is_none());
+    let saved = std::fs::read_to_string(&config).expect("config written");
+    assert!(
+        saved.contains(&format!("theme = \"{}\"", app.settings.theme)),
+        "{saved}"
+    );
 }

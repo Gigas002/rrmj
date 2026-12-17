@@ -1,9 +1,9 @@
 //! A list of recordings as plain values, read from its state; drawn by [`super::view`].
 
 use super::{Kind, Recordings};
-use crate::ui::input::{BindAction, Keybinds};
-use crate::widgets::menu_frame;
+use crate::ui::input::Keybinds;
 use crate::widgets::recording_list;
+use crate::widgets::{key_hints, menu_frame};
 
 #[cfg(test)]
 mod tests;
@@ -21,13 +21,11 @@ pub fn build(list: &Recordings, keys: &Keybinds) -> RecordingsVm {
         Kind::Saves => ("Load game", "No in-progress saves."),
         Kind::Replays => ("Replays", "No finished replays."),
     };
-    let mut hints = menu_frame::menu_hints(keys);
-    hints.insert(2, menu_frame::hint(keys, BindAction::Back, "back"));
     RecordingsVm {
         frame: menu_frame::Props {
             title: title.into(),
             lines: recording_list::props(list.entries(), list.selected(), empty),
-            hints,
+            hints: key_hints::list(keys),
         },
     }
 }

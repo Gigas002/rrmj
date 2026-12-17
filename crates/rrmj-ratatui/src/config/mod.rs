@@ -207,15 +207,3 @@ pub fn difficulty_name(d: Difficulty) -> &'static str {
         Difficulty::Hard => "hard",
     }
 }
-
-/// The palettes' ids, in the order the Settings screen cycles through them.
-pub fn theme_names() -> &'static [&'static str] {
-    &rrmj_ratatui_ui::tokens::theme::Theme::IDS
-}
-
-/// The palette after `current`.
-pub fn cycle_theme(current: &str) -> String {
-    let names = theme_names();
-    let idx = names.iter().position(|n| *n == current).unwrap_or(0);
-    names[(idx + 1) % names.len()].to_string()
-}

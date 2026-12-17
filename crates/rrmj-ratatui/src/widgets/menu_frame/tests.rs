@@ -44,10 +44,3 @@ fn the_art_the_box_and_the_hints() {
     assert_eq!(rows[12].trim_matches(|c| c == '│' || c == ' '), "f filter");
     assert_eq!(rows[17].trim(), "q quit");
 }
-
-#[test]
-fn menu_hints_name_the_bound_keys() {
-    let hints = menu_hints(&Keybinds::default_map());
-    let keys: Vec<&str> = hints.iter().map(|h| h.key.as_str()).collect();
-    assert_eq!(keys, ["Up/Down", "Enter", "h", "?"]);
-}

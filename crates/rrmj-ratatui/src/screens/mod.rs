@@ -6,7 +6,13 @@
 //! - [`main_menu`]: where the game starts.
 //! - [`recordings`]: the saves, or the replays.
 //! - [`scenarios`]: scenario packs, or in debug builds the repository's own.
+//! - [`new_game`]: the form before a new match.
+//! - [`resume`]: the seat picker before playing on from a save or scenario.
+//! - [`settings`]: the preferences.
 
 pub mod main_menu;
+pub mod new_game;
 pub mod recordings;
+pub mod resume;
 pub mod scenarios;
+pub mod settings;

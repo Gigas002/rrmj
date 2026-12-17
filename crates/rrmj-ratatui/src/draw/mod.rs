@@ -1,10 +1,6 @@
 mod board;
-#[cfg(feature = "debug-menu")]
-mod debug_setup;
 mod hand_result;
 mod help;
-mod load_setup;
-mod menu;
 mod path_input;
 mod pause;
 mod recommendations;
@@ -13,7 +9,6 @@ mod replay_review;
 mod rules;
 mod rules_content;
 mod scores;
-mod setup;
 mod table;
 mod widgets;
 
@@ -44,19 +39,7 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) {
 
 fn draw_main_menu_screen(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     app.draw_menu(frame, theme);
-    if app.setup_open() {
-        setup::draw_setup_popup(frame, area, app, theme);
-    }
-    if app.resume_setup_open() {
-        load_setup::draw_load_setup_popup(frame, area, app, theme);
-    }
-    #[cfg(feature = "debug-menu")]
-    if app.debug_setup_open() {
-        debug_setup::draw_debug_setup_popup(frame, area, app, theme);
-    }
-    if app.settings_open() {
-        menu::draw_settings_popup(frame, area, app, theme);
-    }
+    app.draw_dialog(frame, theme);
     if app.import_scenario_open()
         && let Some(path) = app.import_scenario_path()
     {
