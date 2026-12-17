@@ -1,4 +1,4 @@
-use ratatui::crossterm::event::{KeyEventState, KeyModifiers};
+use ratatui::crossterm::event::KeyEventState;
 
 use super::*;
 
@@ -28,4 +28,16 @@ fn every_spelling_of_enter_is_enter() {
         let pressed = key(event(code, KeyEventKind::Press)).unwrap();
         assert_eq!(pressed.code, KeyCode::Enter);
     }
+}
+
+#[test]
+fn ctrl_c_is_an_interrupt_and_c_is_not() {
+    assert!(is_interrupt(&Key::new(
+        KeyCode::Char('c'),
+        KeyModifiers::CONTROL
+    )));
+    assert!(!is_interrupt(&Key::new(
+        KeyCode::Char('c'),
+        KeyModifiers::NONE
+    )));
 }

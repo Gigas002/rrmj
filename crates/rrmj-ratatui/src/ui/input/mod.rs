@@ -10,7 +10,7 @@ mod keybinds;
 use std::io;
 use std::time::Duration;
 
-use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind};
+use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 pub use key::{BindAction, KeyChord};
 pub use keybinds::{Keybinds, action_label, format_chord};
@@ -32,6 +32,12 @@ pub fn key(e: KeyEvent) -> Option<Key> {
         other => other,
     };
     Some(Key::new(code, e.modifiers))
+}
+
+/// Whether `key` is Ctrl-C: an interrupt, which stops the program at once (raw mode turns
+/// it into a key instead of a signal).
+pub fn is_interrupt(key: &Key) -> bool {
+    key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL)
 }
 
 /// Where keys come from.

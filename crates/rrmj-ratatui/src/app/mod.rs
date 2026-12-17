@@ -1591,6 +1591,9 @@ impl ui::Screen for App {
     }
 
     fn key(&mut self, key: Key, now: Duration) -> Flow {
+        if input::is_interrupt(&key) {
+            return Flow::Quit;
+        }
         self.now = now;
         let handled = self.handle_key(KeyEvent::new(key.code, key.modifiers));
         self.report_error(handled);

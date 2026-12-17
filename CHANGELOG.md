@@ -40,5 +40,7 @@ All notable changes to this project will be documented in this file.
   `<keybinds>`).
 - A leading `~` in `recordings_dir`, `scenarios_dir` and `log_file` is the home directory,
   as the example config shows (it made a directory named `~` in the working directory).
+- Ctrl-C quits, as the README said: in the terminal's raw mode it was an ordinary key that
+  did nothing.
 - The log no longer prints over the game: it went to the terminal the game draws on, so a
   failed replay write, or any line at `RUST_LOG=debug`, garbled the screen.

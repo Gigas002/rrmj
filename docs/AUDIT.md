@@ -469,7 +469,11 @@ at each tier, and each tier clearly stronger than the one below.
   layout recovers.
 - [ ] **5.3** Terminal restore: after quit, after a panic (force one in a
   debug build), after Ctrl+C / SIGTERM: raw mode off, cursor visible,
-  alternate screen left.
+  alternate screen left. Lead (from R.10; found and fixed then, test
+  `app::tests::ctrl_c_stops_the_game_even_in_a_match`): Ctrl+C did nothing
+  at all (raw mode makes it a key, and none was bound), though the README
+  said it quits. R.10 also moved setup to `ratatui::init`, whose panic hook
+  restores the terminal: check it here.
 - [ ] **5.4** Input: hold a key (repeat), mash keys during CPU turns and
   animations, press table keys while an overlay is open, `Esc` everywhere.
   No action applied twice, none applied to the wrong seat, no stale menu

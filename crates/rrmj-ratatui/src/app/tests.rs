@@ -195,3 +195,17 @@ fn the_app_runs_in_the_loop_on_scripted_keys_and_a_manual_clock() {
     assert_eq!(app.now, ui::FRAME * 2, "time came from the clock");
     assert_eq!(draws, 5);
 }
+
+#[test]
+fn ctrl_c_stops_the_game_even_in_a_match() {
+    use rrmj_app::ManualClock;
+
+    use crate::testing::{Scripted, Step};
+
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app_with_match(dir.path());
+    let clock = ManualClock::new();
+    let interrupt = Key::new(KeyCode::Char('c'), KeyModifiers::CONTROL);
+    let mut events = Scripted::new(&clock, [Step::Key(interrupt)]);
+    ui::run(&mut app, &mut events, &clock, &mut |_| Ok(())).expect("Ctrl-C ends the loop");
+}
