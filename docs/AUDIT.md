@@ -23,8 +23,8 @@ says what was found, how serious it is, and what was done:
 
 - **fixed**: fixed within the audit step (small, local, tested).
 - **accepted**: left as is, with the reason.
-- **follow-up**: too big for the audit; becomes a new step in
-  `docs/PLAN.md` §10, done before the release.
+- **follow-up**: too big for the audit step; done in the later part of
+  this audit it names, or as a step of `docs/PLAN.md`, before the release.
 
 Severity:
 
@@ -47,8 +47,13 @@ Working rules:
 - Every **fixed** finding gets a regression test: a unit test in the
   module's `tests.rs`, or a scenario JSON under `examples/scenarios/` with
   `assertions` (see `docs/DEBUG_SCENARIOS.md`).
-- No rules logic moves into `rrmj-ratatui` to fix a UI bug (PLAN §1.2, §3.4).
-- Rerun the §8 gates of `docs/PLAN.md` at the end of each part.
+- No rules logic moves into `rrmj-ratatui` to fix a UI bug
+  (`docs/ARCHITECTURE.md` §0, `crates/README.md`).
+- Rerun `scripts/gates.sh` at the end of each part.
+
+Parts 1 to 3 ran before the layered restructure (`docs/PLAN.md` milestone
+R), so they name the plan's old sections (`git show 2b93c77:docs/PLAN.md`)
+and the crates' old names where they record what was run then.
 
 ---
 
@@ -585,7 +590,9 @@ scenario pack, save or config file (scenario packs are meant to be shared).
 - [ ] **8.1** Dependencies: `cargo deny check` (all checks, not only
   `licenses`) and `cargo audit`. Lead: CI's `deny.yml` and PLAN §8 run
   only `cargo deny check licenses`, so advisories and bans are never
-  checked. Add `advisories` and `bans` to CI.
+  checked. Add `advisories` and `bans` to CI. (Since the restructure's
+  R.2, CI and `scripts/gates.sh` run the full `cargo deny check`; `cargo
+  audit` is still open.)
 - [ ] **8.2** Recording input (`MatchRecording::from_json` / `validate` /
   `restore`): try hostile files and check each gives an error, never a
   panic or hang:
@@ -632,15 +639,17 @@ scenario pack, save or config file (scenario packs are meant to be shared).
 A matrix of what `docs/PLAN.md` and the README promise, against what the
 code does. **✓** done, **part** partly (say which part), **—** missing.
 Every gap gets a reason: **not done** (becomes a follow-up or moves to a
-later phase), **deferred** (already in Phase 16/17), **dropped** (remove
+later phase), **deferred** (already in milestones 18/19 of the plan), **dropped** (remove
 from the docs).
 
-- [ ] **9.1** Every checked box in PLAN §9 and §10: open the code (or the
+- [ ] **9.1** Every checked box of the plan (its Progress, and the
+  phases of the old plan, `git show 2b93c77:docs/PLAN.md`): open the code (or the
   test) that implements it. Unchecked-but-done or checked-but-missing
   items are findings.
-- [ ] **9.2** PLAN §1.3 "done" criteria for the standard profile, one by
+- [ ] **9.2** The old plan's §1.3 "done" criteria for the standard profile, one by
   one, with evidence (test name or scenario file).
-- [ ] **9.3** Phase 16 (TUI polish, open): decide for each of 16.1–16.5
+- [ ] **9.3** Milestone 18 (terminal polish, Phase 16 before the
+  restructure): decide for each of 18.1–18.5
   whether it's a release blocker or moves to post-release, and record it.
 - [ ] **9.4** Every config key in `examples/config.toml` and every action
   in `examples/keybinds.toml` is read by the code, and every key the code
@@ -675,7 +684,8 @@ Read each doc as a new user (README, `examples/`) or a new contributor
 - [ ] **10.4** `docs/DEBUG_SCENARIOS.md`: catalog equals the files
   (already enforced by a test), and the "how to add" steps work as written.
 - [ ] **10.5** `docs/ARCHITECTURE.md` and `docs/PLAN.md` against the tree.
-  Leads:
+  The restructure rewrote both from the rust template (R.2, R.3); check
+  whether each lead below still holds for the new ones. Leads:
   - PLAN names files and modules that don't exist:
     `rules/standard/cheatsheet.rs`, `win_combinations/`,
     `crates/rrmj-core/src/test_util/fixtures.rs`,
@@ -709,9 +719,9 @@ Read each doc as a new user (README, `examples/`) or a new contributor
 ## 11. Wrap-up
 
 - [ ] **11.1** Every finding is fixed, accepted with a reason, or a
-  follow-up step in `docs/PLAN.md` §10.
+  follow-up step in `docs/PLAN.md`.
 - [ ] **11.2** No **high** finding is open. **medium** ones are fixed or
   explicitly accepted for the release.
-- [ ] **11.3** PLAN §8 gates pass; `cargo deny check` (all checks) passes.
+- [ ] **11.3** `scripts/gates.sh` passes (it runs the full `cargo deny check`).
 - [ ] **11.4** A summary paragraph at the top of this file: date, commit,
   what was found and fixed, what's left.
