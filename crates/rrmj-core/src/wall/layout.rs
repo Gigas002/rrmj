@@ -21,6 +21,11 @@ pub struct WallLayout {
 }
 
 impl WallLayout {
+    /// A wall from its live and dead parts, before any kan.
+    ///
+    /// # Errors
+    ///
+    /// Parts that don't hold (see [`WallLayout::validate`]).
     pub fn new(live: Vec<Tile>, dead: Vec<Tile>) -> Result<Self, Error> {
         let layout = Self {
             live,
@@ -32,22 +37,27 @@ impl WallLayout {
         Ok(layout)
     }
 
+    /// The live wall, drawn from its front; its last `kan_count` tiles belong to the dead wall.
     pub fn live(&self) -> &[Tile] {
         &self.live
     }
 
+    /// The dead wall.
     pub fn dead(&self) -> &[Tile] {
         &self.dead
     }
 
+    /// Kans declared this hand.
     pub const fn kan_count(&self) -> u8 {
         self.kan_count
     }
 
+    /// Replacement tiles taken; always `kan_count`.
     pub const fn rinshan_taken(&self) -> u8 {
         self.rinshan_taken
     }
 
+    /// Tiles drawn from the live wall so far, the deal included.
     pub fn live_drawn(&self) -> usize {
         (WALL_SIZE - DEAD_WALL_SIZE) - self.live.len()
     }
@@ -75,20 +85,28 @@ impl WallLayout {
         self.live.len() + self.dead.len() - self.rinshan_taken as usize
     }
 
+    /// The first dora indicator.
     pub fn dora_indicator(&self) -> Tile {
         self.dead[0]
     }
 
+    /// The dora indicators revealed: one, and one more per kan.
     pub fn dora_indicators(&self) -> Vec<Tile> {
         let count = 1 + self.kan_count as usize;
         (0..count).map(|index| self.dead[index * 2]).collect()
     }
 
+    /// The ura-dora indicators under them, one per dora indicator.
     pub fn ura_dora_indicators(&self) -> Vec<Tile> {
         let count = 1 + self.kan_count as usize;
         (0..count).map(|index| self.dead[index * 2 + 1]).collect()
     }
 
+    /// Draws the next live tile.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::LiveWallExhausted`] when none is left.
     pub fn draw_live(&mut self) -> Result<Tile, Error> {
         if self.live_remaining() == 0 {
             return Err(Error::LiveWallExhausted);
@@ -117,6 +135,11 @@ impl WallLayout {
         Ok((self.dead[rinshan_index], self.dead[dora_index]))
     }
 
+    /// A wall from its parts and how many kans it has seen (a restored snapshot).
+    ///
+    /// # Errors
+    ///
+    /// Parts that don't hold (see [`WallLayout::validate`]).
     pub fn from_parts_with_state(
         live: Vec<Tile>,
         dead: Vec<Tile>,
@@ -133,6 +156,12 @@ impl WallLayout {
         Ok(layout)
     }
 
+    /// Checks the parts: a dead wall of 14, no more than the set in all, at most four kans,
+    /// one replacement taken per kan.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidDeadWallSize`], [`Error::InvalidWallSize`] or [`Error::InvalidWall`].
     pub fn validate(&self) -> Result<(), Error> {
         if self.dead.len() != DEAD_WALL_SIZE {
             return Err(Error::InvalidDeadWallSize {

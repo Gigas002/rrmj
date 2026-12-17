@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file.
   scripts, issue forms and a pull request template.
 - `--log-file PATH` and the `log_file` key: where the log is appended. Without one, nothing
   is logged.
+- Every public item of `rrmj-core` is documented.
 
 ### Changed
 

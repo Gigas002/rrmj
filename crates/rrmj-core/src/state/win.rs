@@ -7,22 +7,27 @@ use crate::state::{HandEndReason, HandPhase, HandState, next_seat};
 use crate::tile::Tile;
 
 impl HandState {
+    /// The rules it is played by.
     pub fn config(&self) -> &crate::rules::RulesConfig {
         &self.config
     }
 
+    /// Each seat's score, riichi deposits taken.
     pub fn scores(&self) -> &[i32; 4] {
         &self.scores
     }
 
+    /// Honba sticks.
     pub fn honba(&self) -> u8 {
         self.honba
     }
 
+    /// Riichi sticks on the table.
     pub fn table_riichi_sticks(&self) -> u8 {
         self.table_riichi_sticks
     }
 
+    /// Whether `seat` declared riichi.
     pub fn is_riichi(&self, seat: usize) -> bool {
         self.riichi[seat]
     }
@@ -32,10 +37,12 @@ impl HandState {
         self.calls_made
     }
 
+    /// Whether `seat` declared double riichi.
     pub fn is_double_riichi(&self, seat: usize) -> bool {
         self.double_riichi[seat]
     }
 
+    /// Whether `seat` can still win ippatsu.
     pub fn ippatsu_live(&self, seat: usize) -> bool {
         self.ippatsu_live[seat]
     }

@@ -17,19 +17,28 @@ pub struct Recommendation {
     pub wait_count: usize,
     /// Representative completing tile when applicable.
     pub win_tile: Option<Tile>,
+    /// The yaku it would score.
     pub yaku: Vec<Yaku>,
+    /// Total han, dora included.
     pub han: u8,
+    /// Fu.
     pub fu: u8,
+    /// Dora han.
     pub dora: u8,
+    /// Ura-dora han.
     pub ura_dora: u8,
+    /// Red-five han.
     pub aka_dora: u8,
+    /// The points the winner would gain.
     pub expected_points: i32,
+    /// Tsumo or ron.
     pub win_type: WinType,
     /// Grouped hand shape, missing tiles, and optional 1-shanten discard.
     pub decomposition: PathDecomposition,
 }
 
 impl Recommendation {
+    /// `Complete`, `Tenpai (N waits)`, or `N-shanten`.
     pub fn shanten_label(&self) -> String {
         match self.shanten {
             -1 => "Complete".into(),
@@ -39,6 +48,7 @@ impl Recommendation {
         }
     }
 
+    /// `Tsumo`, or `Ron (seat N)` counting seats from 1.
     pub fn win_type_label(&self) -> String {
         match self.win_type {
             WinType::Tsumo => "Tsumo".into(),
@@ -46,6 +56,7 @@ impl Recommendation {
         }
     }
 
+    /// Its yaku, han, fu and points on one line.
     pub fn summary_line(&self) -> String {
         let yaku = self
             .yaku

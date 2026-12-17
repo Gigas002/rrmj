@@ -2,8 +2,11 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Difficulty {
+    /// Random legal actions, but it takes a win.
     Easy,
+    /// Discards by shanten, calls conservatively.
     Medium,
+    /// Calls and kans aggressively, riichi at tenpai, discards by shanten, defends by suji.
     Hard,
 }
 
@@ -11,12 +14,14 @@ pub enum Difficulty {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct AiConfig {
+    /// How well it plays.
     pub difficulty: Difficulty,
     /// Per-seat RNG seed; defaults to the match seed when unset at build time.
     pub personality_seed: Option<u64>,
 }
 
 impl AiConfig {
+    /// A CPU of `difficulty`, its choices seeded from `personality_seed`.
     pub const fn new(difficulty: Difficulty, personality_seed: u64) -> Self {
         Self {
             difficulty,
@@ -24,14 +29,17 @@ impl AiConfig {
         }
     }
 
+    /// An easy CPU seeded from `seed`.
     pub const fn easy(seed: u64) -> Self {
         Self::new(Difficulty::Easy, seed)
     }
 
+    /// A medium CPU seeded from `seed`.
     pub const fn medium(seed: u64) -> Self {
         Self::new(Difficulty::Medium, seed)
     }
 
+    /// A hard CPU seeded from `seed`.
     pub const fn hard(seed: u64) -> Self {
         Self::new(Difficulty::Hard, seed)
     }

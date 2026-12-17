@@ -8,8 +8,11 @@ use super::Game;
 /// Result of advancing the match by one agent decision.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StepResult {
+    /// The seat that acted.
     pub seat: usize,
+    /// What it did.
     pub action: Action,
+    /// What happened.
     pub events: Vec<Event>,
 }
 

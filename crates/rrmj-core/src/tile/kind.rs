@@ -1,16 +1,22 @@
 use std::cmp::Ordering;
 use std::fmt;
 
+/// A suit of numbered tiles.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Suit {
+    /// Characters (manzu), written `m`.
     Man,
+    /// Circles (pinzu), written `p`.
     Pin,
+    /// Bamboo (souzu), written `s`.
     Sou,
 }
 
 impl Suit {
+    /// The three suits, in sort order.
     pub const ALL: [Self; 3] = [Self::Man, Self::Pin, Self::Sou];
 
+    /// Its letter in tile notation: `m`, `p` or `s`.
     pub const fn as_char(self) -> char {
         match self {
             Self::Man => 'm',
@@ -19,6 +25,7 @@ impl Suit {
         }
     }
 
+    /// The suit a notation letter names, if any.
     pub const fn from_char(ch: char) -> Option<Self> {
         match ch {
             'm' => Some(Self::Man),
@@ -29,17 +36,24 @@ impl Suit {
     }
 }
 
+/// A wind: a tile, a seat's wind or the round's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Wind {
+    /// East.
     East,
+    /// South.
     South,
+    /// West.
     West,
+    /// North.
     North,
 }
 
 impl Wind {
+    /// The four winds, in turn order.
     pub const ALL: [Self; 4] = [Self::East, Self::South, Self::West, Self::North];
 
+    /// Its letter in tile notation: `E`, `S`, `W` or `N`.
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::East => "E",
@@ -50,16 +64,22 @@ impl Wind {
     }
 }
 
+/// A dragon tile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Dragon {
+    /// The white dragon (haku), written `wd`.
     White,
+    /// The green dragon (hatsu), written `gd`.
     Green,
+    /// The red dragon (chun), written `rd`.
     Red,
 }
 
 impl Dragon {
+    /// The three dragons, in sort order.
     pub const ALL: [Self; 3] = [Self::White, Self::Green, Self::Red];
 
+    /// Its label in tile notation: `wd`, `gd` or `rd`.
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::White => "wd",
@@ -68,6 +88,7 @@ impl Dragon {
         }
     }
 
+    /// The dragon a notation label names, if any.
     pub fn from_label(label: &str) -> Option<Self> {
         match label {
             "wd" => Some(Self::White),
@@ -78,16 +99,23 @@ impl Dragon {
     }
 }
 
+/// One of the 34 tile faces, sorted by suit (man, pin, sou, winds, dragons) then rank.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TileKind {
+    /// A character tile, rank 1-9.
     Man(u8),
+    /// A circle tile, rank 1-9.
     Pin(u8),
+    /// A bamboo tile, rank 1-9.
     Sou(u8),
+    /// A wind tile.
     Wind(Wind),
+    /// A dragon tile.
     Dragon(Dragon),
 }
 
 impl TileKind {
+    /// Its suit, for a numbered tile.
     pub fn suit(self) -> Option<Suit> {
         match self {
             Self::Man(_) => Some(Suit::Man),
@@ -97,6 +125,7 @@ impl TileKind {
         }
     }
 
+    /// Its rank, 1-9, for a numbered tile.
     pub fn rank(self) -> Option<u8> {
         match self {
             Self::Man(r) | Self::Pin(r) | Self::Sou(r) => Some(r),

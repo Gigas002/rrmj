@@ -1,3 +1,6 @@
+//! Snapshots and replays: a match's state saved and restored, a recording checked,
+//! and, with `serde`, [`GameRecording`] and [`RecordingPlayer`] to step through one.
+
 mod apply;
 mod snapshot;
 
@@ -32,13 +35,18 @@ use apply::apply_events;
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Replay {
+    /// The rules profile played.
     pub rules_profile: RulesProfileId,
+    /// The rule options played.
     pub rules_config: RulesConfig,
+    /// The seed the walls are shuffled from.
     pub seed: u64,
+    /// Every event, in order.
     pub events: Vec<Event>,
 }
 
 impl Replay {
+    /// A replay of `events` from a match under `rules_config` shuffled from `seed`.
     pub fn new(
         rules_profile: RulesProfileId,
         rules_config: RulesConfig,
@@ -53,6 +61,7 @@ impl Replay {
         }
     }
 
+    /// The replay of `game` so far.
     pub fn from_game(game: &Game) -> Self {
         Self {
             rules_profile: game.config().profile,
@@ -69,6 +78,11 @@ impl Replay {
         Ok(game)
     }
 
+    /// The match's state after each event, the deal first: what a replay compares.
+    ///
+    /// # Errors
+    ///
+    /// An event that doesn't follow from the state before it.
     pub fn snapshots(&self) -> Result<Vec<GameSnapshot>, Error> {
         let mut game = Game::new(self.rules_config.clone(), self.seed)?;
         let mut out = vec![game.snapshot()];

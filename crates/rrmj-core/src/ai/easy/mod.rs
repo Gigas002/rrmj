@@ -13,12 +13,18 @@ pub struct EasyAgent {
 }
 
 impl EasyAgent {
+    /// An easy agent whose choices are seeded from `seed`.
     pub fn new(seed: u64) -> Self {
         Self {
             rng: StdRng::seed_from_u64(seed),
         }
     }
 
+    /// A win if `legal` offers one, else a random action of `legal`.
+    ///
+    /// # Panics
+    ///
+    /// When `legal` is empty.
     pub fn decide_with_rng(rng: &mut impl Rng, legal: &[Action]) -> Action {
         for &action in legal {
             if matches!(action, Action::Tsumo | Action::Ron) {

@@ -1,3 +1,5 @@
+//! How a match moves on after each hand: [`GameFlowPolicy`] and the standard flow.
+
 use crate::game::{GameLength, HandOutcome, RoundWind};
 use crate::rules::RulesConfig;
 
@@ -17,6 +19,7 @@ pub trait GameFlowPolicy: Send + Sync {
     ) -> bool;
 }
 
+/// The standard match flow: East only or hanchan, ending early on a target score or a seat below zero, with the dealer's last-hand rules (docs/RULES.md).
 pub struct StandardGameFlow;
 
 impl GameFlowPolicy for StandardGameFlow {

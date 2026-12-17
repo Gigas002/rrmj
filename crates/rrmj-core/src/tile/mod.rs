@@ -1,3 +1,6 @@
+//! Tiles: [`Tile`] (one of the 136, by identity), [`TileKind`] (one of the 34 faces)
+//! and red fives.
+
 mod identity;
 mod kind;
 
@@ -19,30 +22,37 @@ pub struct Tile {
 }
 
 impl Tile {
+    /// A tile of `kind`, red if `red` (meant for fives).
     pub const fn new(kind: TileKind, red: bool) -> Self {
         Self { kind, red }
     }
 
+    /// Its face.
     pub const fn kind(self) -> TileKind {
         self.kind
     }
 
+    /// Whether it is a red five (aka dora).
     pub const fn is_red(self) -> bool {
         self.red
     }
 
+    /// The character tile of `rank`, 1-9.
     pub const fn man(rank: u8) -> Self {
         Self::numbered(Suit::Man, rank)
     }
 
+    /// The circle tile of `rank`, 1-9.
     pub const fn pin(rank: u8) -> Self {
         Self::numbered(Suit::Pin, rank)
     }
 
+    /// The bamboo tile of `rank`, 1-9.
     pub const fn sou(rank: u8) -> Self {
         Self::numbered(Suit::Sou, rank)
     }
 
+    /// The `suit` tile of `rank`, 1-9 (checked in debug builds only).
     pub const fn numbered(suit: Suit, rank: u8) -> Self {
         debug_assert!(rank >= 1 && rank <= 9);
         let kind = match suit {
@@ -62,6 +72,7 @@ impl Tile {
         }
     }
 
+    /// The red five of `suit`.
     pub const fn red_five(suit: Suit) -> Self {
         let kind = match suit {
             Suit::Man => TileKind::Man(5),
@@ -71,6 +82,7 @@ impl Tile {
         Self { kind, red: true }
     }
 
+    /// The tile of `wind`.
     pub const fn wind(wind: Wind) -> Self {
         Self {
             kind: TileKind::Wind(wind),
@@ -78,6 +90,7 @@ impl Tile {
         }
     }
 
+    /// The tile of `dragon`.
     pub const fn dragon(dragon: Dragon) -> Self {
         Self {
             kind: TileKind::Dragon(dragon),
@@ -85,10 +98,12 @@ impl Tile {
         }
     }
 
+    /// Its suit, for a numbered tile.
     pub fn suit(self) -> Option<Suit> {
         self.kind.suit()
     }
 
+    /// Its rank, 1-9, for a numbered tile.
     pub fn rank(self) -> Option<u8> {
         self.kind.rank()
     }

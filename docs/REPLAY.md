@@ -74,7 +74,7 @@ To add or change a debug scenario: edit the JSON under `examples/scenarios/`, ru
 | `honba` | `u8` | yes | |
 | `scores` | `[i32; 4]` | yes | Cumulative match scores |
 | `table_riichi_sticks` | `u8` | yes | Sticks on table between hands |
-| `hand_index` | `u32` | yes | Hands dealt so far |
+| `hand_index` | `u32` | yes | Hands dealt before the one in play (0 in the first) |
 | `match_phase` | `in_hand` \| `ended` | yes | |
 | `hand` | `HandSnapshot` | yes | Full tile + flow state |
 | `events` | `[Event]` | yes | Complete applied history |

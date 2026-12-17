@@ -8,12 +8,17 @@ use crate::ai::medium::MediumAgent;
 /// CPU opponent implementing a difficulty tier.
 #[derive(Debug)]
 pub enum CpuAgent {
+    /// The easy agent.
     Easy(EasyAgent),
+    /// The medium agent.
     Medium(MediumAgent),
+    /// The hard agent.
     Hard(HardAgent),
 }
 
 impl CpuAgent {
+    /// The agent `config` names for `seat`, its choices seeded from the config's personality
+    /// seed (or `game_seed`) and the seat.
     pub fn new(config: AiConfig, seat: usize, game_seed: u64) -> Self {
         let seed = config
             .personality_seed
@@ -41,6 +46,7 @@ impl Agent for CpuAgent {
 /// Seat agent used when wiring a game from [`GameSetup`].
 #[derive(Debug)]
 pub enum SeatAgent {
+    /// A CPU.
     Cpu(Box<CpuAgent>),
     /// Placeholder until a client supplies human input.
     HumanPending,
@@ -62,12 +68,16 @@ impl Agent for SeatAgent {
 /// Per-seat assignment for building agents alongside a [`crate::game::Game`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GameSetup {
+    /// Each seat's player: human or CPU.
     pub slots: [PlayerSlot; 4],
+    /// The AI of CPU seats without one of their own.
     pub default_ai: AiConfig,
+    /// Each seat's own AI, if any.
     pub seat_ai: [Option<AiConfig>; 4],
 }
 
 impl GameSetup {
+    /// Four CPUs of `config`.
     pub fn all_cpu(config: AiConfig) -> Self {
         Self {
             slots: [PlayerSlot::Cpu; 4],
@@ -76,14 +86,17 @@ impl GameSetup {
         }
     }
 
+    /// Four easy CPUs.
     pub fn all_easy(game_seed: u64) -> Self {
         Self::all_cpu(AiConfig::easy(game_seed))
     }
 
+    /// Four medium CPUs.
     pub fn all_medium(game_seed: u64) -> Self {
         Self::all_cpu(AiConfig::medium(game_seed))
     }
 
+    /// Four hard CPUs.
     pub fn all_hard(game_seed: u64) -> Self {
         Self::all_cpu(AiConfig::hard(game_seed))
     }
@@ -102,6 +115,7 @@ impl GameSetup {
         }
     }
 
+    /// The AI seat `seat` plays with: its own or the default, for a CPU; none for a human.
     pub fn ai_config_for(&self, seat: usize) -> Option<AiConfig> {
         match self.slots[seat] {
             PlayerSlot::Cpu => Some(self.seat_ai[seat].unwrap_or(self.default_ai)),
@@ -109,6 +123,7 @@ impl GameSetup {
         }
     }
 
+    /// An agent per seat: the CPU for a CPU seat, a placeholder for a human one.
     pub fn build_agents(&self, game_seed: u64) -> [SeatAgent; 4] {
         std::array::from_fn(|seat| match self.slots[seat] {
             PlayerSlot::Cpu => {

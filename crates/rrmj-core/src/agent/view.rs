@@ -7,7 +7,9 @@ use crate::tile::Tile;
 /// A discard other seats may react to during [`HandPhase::Reaction`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PendingCall {
+    /// The seat that discarded it.
     pub discarder: usize,
+    /// The tile.
     pub tile: Tile,
 }
 
@@ -19,7 +21,10 @@ pub enum TurnFocus {
     /// A tile is callable (discard or kakan) during reaction.
     Reaction,
     /// This seat is choosing a discard / kan / riichi / tsumo.
-    Discarding { drawn: Option<Tile> },
+    Discarding {
+        /// The tile it drew, if it drew one (not after a call).
+        drawn: Option<Tile>,
+    },
 }
 
 /// Table turn state visible to one seat.
@@ -27,10 +32,12 @@ pub enum TurnFocus {
 pub struct TurnContext {
     /// Tile to highlight in a river, or to call during [`TurnFocus::Reaction`].
     pub latest_discard: Option<PendingCall>,
+    /// What the seat is doing.
     pub focus: TurnFocus,
 }
 
 impl TurnContext {
+    /// Nothing to do or highlight.
     pub const fn idle() -> Self {
         Self {
             latest_discard: None,
@@ -38,6 +45,7 @@ impl TurnContext {
         }
     }
 
+    /// Seats may react to `call`.
     pub fn reaction(call: PendingCall) -> Self {
         Self {
             latest_discard: Some(call),
@@ -45,6 +53,7 @@ impl TurnContext {
         }
     }
 
+    /// The seat is choosing what to do with its hand, having drawn `drawn`.
     pub fn discarding(drawn: Option<Tile>) -> Self {
         Self {
             latest_discard: None,
@@ -71,31 +80,49 @@ impl TurnContext {
 /// Public information about one seat as visible from the table.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SeatView {
+    /// Its melds.
     pub melds: Vec<Meld>,
+    /// Its discards, in order.
     pub discards: Vec<Tile>,
+    /// Whether it declared riichi.
     pub riichi: bool,
+    /// How many concealed tiles it holds.
     pub concealed_count: usize,
 }
 
 /// Information available to one seat (concealed tiles only for self).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerView {
+    /// The seat this view is for.
     pub seat: usize,
+    /// The dealer's seat.
     pub dealer: usize,
+    /// The hand's phase.
     pub phase: HandPhase,
+    /// The seat whose turn it is.
     pub current_actor: usize,
+    /// The round wind.
     pub round_wind: RoundWind,
+    /// The hand within the round, from 1.
     pub kyoku: u8,
+    /// Honba sticks.
     pub honba: u8,
+    /// Each seat's score.
     pub scores: [i32; 4],
+    /// This seat's concealed tiles.
     pub own_concealed: Vec<Tile>,
+    /// What every seat shows the table.
     pub seats: [SeatView; SEAT_COUNT],
+    /// The dora indicators revealed.
     pub dora_indicators: Vec<Tile>,
+    /// Riichi sticks on the table.
     pub table_riichi_sticks: u8,
+    /// Whose turn it is, and what to react to.
     pub turn: TurnContext,
 }
 
 impl PlayerView {
+    /// What `seat` sees of `game`.
     pub fn from_game(game: &Game, seat: usize) -> Self {
         Self::from_hand(
             game.hand(),
@@ -108,6 +135,7 @@ impl PlayerView {
         )
     }
 
+    /// What `seat` sees of `hand`, with the match's round, honba and scores.
     pub fn from_hand(
         hand: &HandState,
         seat: usize,

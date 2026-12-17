@@ -1,9 +1,6 @@
 //! Riichi mahjong rules engine.
-#![allow(
-    missing_docs,
-    reason = "618 public items predate the rule; documented once the restructure settles the API (docs/PLAN.md)"
-)]
 
+/// The engine's version, from its `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub mod action;

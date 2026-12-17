@@ -5,10 +5,14 @@ use crate::tile::{Tile, TileIdentity};
 
 use super::next_seat;
 
+/// A call on a discard.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CallKind {
+    /// A run, from the seat on the left.
     Chi,
+    /// A triplet.
     Pon,
+    /// A quad from three concealed tiles.
     OpenKan,
 }
 

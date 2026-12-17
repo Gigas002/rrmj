@@ -471,6 +471,10 @@ at each tier, and each tier clearly stronger than the one below.
   Lead (from R.13): `App::start_match` seeds the match from the wall clock
   (`SystemTime`) inside the root screen, where screens take time from the
   loop; a test that starts a match deals differently on every run.
+  Lead (from R.18): panics on an empty action list or a broken invariant
+  in `rrmj-core`: `SeatAgent::HumanPending` takes `legal[0]`,
+  `EasyAgent::decide_with_rng` and `GameSetup::build_agents` call `expect`,
+  and so does `Wall::new`. Check each can't be reached, or return an error.
 - [ ] **5.2** Terminal states: start at 80×24, then shrink to 40×12, 1×1
   and back while on each screen (menu, setup, table, every overlay,
   popups, replay). No panic (ratatui `Rect` math, `u16` underflow), and the
@@ -745,6 +749,16 @@ Read each doc as a new user (README, `examples/`) or a new contributor
   - ARCHITECTURE §8 lists `cargo deny check` and default-feature clippy;
     PLAN §8 lists `cargo deny check licenses` and no default clippy. Make
     them one list.
+  - (from R.18) Many `rrmj-core` modules are flat files
+    (`scoring/result.rs`, `error.rs`, `replay/recording.rs`, ...), where
+    ARCHITECTURE §1.3 asks for a folder with a sibling `tests.rs`.
+  - (from R.18) The engine still holds wording a frontend shows
+    (`Yaku::label`, `ScoringResult`'s `*_lines`,
+    `Recommendation::summary_line` and `win_type_label`,
+    `PathDecomposition::format_lines`), which the restructure's decisions
+    put in `rrmj-app`'s `text/`.
+  - (from R.18) Public items nothing uses: `Yaku::Dora`, `UraDora` and
+    `AkaDora` are never built, and `ScoreDelta` is never used.
 - [ ] **10.6** `examples/`: comments match behavior. Leads:
   - `examples/config.toml` says new rulesets come in "Phase 16.4"; that
     phase is theming, rulesets are 17.4.
@@ -757,6 +771,9 @@ Read each doc as a new user (README, `examples/`) or a new contributor
 - [ ] **10.7** `cargo doc`: public items of `rrmj-core` documented; no
   broken intra-doc links (`RUSTDOCFLAGS="-D warnings"`); a crate-level
   example that plays one hand.
+  Since R.18 every public item is documented and `missing_docs` warns
+  (the gates deny warnings); the doc gate denies broken links. The
+  crate-level example is still open.
 - [ ] **10.8** `CHANGELOG.md` ready for the first release entry.
 
 | Finding | Severity | Status |

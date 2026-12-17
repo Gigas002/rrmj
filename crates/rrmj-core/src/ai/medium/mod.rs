@@ -16,6 +16,7 @@ pub struct MediumAgent {
 }
 
 impl MediumAgent {
+    /// A medium agent whose choices are seeded from `seed`.
     pub fn new(seed: u64) -> Self {
         Self {
             rng: StdRng::seed_from_u64(seed),

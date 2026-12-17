@@ -23,7 +23,7 @@ Asked (2026-12-17, in the QA selector):
 Chosen (details in [DECISIONS.md](DECISIONS.md)): the recordings' JSON format moves to
 `rrmj-app`; wording every frontend shows (event and outcome reports, labels) lives in
 `rrmj-app`; only `rrmj-core` is published; a fourth gate level builds the engine alone,
-minimal; `missing_docs` waits for the engine's API to settle (step R.18).
+minimal; `missing_docs` waited for the engine's API to settle (done in step R.18).
 
 Before the restructure the plan was a list of phases; it is kept whole at
 `git show 2b93c77:docs/PLAN.md`, and its shipped phases are summarised in Progress below.
@@ -299,7 +299,7 @@ done before the restructure.
 - [x] R.15 Screen `replay`.
 - [x] R.16 Overlays `help` and `rules`; the old `app/` state machine and `draw/` are gone.
 - [x] R.17 Integration tests of the binary (no terminal, a bad config, `--help`).
-- [ ] R.18 Every public item of `rrmj-core` documented; its `missing_docs` allowance goes.
+- [x] R.18 Every public item of `rrmj-core` documented; its `missing_docs` allowance goes.
 - [ ] R.19 Docs pass: README, every crate README, ARCHITECTURE.md §0, REPLAY.md's API
   section; verified by hand in a pseudo-terminal (phase 5 of the workflow).
 
@@ -395,3 +395,8 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
   no terminal, config and keybinds errors (named file, line and key; a named file that is
   missing; `--no-config`), bad usage and `--help`, `--version`, the log file, and the
   shipped `examples/config.toml` and `examples/keybinds.toml` accepted.
+- [x] R.18 Every public item of `rrmj-core` has a doc comment, every module a `//!` summary,
+  and the crate's `missing_docs` allowance is gone. Writing them against the code corrected
+  `hand_index` in REPLAY.md (the hands dealt before the one in play, 0 in the first) and
+  turned up leads for the audit: panics on an empty action list (§5.1), flat modules,
+  display wording still in the engine, and public items nothing uses (§10.5).

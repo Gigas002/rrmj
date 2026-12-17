@@ -11,6 +11,7 @@ use super::Replay;
 use super::apply::apply_events;
 use super::snapshot::HandSnapshot;
 
+/// The recording format this engine writes and reads (docs/REPLAY.md, Migration).
 pub const FORMAT_VERSION: u32 = 3;
 
 /// Whether a recording can be resumed or is a completed game session.
@@ -18,7 +19,9 @@ pub const FORMAT_VERSION: u32 = 3;
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[serde(rename_all = "snake_case")]
 pub enum GameStatus {
+    /// A match to play on: a save, or a scenario.
     InProgress,
+    /// A match that ended: a replay.
     Finished,
 }
 
@@ -26,14 +29,18 @@ pub enum GameStatus {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PlayerSetup {
+    /// Human or CPU.
     pub slot: PlayerSlot,
+    /// A name to show for the seat, if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_name: Option<String>,
+    /// The CPU's settings; present when `slot` is CPU.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ai: Option<AiConfig>,
 }
 
 impl PlayerSetup {
+    /// Seat `seat`'s entry from a match's `setup`.
     pub fn from_game_setup(setup: &GameSetup, seat: usize) -> Self {
         Self {
             slot: setup.slots[seat],
@@ -42,6 +49,7 @@ impl PlayerSetup {
         }
     }
 
+    /// The match setup for `players`, CPUs without settings of their own getting `default_ai`.
     pub fn to_game_setup(players: &[PlayerSetup; 4], default_ai: AiConfig) -> GameSetup {
         let mut slots = [PlayerSlot::Cpu; 4];
         let mut seat_ai = [None; 4];
@@ -63,8 +71,10 @@ impl PlayerSetup {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct RecordingAssertions {
+    /// Actions that must be legal for the pending seat once restored.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expected_legal_actions: Option<Vec<Action>>,
+    /// Yaku the pending win must score.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expected_yaku: Option<Vec<crate::scoring::Yaku>>,
 }
@@ -73,18 +83,25 @@ pub struct RecordingAssertions {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct RecordingMeta {
+    /// A stable id the client gives it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recording_id: Option<String>,
+    /// When it was first written (ISO-8601).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub created_at: Option<String>,
+    /// When it was last written (ISO-8601).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updated_at: Option<String>,
+    /// The client that wrote it, e.g. `rrmj 0.1.0`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub client_version: Option<String>,
+    /// Its title, for lists.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
+    /// What it shows, for lists.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    /// Tags for filtering lists, e.g. `chi`, `tsumo`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
 }
@@ -93,13 +110,20 @@ pub struct RecordingMeta {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct GameRecording {
+    /// Must be [`FORMAT_VERSION`].
     pub format_version: u32,
+    /// The client's metadata.
     #[serde(flatten)]
     pub meta: RecordingMeta,
+    /// The rules profile played.
     pub rules_profile: RulesProfileId,
+    /// The rule options played; their profile must be `rules_profile`.
     pub rules_config: RulesConfig,
+    /// The seed the walls are shuffled from.
     pub seed: u64,
+    /// Each seat's player.
     pub players: [PlayerSetup; 4],
+    /// The seat the human played, `0`-`3`, if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub human_seat: Option<usize>,
     /// Pause between CPU steps in the TUI (milliseconds); client-only preference.
@@ -115,19 +139,31 @@ pub struct GameRecording {
         alias = "reaction_pass_delay_ms"
     )]
     pub response_timer_ms: Option<u64>,
+    /// Whether it can be played on.
     #[serde(rename = "game_status", alias = "match_status")]
     pub game_status: GameStatus,
+    /// The dealer's seat.
     pub dealer: usize,
+    /// The round wind.
     pub round_wind: RoundWind,
+    /// The hand within the round, from 1.
     pub kyoku: u8,
+    /// Honba sticks.
     pub honba: u8,
+    /// Each seat's score.
     pub scores: [i32; 4],
+    /// Riichi sticks on the table between hands.
     pub table_riichi_sticks: u8,
+    /// Hands dealt before the one in play (0 in the first).
     pub hand_index: u32,
+    /// Whether the match is in play or ended.
     #[serde(rename = "game_phase", alias = "match_phase")]
     pub game_phase: GamePhase,
+    /// The hand in play, as saved.
     pub hand: HandSnapshot,
+    /// Every event of the match, in order.
     pub events: Vec<Event>,
+    /// The last applied event's index.
     pub event_index: usize,
     /// CI-only checks for debug scenarios; absent in replays, saves, and player scenarios.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -182,18 +218,22 @@ impl GameRecording {
         }
     }
 
+    /// The actions the assertions require to be legal, if any.
     pub fn expected_legal_actions(&self) -> Option<&Vec<Action>> {
         self.assertions
             .as_ref()
             .and_then(|assertions| assertions.expected_legal_actions.as_ref())
     }
 
+    /// The yaku the assertions require, if any.
     pub fn expected_yaku(&self) -> Option<&Vec<crate::scoring::Yaku>> {
         self.assertions
             .as_ref()
             .and_then(|assertions| assertions.expected_yaku.as_ref())
     }
 
+    /// The match setup of its players; CPUs without settings take the first seat's that has
+    /// some, or medium.
     pub fn game_setup(&self) -> GameSetup {
         let default_ai = self.players[0]
             .ai
@@ -204,6 +244,12 @@ impl GameRecording {
         PlayerSetup::to_game_setup(&self.players, default_ai)
     }
 
+    /// Checks the format version, the event index and the rules, and that the hand restores.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::UnsupportedFormatVersion`], [`Error::InvalidRecording`], or the hand's own
+    /// error when it doesn't restore.
     pub fn validate(&self) -> Result<(), Error> {
         if self.format_version != FORMAT_VERSION {
             return Err(Error::UnsupportedFormatVersion(self.format_version));

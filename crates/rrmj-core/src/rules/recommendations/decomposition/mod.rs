@@ -6,6 +6,7 @@ use crate::tile::Tile;
 /// One grouped set in a hand path (sequence, triplet, pair, or open meld).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PathGroup {
+    /// Its tiles.
     pub tiles: Vec<Tile>,
     /// Open meld on the table (chi / pon / kan).
     pub open: bool,
@@ -14,6 +15,7 @@ pub struct PathGroup {
 /// Concrete hand shape for a recommendation row.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PathDecomposition {
+    /// The groups.
     pub groups: Vec<PathGroup>,
     /// Tile(s) that complete this path from the current visible hand.
     pub missing: Vec<Tile>,
@@ -22,6 +24,7 @@ pub struct PathDecomposition {
 }
 
 impl PathDecomposition {
+    /// No groups, nothing missing.
     pub const fn empty() -> Self {
         Self {
             groups: Vec::new(),
@@ -30,6 +33,7 @@ impl PathDecomposition {
         }
     }
 
+    /// Its lines for display: the suggested discard, the groups, what is missing.
     pub fn format_lines(&self) -> Vec<String> {
         let mut lines = Vec::new();
         if let Some(discard) = self.suggested_discard {

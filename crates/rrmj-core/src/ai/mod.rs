@@ -1,3 +1,6 @@
+//! The CPU agents: easy, medium and hard, and [`GameSetup`] to seat them (the `ai`
+//! feature).
+
 mod common;
 mod config;
 mod defense;

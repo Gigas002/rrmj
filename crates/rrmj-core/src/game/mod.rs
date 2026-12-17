@@ -1,3 +1,6 @@
+//! A whole match: hands in order, the round wind, honba and riichi sticks,
+//! [`Game::step`] with the seats' agents, and its end.
+
 mod step;
 mod trigger;
 mod types;
@@ -38,6 +41,12 @@ pub struct Game {
 }
 
 impl Game {
+    /// A match under `config`, every wall shuffled from `seed`: East 1, seat 0 dealing, the
+    /// first hand dealt.
+    ///
+    /// # Errors
+    ///
+    /// A deal that fails, which a valid config never makes.
     pub fn new(config: RulesConfig, seed: u64) -> Result<Self, Error> {
         let scores = [config.starting_points; 4];
         let mut wall = Wall::new(&config, hand_rng(seed, 0));
@@ -62,58 +71,72 @@ impl Game {
         Ok(game)
     }
 
+    /// The rules it is played by.
     pub const fn config(&self) -> &RulesConfig {
         &self.config
     }
 
+    /// The seed its walls are shuffled from.
     pub const fn seed(&self) -> u64 {
         self.seed
     }
 
+    /// The dealer's seat.
     pub const fn dealer(&self) -> usize {
         self.dealer
     }
 
+    /// The round wind.
     pub const fn round_wind(&self) -> RoundWind {
         self.round_wind
     }
 
+    /// The hand within the round, from 1.
     pub const fn kyoku(&self) -> u8 {
         self.kyoku
     }
 
+    /// Honba sticks.
     pub const fn honba(&self) -> u8 {
         self.honba
     }
 
+    /// Each seat's score.
     pub fn scores(&self) -> &[i32; 4] {
         &self.scores
     }
 
+    /// Whether the match is in play or ended.
     pub const fn phase(&self) -> GamePhase {
         self.phase
     }
 
+    /// The hand in play.
     pub fn hand(&self) -> &HandState {
         &self.hand
     }
 
+    /// Up to `limit` ways `seat`'s hand could win, best first.
     pub fn recommendations(&self, seat: usize, limit: usize) -> Vec<crate::rules::Recommendation> {
         crate::rules::recommendations(self.hand(), seat, self.config(), limit)
     }
 
+    /// Every event so far, in order.
     pub fn events(&self) -> &[Event] {
         &self.events
     }
 
+    /// Riichi sticks on the table.
     pub const fn table_riichi_sticks(&self) -> u8 {
         self.table_riichi_sticks
     }
 
+    /// Hands dealt before this one.
     pub const fn hand_index(&self) -> u32 {
         self.hand_index
     }
 
+    /// Whether the match has ended.
     pub fn is_ended(&self) -> bool {
         self.phase == GamePhase::Ended
     }
@@ -156,6 +179,12 @@ impl Game {
         ]
     }
 
+    /// Plays `action` for `seat`; when it ends the hand, settles it and deals the next or
+    /// ends the match. Returns what happened, and adds it to the log.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::GameEnded`] after the end; what the hand refuses ([`HandState::apply`]).
     pub fn apply_action(&mut self, seat: usize, action: Action) -> Result<Vec<Event>, Error> {
         if self.phase == GamePhase::Ended {
             return Err(Error::GameEnded);

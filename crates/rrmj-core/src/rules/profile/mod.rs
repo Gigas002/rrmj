@@ -11,18 +11,26 @@ use crate::tile::Tile;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum RulesProfileId {
+    /// The standard riichi rules (docs/RULES.md).
     Standard,
 }
 
 impl RulesProfileId {
+    /// Every profile.
     pub const ALL: [Self; 1] = [Self::Standard];
 
+    /// Its id in the config and recordings: `standard`.
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Standard => "standard",
         }
     }
 
+    /// The profile an id names, case ignored.
+    ///
+    /// # Errors
+    ///
+    /// An id no profile has; the message names the ids there are.
     pub fn parse(name: &str) -> Result<Self, String> {
         match name.to_ascii_lowercase().as_str() {
             "standard" => Ok(Self::Standard),
@@ -32,6 +40,7 @@ impl RulesProfileId {
         }
     }
 
+    /// The next profile, wrapping: for cycling through them in a menu.
     pub fn next(self) -> Self {
         let all = Self::ALL;
         let idx = all.iter().position(|p| *p == self).unwrap_or(0);
@@ -42,15 +51,20 @@ impl RulesProfileId {
 /// Extra flags for win-timing yaku that are not inferable from hand tiles alone.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct WinTimingFlags {
+    /// Whether the win is on a tile added to a pon.
     pub is_chankan: bool,
 }
 
 /// Context for evaluating a win under a rules profile.
 #[derive(Debug, Clone)]
 pub struct WinContext<'a> {
+    /// The hand being won.
     pub state: &'a HandState,
+    /// The winning seat.
     pub winner: usize,
+    /// Tsumo or ron.
     pub win_type: WinType,
+    /// The winning tile.
     pub win_tile: Tile,
     /// Tsumo on the last live-wall tile (haitei raoyue).
     pub is_haitei: bool,
@@ -65,6 +79,7 @@ pub struct WinContext<'a> {
 }
 
 impl<'a> WinContext<'a> {
+    /// The context of `winner`'s win on `win_tile` in `state`; it takes the honba and sticks.
     pub fn new(
         state: &'a HandState,
         winner: usize,
@@ -92,6 +107,7 @@ impl<'a> WinContext<'a> {
         self
     }
 
+    /// The winner's hand.
     pub fn hand(&self) -> &Hand {
         self.state.hand(self.winner)
     }
@@ -101,18 +117,22 @@ impl<'a> WinContext<'a> {
         self.hand().is_closed()
     }
 
+    /// Whether the winner declared riichi.
     pub fn is_riichi(&self) -> bool {
         self.state.is_riichi(self.winner)
     }
 
+    /// Whether this is tenhou: the dealer's win on the deal.
     pub fn is_tenhou(&self) -> bool {
         self.state.is_tenhou_win(self.winner, self.win_type)
     }
 
+    /// Whether this is chiihou: another seat's tsumo on its first draw.
     pub fn is_chiihou(&self) -> bool {
         self.state.is_chiihou_win(self.winner, self.win_type)
     }
 
+    /// Whether this is renhou: a ron before the winner's first draw.
     pub fn is_renhou(&self) -> bool {
         self.state.is_renhou_win(self.winner, self.win_type)
     }
@@ -120,10 +140,14 @@ impl<'a> WinContext<'a> {
 
 /// Ruleset implementation boundary (yaku, scoring, draw policies).
 pub trait RulesProfile: Send + Sync {
+    /// Its id.
     fn id(&self) -> RulesProfileId;
 
+    /// Whether the win in `ctx` holds: a complete hand with at least one yaku (furiten is
+    /// the hand state's to check).
     fn can_win(&self, ctx: &WinContext<'_>, config: &RulesConfig) -> bool;
 
+    /// Whether `hand` is one tile from complete.
     fn is_tenpai(&self, hand: &Hand, config: &RulesConfig) -> bool;
 
     /// Whether discarding this tile keeps the hand tenpai (required for riichi declaration).
@@ -138,6 +162,7 @@ pub trait RulesProfile: Send + Sync {
         config: &RulesConfig,
     ) -> bool;
 
+    /// Scores the win in `ctx`: yaku, han, fu and payments.
     fn score_win(&self, ctx: &WinContext<'_>, config: &RulesConfig) -> ScoringResult;
 
     /// Scored win paths for planning UI (sorted by expected points, then shanten).
@@ -149,8 +174,10 @@ pub trait RulesProfile: Send + Sync {
         limit: usize,
     ) -> Vec<Recommendation>;
 
+    /// Each seat's score change at an exhaustive draw (tenpai payments), by seat.
     fn score_exhaustive_draw(&self, state: &HandState, config: &RulesConfig) -> [i32; 4];
 
+    /// The abortive draw `trigger` causes in `state`, if any.
     fn detect_abortive(
         &self,
         state: &HandState,
@@ -158,5 +185,6 @@ pub trait RulesProfile: Send + Sync {
         trigger: AbortiveTrigger,
     ) -> Option<AbortiveDrawKind>;
 
+    /// How the match moves on after a hand: dealer rotation, honba, the end.
     fn game_flow(&self) -> &dyn GameFlowPolicy;
 }

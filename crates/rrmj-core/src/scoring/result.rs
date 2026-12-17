@@ -1,54 +1,101 @@
+/// How a hand was won.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(tag = "type", rename_all = "snake_case"))]
 pub enum WinType {
+    /// On the winner's own draw.
     Tsumo,
-    Ron { from: usize },
+    /// On another seat's discard.
+    Ron {
+        /// The seat that discarded the winning tile.
+        from: usize,
+    },
 }
 
+/// A yaku: a pattern a winning hand needs at least one of, worth han (docs/RULES.md).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
 pub enum Yaku {
+    /// Riichi: declared with a closed hand in tenpai.
     Riichi,
+    /// Double riichi: riichi on the first turn, uninterrupted by calls.
     DoubleRiichi,
+    /// Ippatsu: a win within a turn of riichi, uninterrupted by calls.
     Ippatsu,
+    /// Menzen tsumo: a closed hand won on its own draw.
     MenzenTsumo,
+    /// Tanyao: simples only, no terminals or honors.
     Tanyao,
+    /// Pinfu: a closed hand of runs, a pair that scores no fu, and a two-sided wait.
     Pinfu,
+    /// Yakuhai: a triplet or quad of dragons, the round wind or the seat's wind.
     Yakuhai,
+    /// Chiitoitsu: seven pairs.
     Chiitoitsu,
+    /// Toitoi: four triplets or quads.
     Toitoi,
+    /// Sanankou: three concealed triplets.
     Sanankou,
+    /// Sankantsu: three quads.
     Sankantsu,
+    /// Sanshoku doukou: the same triplet in all three suits.
     SanshokuDoukou,
+    /// Shousangen: two dragon triplets and a dragon pair.
     Shousangen,
+    /// Honroutou: terminals and honors only.
     Honroutou,
+    /// Iipeikou: two identical runs in a closed hand.
     Iipeikou,
+    /// Ryanpeikou: two pairs of identical runs in a closed hand.
     Ryanpeikou,
+    /// Sanshoku doujun: the same run in all three suits.
     Sanshoku,
+    /// Ittsu: 1-2-3, 4-5-6 and 7-8-9 of one suit.
     Ittsu,
+    /// Honitsu: one suit with honors.
     Honitsu,
+    /// Chinitsu: one suit, no honors.
     Chinitsu,
+    /// Chanta: a terminal or honor in every set and the pair.
     Chanta,
+    /// Junchan: a terminal in every set and the pair, no honors.
     Junchan,
+    /// Haitei or houtei: a win on the last tile of the wall, drawn or discarded.
     HaiteiHoutei,
+    /// Rinshan kaihou: a win on the replacement tile after a kan.
     Rinshan,
+    /// Chankan: a win on the tile another seat adds to its pon.
     Chankan,
+    /// Renhou: a ron before the seat's first draw, uninterrupted by calls.
     Renhou,
+    /// Tenhou or chiihou: the dealer's win on the deal, or another seat's on its first draw.
     TenhouChiihou,
+    /// Kokushi musou: one of each terminal and honor, one of them paired.
     Kokushi,
+    /// Suuankou: four concealed triplets.
     Suuankou,
+    /// Daisangen: three dragon triplets.
     Daisangen,
+    /// Shousuushii: three wind triplets and a wind pair.
     Shousuushii,
+    /// Daisuushii: four wind triplets (a double yakuman).
     Daisuushii,
+    /// Chuuren poutou: 1112345678999 of one suit plus one more of it, closed.
     Chuuren,
+    /// Ryuuiisou: green tiles only (2, 3, 4, 6, 8 of sou and the green dragon).
     Ryuuiisou,
+    /// Suukantsu: four quads.
     Suukantsu,
+    /// Tsuuiisou: honors only.
     Tsuuiisou,
+    /// Chinroutou: terminals only.
     Chinroutou,
+    /// Dora, as a yaku-list entry (0 han: the count is [`ScoringResult::dora`]).
     Dora,
+    /// Ura-dora, as a yaku-list entry (0 han: the count is [`ScoringResult::ura_dora`]).
     UraDora,
+    /// Red fives, as a yaku-list entry (0 han: the count is [`ScoringResult::aka_dora`]).
     AkaDora,
 }
 
@@ -107,10 +154,12 @@ impl Yaku {
         )
     }
 
+    /// Its han in a closed hand; see [`Yaku::open_han_penalty`] for an open one.
     pub const fn han(self) -> u8 {
         self.closed_han()
     }
 
+    /// Whether it is worth one han less in an open hand.
     pub const fn open_han_penalty(self) -> bool {
         matches!(
             self,
@@ -123,6 +172,7 @@ impl Yaku {
         )
     }
 
+    /// Its name, as the player sees it.
     pub const fn label(self) -> &'static str {
         match self {
             Self::Riichi => "Riichi",
@@ -169,32 +219,51 @@ impl Yaku {
     }
 }
 
+/// Points one seat pays another for a win.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Payment {
+    /// The seat that pays.
     pub payer: usize,
+    /// The seat that is paid.
     pub payee: usize,
+    /// The points.
     pub points: i32,
 }
 
+/// A seat's change of score.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScoreDelta {
+    /// The seat.
     pub seat: usize,
+    /// The change, plus or minus.
     pub delta: i32,
 }
 
+/// A win, scored: who, how, the yaku, han and fu, and who pays what.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ScoringResult {
+    /// The winning seat.
     pub winner: usize,
+    /// Tsumo or ron.
     pub win_type: WinType,
+    /// The yaku it scored.
     pub yaku: Vec<Yaku>,
+    /// Dora han.
     pub dora: u8,
+    /// Ura-dora han (riichi only).
     pub ura_dora: u8,
+    /// Red-five han.
     pub aka_dora: u8,
+    /// Total han, dora included.
     pub han: u8,
+    /// Fu, rounded.
     pub fu: u8,
+    /// Each payment.
     pub payments: Vec<Payment>,
+    /// Each seat's score change, by seat: the payments, plus the honba and the table's riichi
+    /// sticks when this win collects them.
     pub deltas: [i32; 4],
     /// The winning hand had called melds (open −1 han applied).
     #[cfg_attr(feature = "serde", serde(default))]
@@ -205,6 +274,7 @@ pub struct ScoringResult {
 }
 
 impl ScoringResult {
+    /// `Tsumo`, or `Ron (from seat N)` counting seats from 1.
     pub fn win_type_label(&self) -> String {
         match self.win_type {
             WinType::Tsumo => "Tsumo".into(),
@@ -212,10 +282,12 @@ impl ScoringResult {
         }
     }
 
+    /// The limit band its han and fu reach: `Normal` below mangan, then `Mangan` ... `Yakuman`.
     pub fn limit_label(&self) -> &'static str {
         crate::scoring::limit_band_label(self.han, self.fu, self.kiriage)
     }
 
+    /// One line per yaku with its han, the open-hand penalty applied.
     pub fn yaku_lines(&self) -> Vec<String> {
         self.yaku
             .iter()
@@ -230,6 +302,7 @@ impl ScoringResult {
             .collect()
     }
 
+    /// One line per kind of dora that counted.
     pub fn dora_lines(&self) -> Vec<String> {
         let mut lines = Vec::new();
         if self.dora > 0 {
@@ -244,6 +317,7 @@ impl ScoringResult {
         lines
     }
 
+    /// One line per payment: who pays whom, counting seats from 1.
     pub fn payment_lines(&self) -> Vec<String> {
         self.payments
             .iter()
@@ -258,6 +332,7 @@ impl ScoringResult {
             .collect()
     }
 
+    /// One line per seat whose score changed, counting seats from 1.
     pub fn delta_lines(&self) -> Vec<String> {
         self.deltas
             .iter()

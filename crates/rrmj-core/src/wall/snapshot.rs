@@ -8,13 +8,18 @@ use super::{DEAD_WALL_SIZE, Wall};
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct WallSnapshot {
+    /// The live wall, drawn from its front.
     pub live: Vec<Tile>,
+    /// The dead wall.
     pub dead: Vec<Tile>,
+    /// Kans declared this hand.
     pub kan_count: u8,
+    /// Replacement tiles taken; must equal `kan_count`.
     pub rinshan_taken: u8,
 }
 
 impl Wall {
+    /// The wall as a snapshot.
     pub fn snapshot(&self) -> WallSnapshot {
         let layout = self.layout();
         WallSnapshot {
@@ -25,6 +30,11 @@ impl Wall {
         }
     }
 
+    /// The wall a snapshot saved.
+    ///
+    /// # Errors
+    ///
+    /// A snapshot that doesn't hold ([`WallLayout::validate`]).
     pub fn from_snapshot(snapshot: WallSnapshot) -> Result<Self, Error> {
         Ok(Self {
             layout: WallLayout::from_snapshot(snapshot)?,
@@ -33,6 +43,7 @@ impl Wall {
 }
 
 impl WallLayout {
+    /// The layout as a snapshot.
     pub fn snapshot(&self) -> WallSnapshot {
         WallSnapshot {
             live: self.live().to_vec(),
@@ -42,6 +53,11 @@ impl WallLayout {
         }
     }
 
+    /// The layout a snapshot saved.
+    ///
+    /// # Errors
+    ///
+    /// A snapshot that doesn't hold ([`WallLayout::validate`]).
     pub fn from_snapshot(snapshot: WallSnapshot) -> Result<Self, Error> {
         let layout = Self::from_parts_with_state(
             snapshot.live,

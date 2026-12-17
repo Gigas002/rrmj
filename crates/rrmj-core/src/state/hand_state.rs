@@ -13,15 +13,20 @@ use crate::state::reaction::{ReactionKind, ReactionState, call_kind};
 use crate::tile::Tile;
 use crate::wall::{DealResult, WALL_SIZE, Wall};
 
+/// Seats at the table.
 pub const SEAT_COUNT: usize = 4;
 
 /// Phase of an in-progress hand.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum HandPhase {
+    /// The current seat draws.
     Draw,
+    /// The current seat discards, or declares a win, riichi or a kan.
     Discard,
+    /// Seats may call or win on a discard (or on a tile added to a pon).
     Reaction,
+    /// The hand is over.
     Ended,
 }
 
@@ -65,11 +70,13 @@ pub struct HandState {
 }
 
 impl HandState {
+    /// A hand from a fresh deal: every seat at the starting points, no sticks.
     pub fn from_deal(wall: Wall, deal: DealResult, config: RulesConfig) -> Self {
         let starting = config.starting_points;
         Self::from_deal_with_carry(wall, deal, config, [starting; 4], 0, 0)
     }
 
+    /// A hand from a deal, carrying the match's scores, honba and riichi sticks over.
     pub fn from_deal_with_carry(
         wall: Wall,
         deal: DealResult,
@@ -121,50 +128,62 @@ impl HandState {
         })
     }
 
+    /// Sets the round wind; the match sets it when it deals.
     pub fn set_round_wind(&mut self, round_wind: crate::game::RoundWind) {
         self.round_wind = round_wind;
     }
 
+    /// How the hand ended, once it has.
     pub fn end_reason(&self) -> Option<HandEndReason> {
         self.end_reason.clone()
     }
 
+    /// The dealer's seat.
     pub const fn dealer(&self) -> usize {
         self.dealer
     }
 
+    /// The seat whose turn it is.
     pub const fn current_actor(&self) -> usize {
         self.current_actor
     }
 
+    /// The hand's phase.
     pub const fn phase(&self) -> HandPhase {
         self.phase
     }
 
+    /// Seat `seat`'s tiles.
     pub fn hand(&self, seat: usize) -> &Hand {
         &self.hands[seat]
     }
 
+    /// Seat `seat`'s discards, in order.
     pub fn discards(&self, seat: usize) -> &[Tile] {
         &self.discards[seat]
     }
 
+    /// The wall.
     pub fn wall(&self) -> &Wall {
         &self.wall
     }
 
+    /// The wall, to change (tests and scenarios).
     pub fn wall_mut(&mut self) -> &mut Wall {
         &mut self.wall
     }
 
+    /// Seat `seat`'s first discard, once made.
     pub fn first_discard(&self, seat: usize) -> Option<Tile> {
         self.first_discards[seat]
     }
 
+    /// Whether the hand is over.
     pub fn is_ended(&self) -> bool {
         self.phase == HandPhase::Ended
     }
 
+    /// The discard seats may respond to now, during a reaction.
     pub fn pending_call(&self) -> Option<crate::agent::PendingCall> {
         self.reaction
             .as_ref()
@@ -174,6 +193,7 @@ impl HandState {
             })
     }
 
+    /// The most recent discard on the table, until it is called or another is made.
     pub fn last_discard(&self) -> Option<crate::agent::PendingCall> {
         self.last_discard
             .map(|(discarder, tile)| crate::agent::PendingCall { discarder, tile })
@@ -190,6 +210,7 @@ impl HandState {
             .is_some_and(|reaction| reaction.kind == ReactionKind::Kakan)
     }
 
+    /// What `seat` may do now; empty when it may do nothing.
     pub fn legal_actions_for(&self, seat: usize) -> Vec<Action> {
         match self.phase {
             HandPhase::Draw if seat == self.current_actor => vec![Action::Draw],
@@ -258,6 +279,7 @@ impl HandState {
         }
     }
 
+    /// What the current seat may do now.
     pub fn legal_actions(&self) -> Vec<Action> {
         self.legal_actions_for(self.current_actor)
     }
@@ -279,6 +301,12 @@ impl HandState {
         Ok(())
     }
 
+    /// Plays `action` for `seat` and returns what happened.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::HandEnded`] after the end; an action the seat may not take now
+    /// ([`Error::IllegalAction`] and the like).
     pub fn apply(&mut self, seat: usize, action: Action) -> Result<Vec<Event>, Error> {
         if self.phase == HandPhase::Ended {
             return Err(Error::HandEnded);
@@ -324,6 +352,12 @@ impl HandState {
         }
     }
 
+    /// Plays the hand out without calls or wins: each seat draws and discards the tile
+    /// `pick_discard` picks, and passes on every discard. Returns every event, the deal first.
+    ///
+    /// # Errors
+    ///
+    /// An action the picker chose that isn't legal.
     pub fn play_out_discards<F>(&mut self, mut pick_discard: F) -> Result<Vec<Event>, Error>
     where
         F: FnMut(&HandState, usize) -> Tile,
@@ -356,6 +390,8 @@ impl HandState {
         Ok(events)
     }
 
+    /// The tiles in hands, melds, rivers and the wall, and a tile being added to a pon: the
+    /// set's size while nothing is lost.
     pub fn accounted_tile_count(&self) -> usize {
         let in_hands: usize = self.hands.iter().map(|h| h.total_tiles()).sum();
         let in_rivers: usize = self.discards.iter().map(|d| d.len()).sum();
@@ -448,6 +484,11 @@ impl HandState {
         }
     }
 
+    /// The hand a snapshot saved, played on under `config`.
+    ///
+    /// # Errors
+    ///
+    /// A snapshot that doesn't hold: its wall, tile counts or phase.
     #[cfg(feature = "serde")]
     pub fn from_snapshot(
         snapshot: crate::replay::HandSnapshot,
@@ -487,7 +528,7 @@ impl HandState {
     }
 
     #[cfg(test)]
-    pub fn set_concealed(&mut self, seat: usize, tiles: Vec<Tile>) {
+    pub(crate) fn set_concealed(&mut self, seat: usize, tiles: Vec<Tile>) {
         *self.hands[seat].concealed_mut() = crate::hand::Concealed::from_tiles(tiles);
     }
 
@@ -496,22 +537,22 @@ impl HandState {
     }
 
     #[cfg(test)]
-    pub fn set_hand(&mut self, seat: usize, hand: Hand) {
+    pub(crate) fn set_hand(&mut self, seat: usize, hand: Hand) {
         self.replace_hand(seat, hand);
     }
 
     #[cfg(test)]
-    pub fn push_discard_for_test(&mut self, seat: usize, tile: Tile) {
+    pub(crate) fn push_discard_for_test(&mut self, seat: usize, tile: Tile) {
         self.discards[seat].push(tile);
     }
 
     #[cfg(test)]
-    pub fn set_honba_for_test(&mut self, honba: u8) {
+    pub(crate) fn set_honba_for_test(&mut self, honba: u8) {
         self.honba = honba;
     }
 
     #[cfg(test)]
-    pub fn set_table_riichi_sticks_for_test(&mut self, sticks: u8) {
+    pub(crate) fn set_table_riichi_sticks_for_test(&mut self, sticks: u8) {
         self.table_riichi_sticks = sticks;
     }
 

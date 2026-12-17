@@ -16,6 +16,11 @@ pub struct RecordingPlayer {
 }
 
 impl RecordingPlayer {
+    /// A player at the start of `recording`.
+    ///
+    /// # Errors
+    ///
+    /// A recording that fails [`GameRecording::validate`].
     pub fn new(recording: GameRecording) -> Result<Self, Error> {
         recording.validate()?;
         let game = Game::new(recording.rules_config.clone(), recording.seed)?;
@@ -26,10 +31,12 @@ impl RecordingPlayer {
         })
     }
 
+    /// The recording.
     pub fn recording(&self) -> &GameRecording {
         &self.recording
     }
 
+    /// The match as it stands at the cursor.
     pub fn game(&self) -> &Game {
         &self.game
     }
@@ -39,14 +46,17 @@ impl RecordingPlayer {
         self.cursor
     }
 
+    /// How many events the recording has.
     pub fn event_count(&self) -> usize {
         self.recording.events.len()
     }
 
+    /// Whether no event is applied yet.
     pub fn at_start(&self) -> bool {
         self.cursor.is_none()
     }
 
+    /// Whether the last event is applied (or there are none).
     pub fn at_end(&self) -> bool {
         self.recording
             .events

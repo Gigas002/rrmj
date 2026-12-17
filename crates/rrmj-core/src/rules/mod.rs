@@ -1,3 +1,6 @@
+//! The rules a match is played by: [`RulesProfile`] and the standard profile (yaku,
+//! fu, scores, dora), the [`RulesConfig`] options, and the win-path recommendations.
+
 mod config;
 pub mod dora;
 pub mod flow;

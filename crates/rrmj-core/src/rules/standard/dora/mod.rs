@@ -38,6 +38,8 @@ fn count_matching(indicators: &[Tile], ctx: &WinContext<'_>) -> u8 {
         .sum()
 }
 
+/// The dora an indicator shows: the next tile of its suit (9 wraps to 1), wind or dragon
+/// in their cycles.
 pub fn dora_tile(indicator: Tile) -> Option<Tile> {
     match indicator.kind() {
         TileKind::Man(r) | TileKind::Pin(r) | TileKind::Sou(r) => {

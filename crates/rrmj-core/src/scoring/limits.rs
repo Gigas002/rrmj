@@ -28,6 +28,8 @@ fn limit_band(han: u8, fu: u8, kiriage: bool) -> LimitBand {
     }
 }
 
+/// The limit band `han` and `fu` reach: `Normal`, `Mangan` ... `Yakuman`; with `kiriage`,
+/// 4 han 30 fu and 3 han 60 fu are mangan.
 pub fn limit_band_label(han: u8, fu: u8, kiriage: bool) -> &'static str {
     match limit_band(han, fu, kiriage) {
         LimitBand::Normal => "Normal",
