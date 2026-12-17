@@ -254,6 +254,20 @@ fewer dependencies. **Alternatives**: a default log file under `$XDG_STATE_HOME/
 file that grows unasked, for a log few players read); keeping `RUST_LOG` (a second way to
 configure, outside the rules).
 
+### 2026-12-18 The terminal frontend's root is `app/`, split by concern
+
+**Decision**: `rrmj-ratatui`'s `App` is the root: it holds the base screen (a menu, the
+table or a replay), the dialog or overlay over it, the help or cheatsheet over everything,
+the match and the replay; it hands each key to the one on top and acts on the `Outcome` it
+returns, through the use cases (`rrmj-app`) and the config. It lives in `app/`
+(ARCHITECTURE.md §4.2: the application runs the use cases), split into folders by what the
+outcomes touch: `menus/`, `play/` (the match), `replay/`, `scenarios/`, `debug/`;
+`app/mod.rs` keeps `run`, the routing of keys and of drawing, and the loop's `Screen`.
+**Why**: the screens stay pure (state, view model, view; no IO), and every IO a key leads
+to is in one module; a GUI frontend writes its own root, its own screens, over the same
+use cases. **Alternatives**: a `screens/root/` (a screen that does IO, against §4.1); one
+`app/mod.rs` of a thousand lines (the old state machine's shape).
+
 ### `rand` for the wall and the AI
 
 **Decision**: `rand` shuffles the wall and drives the AI's choices, from a seed the match

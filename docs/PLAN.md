@@ -92,7 +92,7 @@ from step R.8 on, with no exceptions; the `crates` gate keeps it so.
 | rrmj-ratatui-ui | `atoms/` | `tile`, `hint`, `menu_item`, `field`, `badge`, `meter`, `text_input`, `label` |
 | rrmj-ratatui-ui | `molecules/` | `dialog`, `menu`, `hints`, `tile_row`, `form`, `scroll_view` |
 | rrmj-ratatui | `cli/` `config/` `settings/` `logger/` `error/` | Command line, config files, `Settings`, the log file, exit codes |
-| rrmj-ratatui | `app/` | Terminal check, setup and restore; runs the root screen |
+| rrmj-ratatui | `app/` | Terminal check, setup and restore; the root: routes keys and drawing to the screen on top, acts on their outcomes through the use cases (`menus/`, `play/`, `replay/`, `scenarios/`, `debug/`) |
 | rrmj-ratatui | `ui/` | The loop (`Screen`, injected `Clock` and `Events`), `input/` (keys, keybinds) |
 | rrmj-ratatui | `screens/` | One folder per screen or overlay below: `mod.rs` + `view_model/` + `view/` |
 | rrmj-ratatui | `widgets/` | Domain-aware pieces: `key_hints`, `menu_frame`, `recording_list`, `scenario_list`, `form_dialog`, `seat_row`, `tiles`, `playfield`, `seat_panel`, `center_panel`, `action_bar` |
@@ -297,7 +297,7 @@ done before the restructure.
 - [x] R.14 Overlays `pause`, `path_prompt`, `scores`, `recommendations`, `hand_result`,
   `match_over`.
 - [x] R.15 Screen `replay`.
-- [ ] R.16 Overlays `help` and `rules`; the old `app/` and `ui/` modules are gone.
+- [x] R.16 Overlays `help` and `rules`; the old `app/` state machine and `draw/` are gone.
 - [ ] R.17 Integration tests of the binary (no terminal, a bad config, `--help`).
 - [ ] R.18 Every public item of `rrmj-core` documented; its `missing_docs` allowance goes.
 - [ ] R.19 Docs pass: README, every crate README, ARCHITECTURE.md §0, REPLAY.md's API
@@ -385,7 +385,9 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
 - [x] R.15 Screen `replay` (the playback, the seat shown and the log's scroll; `update`
   brings it to the clock, its keys step and seek), its view model reading the board through
   `playfield`; the old `app/replay_review` and `draw/replay_review` are gone.
-- [ ] R.16 Overlays `help` (its sections from a `Context`: the screen under it) and `rules`
+- [x] R.16 Overlays `help` (its sections from a `Context`: the screen under it) and `rules`
   (the cheatsheet as its `content/`), held as one `reference` over everything; `App::draw`
   routes the drawing and `draw/` is gone. The help's "Resume setup" section went with it:
-  dialogs take keys before the help key, so it was never shown.
+  dialogs take keys before the help key, so it was never shown. `App` is the root, in
+  `app/` split by what outcomes touch: `menus/`, `play/`, `replay/`, `scenarios/`, `debug/`
+  (DECISIONS.md, 2026-12-18); `app/mod.rs` keeps `run` and the routing.

@@ -1,3 +1,5 @@
+//! Debug scenarios (the repository's fixtures): their seat picker and launching one.
+
 #![cfg(feature = "debug-menu")]
 
 use super::{App, Dialog, Screen};
@@ -5,6 +7,9 @@ use crate::error::AppError;
 use crate::screens::resume::{Kind as ResumeKind, Resume};
 use rrmj_app::ResumeSetup;
 use rrmj_app::scenarios::ScenarioEntry;
+
+#[cfg(test)]
+mod tests;
 
 impl App {
     pub(super) fn open_debug_seat_picker(&mut self, entry: ScenarioEntry) -> Result<(), AppError> {

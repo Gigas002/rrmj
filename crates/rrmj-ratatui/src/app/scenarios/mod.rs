@@ -1,3 +1,5 @@
+//! Scenarios: the seat picker for one, importing one from a path, launching it.
+
 use super::{App, Dialog, Menu, Screen};
 use crate::error::AppError;
 use crate::screens::path_prompt::{self, PathPrompt, Purpose};
@@ -5,6 +7,9 @@ use crate::screens::resume::{Kind as ResumeKind, Resume};
 use crate::screens::scenarios::Source;
 use rrmj_app::ResumeSetup;
 use rrmj_app::scenarios::{self, ScenarioEntry};
+
+#[cfg(test)]
+mod tests;
 
 impl App {
     /// Opens the prompt for a scenario file to import into `source`'s list.

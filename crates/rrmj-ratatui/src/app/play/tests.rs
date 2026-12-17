@@ -1,0 +1,107 @@
+use std::time::Duration;
+
+use ratatui::crossterm::event::KeyCode;
+
+use super::*;
+use crate::app::tests::{app_with_match, press};
+use crate::screens::table::Table;
+use crate::ui;
+
+#[test]
+fn leaving_an_unsaved_match_needs_a_second_press() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app_with_match(dir.path());
+
+    press(&mut app, KeyCode::Char('m'));
+    assert_eq!(app.screen, Screen::Table, "first press only warns");
+    assert!(app.status.contains("Unsaved"), "{}", app.status);
+    press(&mut app, KeyCode::Char('m'));
+    assert_eq!(app.screen, Screen::MainMenu);
+
+    let mut app = app_with_match(dir.path());
+    press(&mut app, KeyCode::Char('q'));
+    assert!(!app.quit);
+    press(&mut app, KeyCode::Char('q'));
+    assert!(app.quit);
+}
+
+#[test]
+fn another_key_cancels_a_pending_leave() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app_with_match(dir.path());
+
+    press(&mut app, KeyCode::Char('m'));
+    press(&mut app, KeyCode::Char('h'));
+    press(&mut app, KeyCode::Esc);
+    press(&mut app, KeyCode::Char('m'));
+    assert_eq!(app.screen, Screen::Table, "the leave had to be armed again");
+}
+
+#[test]
+fn a_saved_match_leaves_at_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app_with_match(dir.path());
+
+    // Pause menu → Export save → accept the default path.
+    press(&mut app, KeyCode::Esc);
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Enter);
+    assert!(
+        matches!(app.overlay, Some(Overlay::Save { .. })),
+        "the save prompt"
+    );
+    press(&mut app, KeyCode::Enter);
+    assert!(app.status.starts_with("Saved to"), "{}", app.status);
+    assert!(
+        matches!(&app.overlay, Some(Overlay::Pause(p)) if p.selected() == pause::Item::Save),
+        "back to the pause menu, on its save entry"
+    );
+
+    press(&mut app, KeyCode::Char('m'));
+    assert_eq!(app.screen, Screen::MainMenu);
+}
+
+#[test]
+fn the_human_discards_with_keys() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app_with_match(dir.path());
+    let mut now = Duration::ZERO;
+    while !app.is_human_pending() && now < Duration::from_secs(60) {
+        now += ui::FRAME;
+        ui::Screen::update(&mut app, now);
+    }
+    assert!(app.is_human_pending(), "the dealer's turn comes");
+    let river = |app: &App| app.player_view().unwrap().seats[0].discards.len();
+    assert_eq!(river(&app), 0);
+    press(&mut app, KeyCode::Char('d'));
+    assert_eq!(app.table.mode(), crate::screens::table::Mode::Discard);
+    press(&mut app, KeyCode::Enter);
+    assert_eq!(river(&app), 1, "{}", app.status);
+    assert_eq!(app.table, Table::default(), "the choice is over");
+}
+
+#[test]
+fn the_final_scores_wait_for_the_last_hand_result() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app_with_match(dir.path());
+    let scores = [31_000, 24_000, 25_000, 20_000];
+    app.on_game_events(&[
+        GameEvent::ExhaustiveDraw {
+            deltas: [0; 4],
+            tenpai: [false; 4],
+        },
+        GameEvent::GameEnded { scores },
+    ]);
+    assert!(
+        matches!(app.overlay, Some(Overlay::HandResult(_))),
+        "the hand first"
+    );
+
+    press(&mut app, KeyCode::Enter);
+    assert!(
+        matches!(&app.overlay, Some(Overlay::MatchOver(over)) if over.scores() == scores),
+        "then the final scores"
+    );
+    press(&mut app, KeyCode::Enter);
+    assert_eq!(app.screen, Screen::MainMenu);
+}
