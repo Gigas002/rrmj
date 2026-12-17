@@ -3,7 +3,7 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use super::path_input::{PathInputAction, PathInputDialog};
 use super::{App, LoadGameSetup, LoadSetupField, MainMenuMode, ResumeSetupKind, Screen, TableMode};
 use crate::error::AppError;
-use crate::input::BindAction;
+use crate::ui::input::BindAction;
 use rrmj_app::scenarios::{self, ScenarioEntry};
 
 pub const SCENARIOS_MENU_INDEX: usize = 3;

@@ -25,13 +25,7 @@ use std::io;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use ratatui::Terminal;
-use ratatui::backend::CrosstermBackend;
-use ratatui::crossterm::ExecutableCommand;
-use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
-use ratatui::crossterm::terminal::{
-    EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
-};
+use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use rrmj_core::action::{Action, KanIntent};
 use rrmj_core::agent::PlayerView;
 use rrmj_core::event::Event as GameEvent;
@@ -40,16 +34,17 @@ use rrmj_core::state::HandPhase;
 
 use crate::config::cycle_theme;
 use crate::error::AppError;
-use crate::input::{BindAction, Keybinds, normalize_key_event};
 use crate::settings::Settings;
+use crate::ui::input::{self, BindAction, Key, Keybinds};
+use crate::ui::{self, Flow};
 use crate::utils::unix_timestamp_string;
 use rrmj_app::recordings::{self, Library, RecordingEntry};
 
 use self::path_input::PathInputAction;
-use crate::ui;
+use crate::draw;
 use rrmj_app::TimerKind;
 use rrmj_app::text::{self, describe_event, format_decision_timer};
-use rrmj_app::{Clock, Match, SystemClock};
+use rrmj_app::{Match, SystemClock};
 use rrmj_core::game::GamePhase;
 use rrmj_core::replay::GameStatus;
 use rrmj_ratatui_ui::tokens::theme::Theme;
@@ -68,9 +63,16 @@ pub fn run(settings: Settings) -> Result<(), AppError> {
     if !(io::stdin().is_terminal() && io::stdout().is_terminal()) {
         return Err(AppError::NoTerminal);
     }
-    match App::new(settings).run() {
-        Err(AppError::Terminal(err)) if err.kind() == io::ErrorKind::Interrupted => Ok(()),
-        outcome => outcome,
+    let clock = SystemClock::start();
+    let mut app = App::new(settings);
+    let mut terminal = ratatui::init();
+    let result = ui::run(&mut app, &mut input::Terminal, &clock, &mut |app: &App| {
+        terminal.draw(|frame| app.draw(frame)).map(|_| ())
+    });
+    ratatui::restore();
+    match result {
+        Err(err) if err.kind() == io::ErrorKind::Interrupted => Ok(()),
+        outcome => Ok(outcome?),
     }
 }
 
@@ -129,8 +131,8 @@ pub struct App {
     debug_setup: Option<DebugScenarioSetup>,
     /// The match in play.
     session: Option<Match>,
-    /// The time the match runs on.
-    clock: SystemClock,
+    /// The clock time the app was last brought up to, by the loop.
+    now: Duration,
     table_mode: TableMode,
     tile_index: usize,
     chi_index: usize,
@@ -187,7 +189,7 @@ impl App {
             #[cfg(feature = "debug-menu")]
             debug_setup: None,
             session: None,
-            clock: SystemClock::start(),
+            now: Duration::ZERO,
             table_mode: TableMode::Normal,
             tile_index: 0,
             chi_index: 0,
@@ -211,47 +213,9 @@ impl App {
         }
     }
 
-    pub fn run(&mut self) -> Result<(), AppError> {
-        enable_raw_mode()?;
-        let mut stdout = io::stdout();
-        stdout.execute(EnterAlternateScreen)?;
-        let backend = CrosstermBackend::new(stdout);
-        let mut terminal = Terminal::new(backend)?;
-
-        let result = self.run_loop(&mut terminal);
-
-        disable_raw_mode()?;
-        terminal.backend_mut().execute(LeaveAlternateScreen)?;
-        terminal.show_cursor()?;
-        result
-    }
-
-    fn run_loop(
-        &mut self,
-        terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
-    ) -> Result<(), AppError> {
-        while !self.quit {
-            let ticked = self
-                .tick_cpu()
-                .and_then(|()| self.tick_replay())
-                .and_then(|()| self.tick_action_timers());
-            self.report_error(ticked);
-            let theme = self.theme();
-            terminal.draw(|frame| ui::draw(frame, self, &theme))?;
-
-            if event::poll(Duration::from_millis(50))? {
-                while let Ok(Event::Key(key)) = event::read() {
-                    if matches!(key.kind, KeyEventKind::Press | KeyEventKind::Repeat) {
-                        let handled = self.handle_key(key);
-                        self.report_error(handled);
-                    }
-                    if !event::poll(Duration::ZERO)? {
-                        break;
-                    }
-                }
-            }
-        }
-        Ok(())
+    /// Draws the whole terminal: the screen, its overlays and the status line.
+    pub fn draw(&self, frame: &mut ratatui::Frame) {
+        draw::draw(frame, self, &self.theme());
     }
 
     /// A failed action, load or file operation is shown on the status line
@@ -273,7 +237,7 @@ impl App {
         {
             return Ok(());
         }
-        let now = self.clock.now();
+        let now = self.now;
         let Some(session) = self.session.as_mut() else {
             return Ok(());
         };
@@ -292,7 +256,7 @@ impl App {
             || self.rules_open
             || self.hand_result.is_some()
             || self.game_summary.is_some();
-        let now = self.clock.now();
+        let now = self.now;
         let Some(session) = self.session.as_mut() else {
             return Ok(());
         };
@@ -368,11 +332,11 @@ impl App {
         if self.has_unsaved_match() && self.leave_armed_before_key != Some(leave) {
             self.leave_armed = Some(leave);
             let key = match leave {
-                Leave::MainMenu => {
-                    crate::input::format_chord(self.settings.keybinds.chord(BindAction::MainMenu))
-                }
+                Leave::MainMenu => crate::ui::input::format_chord(
+                    self.settings.keybinds.chord(BindAction::MainMenu),
+                ),
                 Leave::Quit => {
-                    crate::input::format_chord(self.settings.keybinds.chord(BindAction::Quit))
+                    crate::ui::input::format_chord(self.settings.keybinds.chord(BindAction::Quit))
                 }
             };
             self.status = format!(
@@ -496,7 +460,6 @@ impl App {
     fn handle_key(&mut self, key: KeyEvent) -> Result<(), AppError> {
         // A leave request stays armed only for the very next key.
         self.leave_armed_before_key = self.leave_armed.take();
-        let key = normalize_key_event(key);
 
         if self.import_scenario.is_some() {
             return self.handle_import_scenario_key(key);
@@ -623,14 +586,14 @@ impl App {
                 self.recommendations_scroll = self.recommendations_scroll.saturating_sub(1);
             }
             KeyCode::Down => {
-                let max = ui::recommendation_line_count(self).saturating_sub(1);
+                let max = draw::recommendation_line_count(self).saturating_sub(1);
                 self.recommendations_scroll = (self.recommendations_scroll + 1).min(max);
             }
             KeyCode::PageUp => {
                 self.recommendations_scroll = self.recommendations_scroll.saturating_sub(page);
             }
             KeyCode::PageDown => {
-                let max = ui::recommendation_line_count(self).saturating_sub(1);
+                let max = draw::recommendation_line_count(self).saturating_sub(1);
                 self.recommendations_scroll = (self.recommendations_scroll + page).min(max);
             }
             _ => {}
@@ -665,14 +628,14 @@ impl App {
                 self.rules_scroll = self.rules_scroll.saturating_sub(1);
             }
             KeyCode::Down => {
-                let max = ui::rules_line_count().saturating_sub(1);
+                let max = draw::rules_line_count().saturating_sub(1);
                 self.rules_scroll = (self.rules_scroll + 1).min(max);
             }
             KeyCode::PageUp => {
                 self.rules_scroll = self.rules_scroll.saturating_sub(page);
             }
             KeyCode::PageDown => {
-                let max = ui::rules_line_count().saturating_sub(1);
+                let max = draw::rules_line_count().saturating_sub(1);
                 self.rules_scroll = (self.rules_scroll + page).min(max);
             }
             _ => {}
@@ -869,7 +832,7 @@ impl App {
             return Ok(());
         }
         let visible = 12usize;
-        let now = self.clock.now();
+        let now = self.now;
         if let Some(review) = self.replay_review.as_mut() {
             review.playback.tick(now)?;
             review.sync_event_scroll_to_cursor(visible);
@@ -898,7 +861,7 @@ impl App {
         };
 
         if key.code == KeyCode::Char(' ') {
-            review.playback.toggle(self.clock.now());
+            review.playback.toggle(self.now);
             return Ok(());
         }
         if let KeyCode::Char(seat @ ('1'..='4')) = key.code {
@@ -1573,7 +1536,7 @@ impl App {
             HandPhase::Ended => return None,
         };
         session
-            .decision_timer(kind, self.clock.now())
+            .decision_timer(kind, self.now)
             .map(format_decision_timer)
     }
 }
@@ -1615,3 +1578,26 @@ pub fn phase_label(phase: HandPhase) -> &'static str {
 
 #[cfg(test)]
 mod tests;
+
+/// The app is the root screen: the loop brings it up to the clock and hands it keys.
+impl ui::Screen for App {
+    fn update(&mut self, now: Duration) {
+        self.now = now;
+        let ticked = self
+            .tick_cpu()
+            .and_then(|()| self.tick_replay())
+            .and_then(|()| self.tick_action_timers());
+        self.report_error(ticked);
+    }
+
+    fn key(&mut self, key: Key, now: Duration) -> Flow {
+        self.now = now;
+        let handled = self.handle_key(KeyEvent::new(key.code, key.modifiers));
+        self.report_error(handled);
+        if self.quit {
+            Flow::Quit
+        } else {
+            Flow::Continue
+        }
+    }
+}

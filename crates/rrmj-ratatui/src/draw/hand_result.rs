@@ -9,7 +9,7 @@ pub fn draw_hand_result_popup(frame: &mut ratatui::Frame, area: Rect, app: &App,
     let Some(result) = app.hand_result() else {
         return;
     };
-    let popup = crate::ui::open_popup(frame, area, 65, 55);
+    let popup = crate::draw::open_popup(frame, area, 65, 55);
 
     let mut lines = vec![Line::from(result.title.clone())];
     for line in &result.lines {
@@ -33,7 +33,7 @@ pub fn draw_game_summary_popup(frame: &mut ratatui::Frame, area: Rect, app: &App
     let Some(scores) = app.game_summary() else {
         return;
     };
-    let popup = crate::ui::open_popup(frame, area, 55, 45);
+    let popup = crate::draw::open_popup(frame, area, 55, 45);
 
     let lines: Vec<Line> = scores
         .iter()

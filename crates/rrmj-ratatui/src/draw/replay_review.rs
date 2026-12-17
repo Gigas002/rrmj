@@ -4,7 +4,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
 use crate::app::{App, ReplayReview, phase_label, seat_label};
-use crate::ui::board::{PlayfieldContext, draw_playfield};
+use crate::draw::board::{PlayfieldContext, draw_playfield};
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
 pub fn draw_replay_review(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: &Theme) {
@@ -35,7 +35,7 @@ fn draw_board(frame: &mut ratatui::Frame, area: Rect, review: &ReplayReview, the
     let recent_discard = review
         .playback
         .recent_discard()
-        .or_else(|| crate::ui::table::recent_opponent_discard(&view, review.view_seat));
+        .or_else(|| crate::draw::table::recent_opponent_discard(&view, review.view_seat));
 
     let ctx = PlayfieldContext {
         view: &view,

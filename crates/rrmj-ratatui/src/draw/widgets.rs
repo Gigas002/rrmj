@@ -8,7 +8,7 @@ use rrmj_ratatui_ui::molecules::tile_row;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 use rrmj_ratatui_ui::tokens::tone::Tone;
 
-use crate::ui::render::{meld_kind_label, tile_label};
+use crate::draw::render::{meld_kind_label, tile_label};
 
 #[cfg(test)]
 mod tests;

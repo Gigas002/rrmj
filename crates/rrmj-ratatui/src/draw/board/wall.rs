@@ -6,7 +6,7 @@ use rrmj_core::wall::LIVE_WALL_AFTER_DEAL;
 use rrmj_ratatui_ui::atoms::meter::Meter;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
-use crate::ui::render::tile_label;
+use crate::draw::render::tile_label;
 
 pub fn wall_lines(
     live_remaining: usize,

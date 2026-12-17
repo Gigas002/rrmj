@@ -11,7 +11,7 @@ pub fn draw_setup_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, theme
     let Some(setup) = app.setup() else {
         return;
     };
-    let popup = crate::ui::open_popup(frame, area, 80, 78);
+    let popup = crate::draw::open_popup(frame, area, 80, 78);
     draw_setup_content(frame, popup, setup, theme);
 }
 

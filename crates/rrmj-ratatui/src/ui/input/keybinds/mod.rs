@@ -5,7 +5,7 @@ use std::path::Path;
 use ratatui::crossterm::event::{KeyCode, KeyModifiers};
 
 use crate::error::AppError;
-use crate::input::key::{BindAction, KeyChord, parse_key_spec};
+use crate::ui::input::key::{BindAction, KeyChord, parse_key_spec};
 
 #[cfg(test)]
 mod tests;

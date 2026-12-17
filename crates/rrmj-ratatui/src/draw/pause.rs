@@ -12,7 +12,7 @@ pub fn draw_pause_popup(
     selected: PauseItem,
     theme: &Theme,
 ) {
-    let popup = crate::ui::open_popup(frame, area, 60, 40);
+    let popup = crate::draw::open_popup(frame, area, 60, 40);
     let lines: Vec<Line> = PauseItem::ALL
         .iter()
         .map(|item| {

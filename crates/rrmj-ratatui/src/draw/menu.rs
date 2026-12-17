@@ -5,13 +5,13 @@ use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
 use crate::app::{App, SettingsField};
 use crate::config::theme_names;
-use crate::ui::widgets::muted_span;
+use crate::draw::widgets::muted_span;
 use rrmj_app::text::difficulty_label;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
 #[cfg(feature = "debug-menu")]
 fn debug_menu_active(app: &App) -> bool {
-    crate::ui::debug_menu::is_debug_menu_mode(app.main_menu_mode())
+    crate::draw::debug_menu::is_debug_menu_mode(app.main_menu_mode())
 }
 
 #[cfg(not(feature = "debug-menu"))]
@@ -20,7 +20,7 @@ const fn debug_menu_active(_app: &App) -> bool {
 }
 
 fn scenarios_menu_active(app: &App) -> bool {
-    crate::ui::scenario_menu::is_scenarios_menu_mode(app.main_menu_mode())
+    crate::draw::scenario_menu::is_scenarios_menu_mode(app.main_menu_mode())
 }
 
 fn recording_list_lines(
@@ -92,7 +92,7 @@ pub fn draw_main_menu(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: 
     let lines: Vec<Line> = if debug_menu_active(app) {
         #[cfg(feature = "debug-menu")]
         {
-            crate::ui::debug_menu::draw_debug_scenario_lines(app, theme)
+            crate::draw::debug_menu::draw_debug_scenario_lines(app, theme)
         }
         #[cfg(not(feature = "debug-menu"))]
         {
@@ -103,7 +103,7 @@ pub fn draw_main_menu(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: 
     } else if app.main_menu_mode() == MainMenuMode::Replays {
         recording_list_lines(app, app.replay_entries(), "No finished replays.", theme)
     } else if scenarios_menu_active(app) {
-        crate::ui::scenario_menu::draw_scenario_lines(app, theme)
+        crate::draw::scenario_menu::draw_scenario_lines(app, theme)
     } else {
         let items: Vec<&str> = if app.debug_menu_enabled() {
             vec![
@@ -173,7 +173,7 @@ pub fn draw_main_menu(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: 
 
 /// Centered settings dialog over the main menu.
 pub fn draw_settings_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: &Theme) {
-    let popup = crate::ui::open_popup(frame, area, 80, 75);
+    let popup = crate::draw::open_popup(frame, area, 80, 75);
     draw_settings_content(frame, popup, app, theme);
 }
 

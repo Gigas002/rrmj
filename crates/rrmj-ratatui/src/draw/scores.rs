@@ -11,7 +11,7 @@ pub fn draw_scores_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, them
         return;
     };
     let human = app.human_seat_active();
-    let popup = crate::ui::open_popup(frame, area, 55, 45);
+    let popup = crate::draw::open_popup(frame, area, 55, 45);
 
     let header = format!(
         "{} round {}-{}  honba {}  riichi sticks {}",

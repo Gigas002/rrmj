@@ -10,7 +10,7 @@ pub fn draw_load_setup_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, 
     let Some((load, kind)) = app.resume_setup() else {
         return;
     };
-    let popup = crate::ui::open_popup(frame, area, 80, 76);
+    let popup = crate::draw::open_popup(frame, area, 80, 76);
     draw_load_setup_content(frame, popup, load, kind, theme);
 }
 

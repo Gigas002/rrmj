@@ -1,118 +1,61 @@
-mod board;
-#[cfg(feature = "debug-menu")]
-mod debug_menu;
-#[cfg(feature = "debug-menu")]
-mod debug_setup;
-mod hand_result;
-mod help;
-mod load_setup;
-mod menu;
-mod path_input;
-mod pause;
-mod recommendations;
-mod render;
-mod replay_review;
-mod rules;
-mod rules_content;
-mod scenario_menu;
-mod scores;
-mod setup;
-mod table;
-mod widgets;
+//! The terminal's loop: a [`Screen`] takes the time and keys; [`run`] drives it from a
+//! clock and a key source ([`input`]), both injected, and draws through a function it is
+//! given, so the loop is tested without a terminal or waiting (docs/ARCHITECTURE.md §4.1).
 
-pub use recommendations::recommendation_line_count;
-pub use rules::rules_line_count;
+pub mod input;
 
-use ratatui::Frame;
-use ratatui::layout::Rect;
+use std::io;
+use std::time::Duration;
 
-use crate::app::{App, Screen};
-use rrmj_ratatui_ui::tokens::theme::Theme;
+use rrmj_app::Clock;
 
-pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) {
-    let area = frame.area();
-    match app.screen() {
-        Screen::MainMenu => draw_main_menu_screen(frame, area, app, theme),
-        Screen::Table => draw_table_screen(frame, area, app, theme),
-        Screen::ReplayReview => replay_review::draw_replay_review(frame, area, app, theme),
-    }
+use input::{Events, Key};
 
-    if app.help_open() {
-        help::draw_help_popup(frame, area, app, theme);
-    }
-    if app.rules_open() {
-        rules::draw_rules_popup(frame, area, app, theme);
-    }
+#[cfg(test)]
+mod tests;
+
+/// How long the loop waits for a key before it updates and draws again: about 30 frames
+/// a second, smooth for timers and the CPUs' pace.
+pub const FRAME: Duration = Duration::from_millis(33);
+
+/// Whether to keep going.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Flow {
+    /// Go on.
+    Continue,
+    /// Stop: the player quit.
+    Quit,
 }
 
-fn draw_main_menu_screen(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
-    menu::draw_main_menu(frame, area, app, theme);
-    if app.setup_open() {
-        setup::draw_setup_popup(frame, area, app, theme);
-    }
-    if app.resume_setup_open() {
-        load_setup::draw_load_setup_popup(frame, area, app, theme);
-    }
-    #[cfg(feature = "debug-menu")]
-    if app.debug_setup_open() {
-        debug_setup::draw_debug_setup_popup(frame, area, app, theme);
-    }
-    if app.settings_open() {
-        menu::draw_settings_popup(frame, area, app, theme);
-    }
-    if app.import_scenario_open()
-        && let Some(path) = app.import_scenario_path()
-    {
-        path_input::draw_path_input_popup(
-            frame,
-            area,
-            "Import scenario",
-            "Load a scenario JSON from any path (community packs or your own).",
-            path,
-            "Type path  enter import  esc cancel",
-            theme,
-        );
-    }
+/// What the loop drives.
+pub trait Screen {
+    /// Brings the screen up to clock time `now`: CPU moves, timers, autoplay.
+    fn update(&mut self, now: Duration);
+    /// Handles a key pressed at `now`.
+    fn key(&mut self, key: Key, now: Duration) -> Flow;
 }
 
-fn draw_table_screen(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
-    table::draw_table(frame, area, app, theme);
-    if app.pause_open() {
-        pause::draw_pause_popup(frame, area, app.pause_index(), theme);
+/// Runs until the screen quits: each round updates to the clock, draws, and waits up to a
+/// [`FRAME`] for a key, which is handled after updating to its moment.
+///
+/// # Errors
+///
+/// The key source's or `draw`'s.
+pub fn run<S: Screen>(
+    screen: &mut S,
+    events: &mut dyn Events,
+    clock: &dyn Clock,
+    draw: &mut dyn FnMut(&S) -> io::Result<()>,
+) -> io::Result<()> {
+    loop {
+        screen.update(clock.now());
+        draw(screen)?;
+        if let Some(key) = events.next(FRAME)? {
+            let now = clock.now();
+            screen.update(now);
+            if screen.key(key, now) == Flow::Quit {
+                return Ok(());
+            }
+        }
     }
-    if app.export_save_open()
-        && let Some(path) = app.export_save_path()
-    {
-        path_input::draw_path_input_popup(
-            frame,
-            area,
-            "Save game",
-            "Save in-progress game (game_status = in_progress).",
-            path,
-            "Type path  enter save  esc cancel",
-            theme,
-        );
-    } else if app.scores_open() {
-        scores::draw_scores_popup(frame, area, app, theme);
-    } else if app.recommendations_open() {
-        recommendations::draw_recommendations_popup(frame, area, app, theme);
-    }
-    if app.hand_result().is_some() {
-        hand_result::draw_hand_result_popup(frame, area, app, theme);
-    } else if app.game_summary().is_some() {
-        hand_result::draw_game_summary_popup(frame, area, app, theme);
-    }
-}
-
-/// Clears a dialog's area, `width_pct` × `height_pct` of `area` in its middle, and returns
-/// it.
-pub fn open_popup(
-    frame: &mut ratatui::Frame,
-    area: ratatui::layout::Rect,
-    width_pct: u16,
-    height_pct: u16,
-) -> ratatui::layout::Rect {
-    let popup = rrmj_ratatui_ui::molecules::dialog::centered_percent(width_pct, height_pct, area);
-    frame.render_widget(ratatui::widgets::Clear, popup);
-    popup
 }

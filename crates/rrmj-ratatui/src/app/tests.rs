@@ -162,3 +162,36 @@ fn keys_in_the_scenario_seat_picker_stay_there() {
     press(&mut app, KeyCode::Down);
     assert_eq!(app.menu_index, menu_index, "the menu below did not move");
 }
+
+#[test]
+fn the_app_runs_in_the_loop_on_scripted_keys_and_a_manual_clock() {
+    use ratatui::Terminal;
+    use ratatui::backend::TestBackend;
+    use rrmj_app::ManualClock;
+
+    use crate::testing::{Scripted, Step};
+
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app_in(dir.path());
+    let clock = ManualClock::new();
+    let key = |code| Step::Key(Key::new(code, KeyModifiers::NONE));
+    let script = [
+        Step::Wait,
+        key(KeyCode::Char('h')),
+        Step::Wait,
+        key(KeyCode::Esc),
+        key(KeyCode::Char('q')),
+    ];
+    let mut events = Scripted::new(&clock, script);
+    let mut terminal = Terminal::new(TestBackend::new(100, 32)).unwrap();
+    let mut draws = 0;
+    ui::run(&mut app, &mut events, &clock, &mut |app: &App| {
+        draws += 1;
+        let Ok(_) = terminal.draw(|frame| app.draw(frame));
+        Ok(())
+    })
+    .unwrap();
+    assert!(app.quit);
+    assert_eq!(app.now, ui::FRAME * 2, "time came from the clock");
+    assert_eq!(draws, 5);
+}

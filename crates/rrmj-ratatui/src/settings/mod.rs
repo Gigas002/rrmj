@@ -14,8 +14,8 @@ use rrmj_core::rules::{RulesConfig, RulesProfileId, RulesRegistry};
 use crate::cli::Cli;
 use crate::config::{self, FileConfig, Locations, difficulty_name};
 use crate::error::AppError;
-use crate::input::Keybinds;
 use crate::paths::expand_home;
+use crate::ui::input::Keybinds;
 
 #[cfg(test)]
 mod tests;

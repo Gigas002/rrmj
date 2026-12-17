@@ -11,7 +11,7 @@ use rrmj_ratatui_ui::tokens::theme::Theme;
 mod tests;
 
 pub fn draw_rules_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: &Theme) {
-    let popup = crate::ui::open_popup(frame, area, 98, 96);
+    let popup = crate::draw::open_popup(frame, area, 98, 96);
 
     let scroll = app.rules_scroll();
     let visible: Vec<Line> = all_cheat_lines()

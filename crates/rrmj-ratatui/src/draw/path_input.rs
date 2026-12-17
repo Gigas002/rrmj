@@ -14,7 +14,7 @@ pub fn draw_path_input_popup(
     footer: &str,
     theme: &Theme,
 ) {
-    let popup = crate::ui::open_popup(frame, area, 72, 30);
+    let popup = crate::draw::open_popup(frame, area, 72, 30);
     let lines = vec![
         Line::from(prompt),
         Line::from(""),

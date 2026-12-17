@@ -6,10 +6,13 @@ mod app;
 mod cli;
 mod config;
 mod error;
-mod input;
+
+mod draw;
 mod logger;
 mod paths;
 mod settings;
+#[cfg(test)]
+mod testing;
 mod ui;
 mod utils;
 

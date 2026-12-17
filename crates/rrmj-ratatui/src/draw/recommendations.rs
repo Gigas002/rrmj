@@ -12,7 +12,7 @@ pub fn draw_recommendations_popup(
     app: &App,
     theme: &Theme,
 ) {
-    let popup = crate::ui::open_popup(frame, area, 80, 70);
+    let popup = crate::draw::open_popup(frame, area, 80, 70);
 
     let mut lines = vec![
         Line::from(Span::styled(

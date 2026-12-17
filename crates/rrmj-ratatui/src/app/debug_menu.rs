@@ -5,7 +5,7 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use super::scenario_menu::{ImportScenarioTarget, SCENARIOS_MENU_INDEX, SETTINGS_MENU_INDEX};
 use super::{App, DebugScenarioSetup, DebugSetupField, MainMenuMode, Screen, TableMode};
 use crate::error::AppError;
-use crate::input::BindAction;
+use crate::ui::input::BindAction;
 use rrmj_app::scenarios::{self, ScenarioEntry};
 
 pub const DEBUG_MENU_INDEX: usize = 4;

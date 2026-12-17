@@ -283,7 +283,7 @@ done before the restructure.
   settings resolution; logging to `--log-file` only; `error/` with exit codes (2 for bad
   config and no terminal); slim `main`; tests: precedence, a typo names its key, no
   terminal exits 2.
-- [ ] R.10 `ui/`: the loop with injected `Clock` and `Events`, `input/` keys and
+- [x] R.10 `ui/`: the loop with injected `Clock` and `Events`, `input/` keys and
   keybinds; the root screen routes; test: the loop on scripted keys and a manual clock.
 - [ ] R.11 Screens `main_menu`, `saves`, `replays`, `scenarios` (state, view model, view).
 - [ ] R.12 Screens `new_game`, `resume`, `settings`.
@@ -356,3 +356,6 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
 - [x] R.9 Frontend infrastructure: a strict config, `--no-config`, `Locations` passed down,
   exit code 2 for bad usage and no terminal, a slim `main`, the log in `--log-file` only;
   `tests/cli.rs` runs the binary.
+- [x] R.10 `ui/`: the template's loop (`Screen`, `Flow`, `FRAME`) on an injected `Clock` and
+  `Events`, `ui/input/` (presses only) with the keybinds; `App` is the root screen and
+  takes its time from the loop; the old drawing code waits in `draw/` until R.16.

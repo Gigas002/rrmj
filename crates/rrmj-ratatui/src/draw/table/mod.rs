@@ -4,8 +4,8 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
 use crate::app::{App, TableMode};
-use crate::ui::board::{PlayfieldContext, draw_playfield};
-use crate::ui::widgets::tile_span;
+use crate::draw::board::{PlayfieldContext, draw_playfield};
+use crate::draw::widgets::tile_span;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
 pub fn draw_table(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: &Theme) {
@@ -152,15 +152,15 @@ fn action_help(app: &App, theme: &Theme) -> Vec<Line<'static>> {
             lines.push(action_line(
                 "Ron",
                 binds,
-                crate::input::BindAction::Ron,
+                crate::ui::input::BindAction::Ron,
                 Style::default().fg(theme.danger),
             ));
         }
         if menu.can_pon {
-            lines.push(bind_line("Pon", binds, crate::input::BindAction::Pon));
+            lines.push(bind_line("Pon", binds, crate::ui::input::BindAction::Pon));
         }
         if !menu.chi.is_empty() {
-            lines.push(bind_line("Chi", binds, crate::input::BindAction::Chi));
+            lines.push(bind_line("Chi", binds, crate::ui::input::BindAction::Chi));
             for (i, chi) in menu.chi.iter().enumerate() {
                 let sel = app.table_mode() == TableMode::PickChi && app.chi_index() == i;
                 let mut spans = vec![
@@ -169,7 +169,7 @@ fn action_help(app: &App, theme: &Theme) -> Vec<Line<'static>> {
                 ];
                 spans.extend(
                     chi.iter().map(|t| {
-                        tile_span(*t, theme, crate::ui::widgets::TileHighlight::default())
+                        tile_span(*t, theme, crate::draw::widgets::TileHighlight::default())
                     }),
                 );
                 lines.push(Line::from(spans));
@@ -185,14 +185,14 @@ fn action_help(app: &App, theme: &Theme) -> Vec<Line<'static>> {
             lines.push(bind_line(
                 "Open kan",
                 binds,
-                crate::input::BindAction::OpenKan,
+                crate::ui::input::BindAction::OpenKan,
             ));
         }
         if menu.can_pass {
             lines.push(action_line(
                 "Pass",
                 binds,
-                crate::input::BindAction::Pass,
+                crate::ui::input::BindAction::Pass,
                 Style::default().fg(theme.safe),
             ));
         }
@@ -200,23 +200,31 @@ fn action_help(app: &App, theme: &Theme) -> Vec<Line<'static>> {
     }
 
     if menu.can_tsumo {
-        lines.push(bind_line("Tsumo", binds, crate::input::BindAction::Tsumo));
+        lines.push(bind_line(
+            "Tsumo",
+            binds,
+            crate::ui::input::BindAction::Tsumo,
+        ));
     }
     if !menu.riichi.is_empty() {
-        lines.push(bind_line("Riichi", binds, crate::input::BindAction::Riichi));
+        lines.push(bind_line(
+            "Riichi",
+            binds,
+            crate::ui::input::BindAction::Riichi,
+        ));
     }
     if !menu.closed_kans.is_empty() {
         lines.push(bind_line(
             "Closed kan",
             binds,
-            crate::input::BindAction::ClosedKan,
+            crate::ui::input::BindAction::ClosedKan,
         ));
     }
     if !menu.kakan.is_empty() {
         lines.push(bind_line(
             "Added kan",
             binds,
-            crate::input::BindAction::Kakan,
+            crate::ui::input::BindAction::Kakan,
         ));
         if app.table_mode() == TableMode::PickKakan {
             for (i, meld_index) in menu.kakan.iter().enumerate() {
@@ -241,14 +249,14 @@ fn action_help(app: &App, theme: &Theme) -> Vec<Line<'static>> {
         lines.push(bind_line(
             "Abort (9 terminals)",
             binds,
-            crate::input::BindAction::AbortNineTerminals,
+            crate::ui::input::BindAction::AbortNineTerminals,
         ));
     }
     if !menu.discards.is_empty() {
         lines.push(bind_line(
             "Discard",
             binds,
-            crate::input::BindAction::Discard,
+            crate::ui::input::BindAction::Discard,
         ));
         if matches!(
             app.table_mode(),
@@ -268,23 +276,23 @@ fn action_help(app: &App, theme: &Theme) -> Vec<Line<'static>> {
 
 fn bind_line(
     label: &str,
-    binds: &crate::input::Keybinds,
-    action: crate::input::BindAction,
+    binds: &crate::ui::input::Keybinds,
+    action: crate::ui::input::BindAction,
 ) -> Line<'static> {
     action_line(label, binds, action, Style::default())
 }
 
 fn action_line(
     label: &str,
-    binds: &crate::input::Keybinds,
-    action: crate::input::BindAction,
+    binds: &crate::ui::input::Keybinds,
+    action: crate::ui::input::BindAction,
     style: Style,
 ) -> Line<'static> {
     Line::from(Span::styled(
         format!(
             "{} ({})",
             label,
-            crate::input::format_chord(binds.chord(action))
+            crate::ui::input::format_chord(binds.chord(action))
         ),
         style,
     ))
