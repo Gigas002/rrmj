@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use ratatui::crossterm::event::{KeyCode, KeyModifiers};
 
@@ -76,7 +76,7 @@ impl Keybinds {
                 });
             };
             for (name, value) in section_table {
-                let action = parse_action_name(section, name)?;
+                let action = parse_action_name(section, name, path)?;
                 let Some(spec) = value.as_str() else {
                     return Err(AppError::Keybinds {
                         path: path.to_path_buf(),
@@ -145,10 +145,10 @@ impl Keybinds {
     }
 }
 
-fn parse_action_name(section: &str, name: &str) -> Result<BindAction, AppError> {
+fn parse_action_name(section: &str, name: &str, path: &Path) -> Result<BindAction, AppError> {
     let key = format!("{section}.{name}");
     parse_action_key(&key).ok_or_else(|| AppError::Keybinds {
-        path: PathBuf::from("<keybinds>"),
+        path: path.to_path_buf(),
         detail: format!("unknown action '{key}'"),
     })
 }

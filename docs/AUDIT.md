@@ -487,7 +487,9 @@ at each tier, and each tier clearly stronger than the one below.
 - [ ] **5.7** Error paths are shown, not swallowed: missing config dir,
   unreadable config, invalid TOML, unknown keybind action, unwritable
   `recordings_dir`, disk full on save. The player sees a message; the log
-  has the detail.
+  has the detail. Lead (from R.9; found and fixed then, test
+  `input::keybinds::tests` on unknown actions): an unknown keybind action
+  was reported as `<keybinds>: unknown action …`, naming no file.
 
 | Finding | Severity | Status |
 | ------- | -------- | ------ |

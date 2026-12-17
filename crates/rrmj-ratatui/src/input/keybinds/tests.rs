@@ -43,6 +43,10 @@ unknown_action = "x"
     let err = Keybinds::load(file.path(), true).unwrap_err();
     let msg = err.to_string();
     assert!(msg.contains("unknown action"));
+    assert!(
+        msg.starts_with(&format!("{}: ", file.path().display())),
+        "names the file: {msg}"
+    );
 }
 
 #[test]
