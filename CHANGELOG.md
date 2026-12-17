@@ -37,6 +37,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- The help screen names the space key `Space` (it showed a blank where the key should be).
 - Leaving the Settings screen no longer drops `recordings_dir` and `scenarios_dir` from
   `config.toml`, and a path containing a quote no longer makes the file unreadable.
 - An unknown action in `keybinds.toml` is reported with the file's path (it said

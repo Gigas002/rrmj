@@ -294,6 +294,7 @@ pub fn format_chord(chord: KeyChord) -> String {
 
 fn chord_label(code: KeyCode) -> String {
     match code {
+        KeyCode::Char(' ') => "Space".into(),
         KeyCode::Char(c) => c.to_string(),
         KeyCode::Enter => "Enter".into(),
         KeyCode::Esc => "Esc".into(),

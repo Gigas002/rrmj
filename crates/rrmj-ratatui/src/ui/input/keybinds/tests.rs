@@ -4,7 +4,7 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use tempfile::NamedTempFile;
 
 use crate::ui::input::key::{BindAction, KeyChord, parse_key_spec};
-use crate::ui::input::keybinds::Keybinds;
+use crate::ui::input::keybinds::{Keybinds, format_chord};
 
 #[test]
 fn default_map_is_complete() {
@@ -89,4 +89,14 @@ fn pressed_answers_for_every_action_sharing_a_key() {
     assert!(binds.pressed(enter, BindAction::Confirm));
     assert!(binds.activates(enter));
     assert!(!binds.activates(KeyChord::new(KeyCode::Esc, KeyModifiers::NONE)));
+}
+
+#[test]
+fn the_space_key_is_named() {
+    let binds = Keybinds::default_map();
+    assert_eq!(format_chord(binds.chord(BindAction::MenuToggle)), "Space");
+    assert_eq!(
+        format_chord(KeyChord::new(KeyCode::Char(' '), KeyModifiers::CONTROL)),
+        "Ctrl+Space"
+    );
 }
