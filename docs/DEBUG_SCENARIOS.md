@@ -110,8 +110,8 @@ Tests deliberately cover **win types** (yaku combinations), not meld layout vari
 Compile-time feature **`debug-menu`** — **not** enabled in default release builds (`rrmj-ratatui` default features: `ai` only):
 
 ```bash
-cargo run -p rrmj                              # no Debug menu
-cargo run -p rrmj --features debug-menu      # Main menu → Debug
+cargo run -p rrmj-ratatui                            # no Debug menu
+cargo run -p rrmj-ratatui --features debug-menu      # Main menu → Debug
 ```
 
 - Lists **`examples/scenarios/*.json`** (repo fixtures; does not use `scenarios_dir`)

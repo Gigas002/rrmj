@@ -8,6 +8,8 @@ saves, replays, scenarios, hand recommendations and a rules cheatsheet.
 | Crate | What |
 | ----- | ---- |
 | [`rrmj-core`](crates/rrmj-core/README.md) | The rules engine, without IO ([the rules](docs/RULES.md)) |
+| [`rrmj-app`](crates/rrmj-app/README.md) | What every frontend does with the engine: a match in play, saves, replays, scenarios |
+| [`rrmj-ratatui-ui`](crates/rrmj-ratatui-ui/README.md) | The terminal design system: the look and the reusable widgets |
 | [`rrmj-ratatui`](crates/rrmj-ratatui/README.md) | The terminal game |
 
 How the crates fit together: [crates/README.md](crates/README.md).

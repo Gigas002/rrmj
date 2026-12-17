@@ -559,6 +559,11 @@ Measure with release builds; record machine, median of five runs.
   Lead (from R.15): the replay keeps its cursor within the log's first 12
   lines shown, whatever the log's height: on a short terminal the cursor
   scrolls out of sight, on a tall one the log scrolls before it must.
+  Lead (from R.19, by hand in tmux): the player's own seat panel puts its
+  river above its hand, so once the river has a line the hand's tiles are
+  cut off at 100×30 (and at 80×24 from the deal); at 120×45 they show.
+  At 80×24 the hand result popup is cut off before its key hints. Both
+  predate the restructure (the layout is the old `draw/board`'s).
 - [ ] **7.2** Information shown matches the engine for one full match:
   scores, round/wind/honba/riichi sticks, dora indicators, wall count,
   each seat's wind, riichi markers in rivers, called-tile direction in
@@ -587,6 +592,12 @@ Measure with release builds; record machine, median of five runs.
 - [ ] **7.6** First-time player walk-through: start with no config, play
   a hand without reading the docs. Note every point of confusion (how to
   discard, how to call, how to see the score, how to leave).
+  Lead (from R.19, by hand in tmux): the new-game dialog opens with its
+  cursor on East's seat, and Enter changes the selected field (it starts
+  the match only on "Start match"), while its hint reads "Enter start";
+  and the form draws "> Start match" whatever is selected, so the
+  confirm entry looks selected when it isn't. Both predate the
+  restructure.
 - [ ] **7.7** Rules overlay (`?`) and recommendations (`e`): content
   matches `RULES.md`; scrolling reaches the end; works at 80×24.
 - [ ] **7.8** Settings screen: every option changes what it says, is
@@ -624,6 +635,9 @@ Measure with release builds; record machine, median of five runs.
 - [ ] **7.10** Messages and wording: event text (`rrmj-app`'s `text/event/`),
   errors, prompts — consistent terms (one name per yaku, romaji spelled as
   in `RULES.md`), no debug formatting (`{:?}`) leaking to the player.
+  Lead (from R.19): the saves list labels a save "East seat 0" (seats from
+  0) where the hand result says "Ron (from seat 2)" (seats from 1); the
+  result shows the limit label "Normal" for a hand below mangan.
 
 | Finding | Severity | Status |
 | ------- | -------- | ------ |

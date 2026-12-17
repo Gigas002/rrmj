@@ -300,7 +300,7 @@ done before the restructure.
 - [x] R.16 Overlays `help` and `rules`; the old `app/` state machine and `draw/` are gone.
 - [x] R.17 Integration tests of the binary (no terminal, a bad config, `--help`).
 - [x] R.18 Every public item of `rrmj-core` documented; its `missing_docs` allowance goes.
-- [ ] R.19 Docs pass: README, every crate README, ARCHITECTURE.md §0, REPLAY.md's API
+- [x] R.19 Docs pass: README, every crate README, ARCHITECTURE.md §0, REPLAY.md's API
   section; verified by hand in a pseudo-terminal (phase 5 of the workflow).
 
 ### 17. Audit, parts 4–11
@@ -400,3 +400,10 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
   `hand_index` in REPLAY.md (the hands dealt before the one in play, 0 in the first) and
   turned up leads for the audit: panics on an empty action list (§5.1), flat modules,
   display wording still in the engine, and public items nothing uses (§10.5).
+- [x] R.19 The README lists all four crates; DEBUG_SCENARIOS.md runs `rrmj-ratatui`; every
+  crate README, ARCHITECTURE.md §0 and REPLAY.md's API section checked against the tree.
+  By hand in tmux (a temporary HOME, 100×30 and 80×24): a new match, a discard, the help,
+  the rules, the pause menu, a save, loading it, a debug scenario won by ron, quitting
+  (exit 0, the terminal restored). What it found predates the restructure and is in
+  AUDIT.md: the own hand cut off on short terminals, a clipped result popup (§7.1), the
+  new-game dialog's Enter (§7.6), seat numbering and the "Normal" label (§7.10).
