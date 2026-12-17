@@ -242,3 +242,22 @@ fn a_setting_applies_at_once_and_esc_saves_and_closes() {
         "{saved}"
     );
 }
+
+#[test]
+fn the_human_discards_with_keys() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app_with_match(dir.path());
+    let mut now = Duration::ZERO;
+    while !app.is_human_pending() && now < Duration::from_secs(60) {
+        now += ui::FRAME;
+        ui::Screen::update(&mut app, now);
+    }
+    assert!(app.is_human_pending(), "the dealer's turn comes");
+    let river = |app: &App| app.player_view().unwrap().seats[0].discards.len();
+    assert_eq!(river(&app), 0);
+    press(&mut app, KeyCode::Char('d'));
+    assert_eq!(app.table.mode(), crate::screens::table::Mode::Discard);
+    press(&mut app, KeyCode::Enter);
+    assert_eq!(river(&app), 1, "{}", app.status);
+    assert_eq!(app.table, Table::default(), "the choice is over");
+}

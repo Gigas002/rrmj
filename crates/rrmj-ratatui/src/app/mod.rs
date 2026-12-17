@@ -16,7 +16,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use rrmj_core::action::{Action, KanIntent};
+use rrmj_core::action::Action;
 use rrmj_core::agent::PlayerView;
 use rrmj_core::event::Event as GameEvent;
 use rrmj_core::rules::Recommendation;
@@ -39,6 +39,8 @@ use crate::screens::resume::{self, Kind as ResumeKind, Resume};
 use crate::screens::scenarios::{self as scenarios_screen, Scenarios, Source};
 use crate::screens::settings::view_model::Files as SettingsFiles;
 use crate::screens::settings::{self as settings_screen, Prefs, SettingsScreen};
+use crate::screens::table::view_model::TableData;
+use crate::screens::table::{self, Table};
 use rrmj_app::TimerKind;
 use rrmj_app::text::{self, describe_event, format_decision_timer};
 use rrmj_app::{Match, MatchSetup, ResumeSetup, SystemClock};
@@ -102,16 +104,6 @@ pub enum Menu {
     Scenarios(Scenarios),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TableMode {
-    Normal,
-    PickDiscard,
-    PickRiichi,
-    PickClosedKan,
-    PickKakan,
-    PickChi,
-}
-
 /// Top-level application state.
 pub struct App {
     screen: Screen,
@@ -127,9 +119,8 @@ pub struct App {
     session: Option<Match>,
     /// The clock time the app was last brought up to, by the loop.
     now: Duration,
-    table_mode: TableMode,
-    tile_index: usize,
-    chi_index: usize,
+    /// What the human is choosing at the table.
+    table: Table,
     hand_result: Option<HandResultSummary>,
     game_summary: Option<[i32; 4]>,
     help_open: bool,
@@ -169,9 +160,7 @@ impl App {
             import_scenario_target: scenario_menu::ImportScenarioTarget::Player,
             session: None,
             now: Duration::ZERO,
-            table_mode: TableMode::Normal,
-            tile_index: 0,
-            chi_index: 0,
+            table: Table::default(),
             hand_result: None,
             game_summary: None,
             help_open: false,
@@ -244,17 +233,19 @@ impl App {
         }
         let events = session.run_decision(now)?;
         if !events.is_empty() {
-            self.table_mode = TableMode::Normal;
+            self.table.reset();
         }
         self.on_game_events(&events);
         Ok(())
     }
 
     fn apply_human_action(&mut self, action: Action) -> Result<(), AppError> {
-        let session = self.session.as_mut().expect("human action without a match");
+        let Some(session) = self.session.as_mut() else {
+            return Ok(());
+        };
         let events = session.act_pending(action)?;
         self.on_game_events(&events);
-        self.table_mode = TableMode::Normal;
+        self.table.reset();
         Ok(())
     }
 
@@ -280,7 +271,7 @@ impl App {
         self.game_summary = None;
         self.screen = Screen::MainMenu;
         self.menu = Menu::Main(MainMenu::default());
-        self.table_mode = TableMode::Normal;
+        self.table.reset();
         self.scores_open = false;
         self.recommendations_open = false;
         self.recommendations_cache.clear();
@@ -988,8 +979,7 @@ impl App {
             return Ok(());
         }
         self.session = Some(Match::resume_save(load)?);
-        self.table_mode = TableMode::Normal;
-        self.tile_index = 0;
+        self.table.reset();
         self.hand_result = None;
         self.game_summary = None;
         self.screen = Screen::Table;
@@ -1022,8 +1012,7 @@ impl App {
             .map(|d| d.as_secs())
             .unwrap_or(1);
         self.session = Some(Match::new(&setup, self.settings.rules_config(), seed)?);
-        self.table_mode = TableMode::Normal;
-        self.tile_index = 0;
+        self.table.reset();
         self.hand_result = None;
         self.game_summary = None;
         self.screen = Screen::Table;
@@ -1041,7 +1030,7 @@ impl App {
         }
         if self.is_activate(key) {
             self.hand_result = None;
-            self.table_mode = TableMode::Normal;
+            self.table.reset();
             return Ok(());
         }
         if matches!(action, Some(BindAction::Quit)) {
@@ -1075,175 +1064,55 @@ impl App {
         if self.game_summary.is_some() {
             return self.handle_game_summary(key, action);
         }
-        if self.try_exit_table_to_main_menu(action) {
-            return Ok(());
-        }
-
-        if matches!(action, Some(BindAction::Back)) && self.table_mode == TableMode::Normal {
-            self.open_pause_menu();
-            return Ok(());
-        }
-
+        let menu = self.current_action_menu();
         let human_turn = self.is_human_turn();
-        if !human_turn {
-            match action {
-                Some(BindAction::Back) => self.open_pause_menu(),
-                Some(BindAction::Quit) => self.leave_match(Leave::Quit),
-                _ => {}
+        let key = Key::new(key.code, key.modifiers);
+        match self
+            .table
+            .key(key, &self.settings.keybinds, &menu, human_turn)
+        {
+            table::Outcome::Stay => Ok(()),
+            table::Outcome::Act(action) => self.apply_human_action(action),
+            table::Outcome::Pause => {
+                self.open_pause_menu();
+                Ok(())
             }
-            return Ok(());
-        }
-
-        if let Some(chosen) = self.map_table_action(key, action)? {
-            self.apply_human_action(chosen)?;
-        }
-        Ok(())
-    }
-
-    fn map_table_action(
-        &mut self,
-        key: &KeyEvent,
-        action: Option<BindAction>,
-    ) -> Result<Option<Action>, AppError> {
-        let menu = self.current_action_menu();
-        if self.is_activate(key) {
-            if let Some(action) = self.confirm_table_pick()? {
-                return Ok(Some(action));
+            table::Outcome::MainMenu => {
+                self.leave_match(Leave::MainMenu);
+                Ok(())
             }
-            return Ok(None);
-        }
-        match action {
-            Some(BindAction::Back) => {
-                self.table_mode = TableMode::Normal;
+            table::Outcome::Quit => {
+                self.leave_match(Leave::Quit);
+                Ok(())
             }
-            Some(BindAction::Pass) if menu.can_pass => return Ok(Some(Action::Pass)),
-            Some(BindAction::Ron) if menu.can_ron => return Ok(Some(Action::Ron)),
-            Some(BindAction::Pon) if menu.can_pon => return Ok(Some(Action::Pon)),
-            Some(BindAction::OpenKan) if menu.can_open_kan => {
-                return Ok(Some(Action::Kan(KanIntent::Open)));
-            }
-            Some(BindAction::Tsumo) if menu.can_tsumo => return Ok(Some(Action::Tsumo)),
-            Some(BindAction::AbortNineTerminals) if menu.can_abort_nine_terminals => {
-                return Ok(Some(Action::AbortiveNineTerminals));
-            }
-            Some(BindAction::Riichi) if !menu.riichi.is_empty() => {
-                self.table_mode = TableMode::PickRiichi;
-                self.tile_index = 0;
-            }
-            Some(BindAction::ClosedKan) if !menu.closed_kans.is_empty() => {
-                self.table_mode = TableMode::PickClosedKan;
-                self.tile_index = 0;
-            }
-            Some(BindAction::Kakan) if !menu.kakan.is_empty() => {
-                if menu.kakan.len() == 1 {
-                    return Ok(Some(Action::Kan(KanIntent::Added {
-                        meld_index: menu.kakan[0],
-                    })));
-                }
-                self.table_mode = TableMode::PickKakan;
-                self.tile_index = 0;
-            }
-            Some(BindAction::Chi) if !menu.chi.is_empty() => {
-                if menu.chi.len() == 1 {
-                    return Ok(Some(Action::Chi { tiles: menu.chi[0] }));
-                }
-                if self.table_mode == TableMode::PickChi {
-                    self.bump_tile_index(1);
-                } else {
-                    self.table_mode = TableMode::PickChi;
-                    self.chi_index = 0;
-                    self.tile_index = 0;
-                }
-            }
-            Some(BindAction::Discard) if !menu.discards.is_empty() => {
-                self.table_mode = TableMode::PickDiscard;
-                self.tile_index = 0;
-            }
-            Some(BindAction::TilePrev) => self.bump_tile_index(-1),
-            Some(BindAction::TileNext) => self.bump_tile_index(1),
-            Some(BindAction::Quit) => self.leave_match(Leave::Quit),
-            _ => {}
-        }
-        Ok(None)
-    }
-
-    fn confirm_table_pick(&mut self) -> Result<Option<Action>, AppError> {
-        let menu = self.current_action_menu();
-        match self.table_mode {
-            TableMode::PickDiscard => {
-                let tile =
-                    *menu
-                        .discards
-                        .get(self.tile_index)
-                        .ok_or_else(|| AppError::Keybinds {
-                            path: PathBuf::from("<table>"),
-                            detail: "no discard selected".into(),
-                        })?;
-                Ok(Some(Action::Discard(tile)))
-            }
-            TableMode::PickRiichi => {
-                let tile = *menu
-                    .riichi
-                    .get(self.tile_index)
-                    .ok_or_else(|| AppError::Keybinds {
-                        path: PathBuf::from("<table>"),
-                        detail: "no riichi discard selected".into(),
-                    })?;
-                Ok(Some(Action::Riichi { discard: tile }))
-            }
-            TableMode::PickClosedKan => {
-                let tile =
-                    *menu
-                        .closed_kans
-                        .get(self.tile_index)
-                        .ok_or_else(|| AppError::Keybinds {
-                            path: PathBuf::from("<table>"),
-                            detail: "no closed kan selected".into(),
-                        })?;
-                Ok(Some(Action::Kan(KanIntent::Closed { tile })))
-            }
-            TableMode::PickKakan => {
-                let meld_index =
-                    *menu
-                        .kakan
-                        .get(self.tile_index)
-                        .ok_or_else(|| AppError::Keybinds {
-                            path: PathBuf::from("<table>"),
-                            detail: "no kakan meld selected".into(),
-                        })?;
-                Ok(Some(Action::Kan(KanIntent::Added { meld_index })))
-            }
-            TableMode::PickChi => {
-                let tiles = menu.chi[self.chi_index];
-                Ok(Some(Action::Chi { tiles }))
-            }
-            _ => Ok(None),
         }
     }
 
-    fn bump_tile_index(&mut self, delta: isize) {
-        let len = match self.table_mode {
-            TableMode::PickDiscard => self.current_action_menu().discards.len(),
-            TableMode::PickRiichi => self.current_action_menu().riichi.len(),
-            TableMode::PickClosedKan => self.current_action_menu().closed_kans.len(),
-            TableMode::PickKakan => self.current_action_menu().kakan.len(),
-            TableMode::PickChi => self.current_action_menu().chi.len(),
-            _ => 0,
-        };
-        if len == 0 {
+    /// What the human's seat sees, while a match is on.
+    pub fn player_view(&self) -> Option<PlayerView> {
+        let session = self.session.as_ref()?;
+        Some(PlayerView::from_game(session.game(), session.human_seat()))
+    }
+
+    /// Draws the match in play.
+    pub fn draw_table(&self, frame: &mut ratatui::Frame, theme: &Theme) {
+        let Some(session) = self.session.as_ref() else {
             return;
-        }
-        let current = if self.table_mode == TableMode::PickChi {
-            self.chi_index
-        } else {
-            self.tile_index
         };
-        let wrapped = ((current as isize + delta).rem_euclid(len as isize)) as usize;
-        if self.table_mode == TableMode::PickChi {
-            self.chi_index = wrapped;
-        } else {
-            self.tile_index = wrapped;
-        }
+        let view = PlayerView::from_game(session.game(), session.human_seat());
+        let menu = self.current_action_menu();
+        let data = TableData {
+            view: &view,
+            live_remaining: session.game().hand().wall().live_remaining(),
+            turn_seat: self.turn_highlight_seat(),
+            menu: &menu,
+            pending: self.is_human_pending(),
+            timer: self.human_decision_timer_label(),
+            aka_dora: self.settings.rules_config().aka_dora,
+            message: &self.status,
+        };
+        self.table
+            .draw(&data, &self.settings.keybinds, theme, frame);
     }
 
     fn on_game_events(&mut self, events: &[GameEvent]) {
@@ -1283,10 +1152,6 @@ impl App {
         &self.settings.keybinds
     }
 
-    pub fn settings(&self) -> &Settings {
-        &self.settings
-    }
-
     pub fn theme(&self) -> Theme {
         Theme::named(&self.settings.theme)
     }
@@ -1297,18 +1162,6 @@ impl App {
 
     pub fn human_seat_active(&self) -> usize {
         self.session.as_ref().map_or(0, Match::human_seat)
-    }
-
-    pub const fn table_mode(&self) -> TableMode {
-        self.table_mode
-    }
-
-    pub const fn tile_index(&self) -> usize {
-        self.tile_index
-    }
-
-    pub const fn chi_index(&self) -> usize {
-        self.chi_index
     }
 
     pub fn hand_result(&self) -> Option<&HandResultSummary> {
@@ -1363,25 +1216,8 @@ impl App {
         self.rules_scroll
     }
 
-    pub fn status(&self) -> &str {
-        &self.status
-    }
-
-    pub fn player_view(&self) -> Option<PlayerView> {
-        let session = self.session.as_ref()?;
-        Some(PlayerView::from_game(session.game(), session.human_seat()))
-    }
-
-    pub fn action_menu(&self) -> ActionMenu {
-        self.current_action_menu()
-    }
-
     pub fn is_human_pending(&self) -> bool {
         self.screen == Screen::Table && self.is_human_turn() && self.hand_result.is_none()
-    }
-
-    pub fn wall_remaining(&self) -> Option<usize> {
-        Some(self.session.as_ref()?.game().hand().wall().live_remaining())
     }
 
     /// Whose turn it is on the table (discarder until reaction window closes).
@@ -1401,7 +1237,7 @@ impl App {
         }
         let session = self.session.as_ref()?;
         let phase = session.game().hand().phase();
-        if phase == HandPhase::Reaction && self.action_menu().is_pass_only() {
+        if phase == HandPhase::Reaction && self.current_action_menu().is_pass_only() {
             return None;
         }
         let kind = match phase {
@@ -1413,41 +1249,6 @@ impl App {
         session
             .decision_timer(kind, self.now)
             .map(format_decision_timer)
-    }
-}
-
-impl TableMode {
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Normal => "normal",
-            Self::PickDiscard => "pick discard",
-            Self::PickRiichi => "pick riichi discard",
-            Self::PickClosedKan => "pick closed kan",
-            Self::PickKakan => "pick kakan meld",
-            Self::PickChi => "pick chi",
-        }
-    }
-}
-
-pub fn seat_label(seat: usize, human: usize) -> String {
-    let names = ["East", "South", "West", "North"];
-    let rel = (seat + 4 - human) % 4;
-    let pos = match rel {
-        0 => "You",
-        1 => "Right",
-        2 => "Across",
-        3 => "Left",
-        _ => unreachable!(),
-    };
-    format!("{} ({})", names[seat], pos)
-}
-
-pub fn phase_label(phase: HandPhase) -> &'static str {
-    match phase {
-        HandPhase::Draw => "Draw",
-        HandPhase::Discard => "Discard",
-        HandPhase::Reaction => "Reaction",
-        HandPhase::Ended => "Ended",
     }
 }
 

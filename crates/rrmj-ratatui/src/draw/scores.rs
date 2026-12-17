@@ -3,7 +3,8 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
-use crate::app::{App, seat_label};
+use crate::app::App;
+use crate::widgets::seat_panel::seat_label;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
 pub fn draw_scores_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: &Theme) {

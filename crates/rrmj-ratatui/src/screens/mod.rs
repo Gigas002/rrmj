@@ -9,6 +9,7 @@
 //! - [`new_game`]: the form before a new match.
 //! - [`resume`]: the seat picker before playing on from a save or scenario.
 //! - [`settings`]: the preferences.
+//! - [`table`]: the match in play.
 
 pub mod main_menu;
 pub mod new_game;
@@ -16,3 +17,4 @@ pub mod recordings;
 pub mod resume;
 pub mod scenarios;
 pub mod settings;
+pub mod table;

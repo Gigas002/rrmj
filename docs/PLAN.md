@@ -95,7 +95,7 @@ from step R.8 on, with no exceptions; the `crates` gate keeps it so.
 | rrmj-ratatui | `app/` | Terminal check, setup and restore; runs the root screen |
 | rrmj-ratatui | `ui/` | The loop (`Screen`, injected `Clock` and `Events`), `input/` (keys, keybinds) |
 | rrmj-ratatui | `screens/` | One folder per screen or overlay below: `mod.rs` + `view_model/` + `view/` |
-| rrmj-ratatui | `widgets/` | Domain-aware pieces: `key_hints`, `menu_frame`, `recording_list`, `scenario_list`, `form_dialog`, `seat_row`, `playfield`, `seat_panel`, `center_panel`, `action_bar` |
+| rrmj-ratatui | `widgets/` | Domain-aware pieces: `key_hints`, `menu_frame`, `recording_list`, `scenario_list`, `form_dialog`, `seat_row`, `tiles`, `playfield`, `seat_panel`, `center_panel`, `action_bar` |
 
 **Crate rules**: `rrmj-app` and `rrmj-ratatui-ui` join the workspace (R.4, R.8);
 `serde_json` leaves `rrmj-core` (R.4).
@@ -292,7 +292,7 @@ done before the restructure.
 - [x] R.11 Screens `main_menu`, `recordings` (saves, replays), `scenarios` (state, view model,
   view).
 - [x] R.12 Screens `new_game`, `resume`, `settings`.
-- [ ] R.13 Screen `table` and the widgets `playfield`, `seat_panel`, `center_panel`,
+- [x] R.13 Screen `table` and the widgets `playfield`, `seat_panel`, `center_panel`,
   `action_bar`.
 - [ ] R.14 Overlays `pause`, `path_prompt`, `scores`, `recommendations`, `hand_result`,
   `match_over`.
@@ -372,3 +372,7 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
   three) and `settings` (a copy of the preferences as `Prefs`, applied by the root on each
   change), on the widgets `form_dialog`, `seat_row` and `key_hints`; `App` holds one
   `dialog` in place of six fields.
+- [x] R.13 Screen `table` (state: what the human is choosing and the cursor; its keys
+  return the action to play) on the widgets `playfield`, `seat_panel`, `center_panel`,
+  `action_bar` and `tiles`; the replay draws its board with `playfield` too; the old
+  `draw/board`, `draw/table`, `draw/widgets` and `draw/render` are gone.

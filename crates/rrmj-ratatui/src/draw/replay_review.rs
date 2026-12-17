@@ -3,8 +3,10 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
-use crate::app::{App, ReplayReview, phase_label, seat_label};
-use crate::draw::board::{PlayfieldContext, draw_playfield};
+use crate::app::{App, ReplayReview};
+use crate::widgets::center_panel::phase_label;
+use crate::widgets::playfield::{self, Board};
+use crate::widgets::seat_panel::seat_label;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
 pub fn draw_replay_review(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: &Theme) {
@@ -29,27 +31,15 @@ pub fn draw_replay_review(frame: &mut ratatui::Frame, area: Rect, app: &App, the
 fn draw_board(frame: &mut ratatui::Frame, area: Rect, review: &ReplayReview, theme: &Theme) {
     let game = review.playback.player().game();
     let view = rrmj_core::agent::PlayerView::from_game(game, review.view_seat);
-    let mut sorted_hand = view.own_concealed.clone();
-    sorted_hand.sort();
-
-    let recent_discard = review
-        .playback
-        .recent_discard()
-        .or_else(|| crate::draw::table::recent_opponent_discard(&view, review.view_seat));
-
-    let ctx = PlayfieldContext {
+    let board = Board {
         view: &view,
-        human: review.view_seat,
-        theme,
         live_remaining: game.hand().wall().live_remaining(),
         turn_seat: Some(game.hand().current_actor()),
-        selected_hand: None,
-        drawn_hand: sorted_hand
-            .iter()
-            .rposition(|t| Some(*t) == view.turn.drawn_tile()),
-        highlight_tile: None,
-        recent_discard,
-        sorted_hand: &sorted_hand,
+        selected: None,
+        recent_discard: review
+            .playback
+            .recent_discard()
+            .or_else(|| playfield::recent_opponent_discard(&view)),
         aka_dora: review.playback.player().recording().rules_config.aka_dora,
     };
     let block = Block::default()
@@ -58,7 +48,7 @@ fn draw_board(frame: &mut ratatui::Frame, area: Rect, review: &ReplayReview, the
         .title("Replay");
     let inner = block.inner(area);
     frame.render_widget(block, area);
-    draw_playfield(frame, inner, &ctx);
+    playfield::render(&playfield::props(&board), theme, frame, inner);
 }
 
 fn draw_status_bar(frame: &mut ratatui::Frame, area: Rect, review: &ReplayReview, theme: &Theme) {

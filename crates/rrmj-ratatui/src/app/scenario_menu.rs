@@ -1,7 +1,7 @@
 use ratatui::crossterm::event::KeyEvent;
 
 use super::path_input::{PathInputAction, PathInputDialog};
-use super::{App, Dialog, Menu, Screen, TableMode};
+use super::{App, Dialog, Menu, Screen};
 use crate::error::AppError;
 use crate::screens::resume::{Kind as ResumeKind, Resume};
 use crate::ui::input::BindAction;
@@ -118,8 +118,7 @@ impl App {
     pub(super) fn confirm_scenario_launch(&mut self, setup: ResumeSetup) -> Result<(), AppError> {
         let title = setup.entry.label.clone();
         self.session = Some(rrmj_app::Match::start_scenario(setup)?);
-        self.table_mode = TableMode::Normal;
-        self.tile_index = 0;
+        self.table.reset();
         self.hand_result = None;
         self.game_summary = None;
         self.screen = Screen::Table;

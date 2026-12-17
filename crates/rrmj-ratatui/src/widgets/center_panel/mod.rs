@@ -1,0 +1,115 @@
+//! The middle of the table: the round, the phase, how much wall is left, the dora
+//! indicators and the riichi sticks on the table.
+//!
+//! ```text
+//! ┌ Table ─────────────────────┐
+//! │       EAST 2-2 honba 1     │
+//! │          Discard           │
+//! │                            │
+//! │ Wall ██████████░░░░ 42/70  │
+//! │        Dora 3m 7p          │
+//! │ Riichi sticks ×1 (1000 each) │
+//! │  Dead wall ░░░░░░░░░░░░░░  │
+//! └────────────────────────────┘
+//! ```
+
+use ratatui::Frame;
+use ratatui::layout::{Alignment, Rect};
+use ratatui::text::{Line, Span};
+use ratatui::widgets::{Block, Borders, Paragraph};
+use rrmj_core::agent::PlayerView;
+use rrmj_core::state::HandPhase;
+use rrmj_core::wall::LIVE_WALL_AFTER_DEAL;
+use rrmj_ratatui_ui::atoms::meter::Meter;
+use rrmj_ratatui_ui::tokens::theme::Theme;
+
+#[cfg(test)]
+mod tests;
+
+/// What the panel shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Props {
+    /// The round: `EAST 2-2 honba 1`.
+    pub round: String,
+    /// The hand's phase: `Discard`.
+    pub phase: String,
+    /// Tiles left in the live wall.
+    pub live_remaining: usize,
+    /// The dora indicators' labels.
+    pub dora: Vec<String>,
+    /// Riichi sticks on the table.
+    pub riichi_sticks: u8,
+}
+
+/// The phase as the table names it.
+pub fn phase_label(phase: HandPhase) -> &'static str {
+    match phase {
+        HandPhase::Draw => "Draw",
+        HandPhase::Discard => "Discard",
+        HandPhase::Reaction => "Reaction",
+        HandPhase::Ended => "Ended",
+    }
+}
+
+/// The panel for `view`, with `live_remaining` tiles in the wall.
+pub fn props(view: &PlayerView, live_remaining: usize) -> Props {
+    Props {
+        round: format!(
+            "{} {}-{} honba {}",
+            view.round_wind.as_str().to_uppercase(),
+            view.kyoku,
+            view.dealer + 1,
+            view.honba,
+        ),
+        phase: phase_label(view.phase).into(),
+        live_remaining,
+        dora: view
+            .dora_indicators
+            .iter()
+            .map(ToString::to_string)
+            .collect(),
+        riichi_sticks: view.table_riichi_sticks,
+    }
+}
+
+/// The panel's lines.
+pub fn lines(props: &Props, theme: &Theme) -> Vec<Line<'static>> {
+    let mut lines = vec![
+        Line::from(Span::styled(props.round.clone(), theme.title_style())),
+        Line::from(Span::styled(props.phase.clone(), theme.status_style())),
+        Line::from(""),
+        Meter::new("Wall", props.live_remaining, LIVE_WALL_AFTER_DEAL, 20).line(theme),
+    ];
+    if !props.dora.is_empty() {
+        lines.push(Line::from(vec![
+            Span::styled("Dora ", theme.dora_style()),
+            Span::styled(props.dora.join(" "), theme.text_style()),
+        ]));
+    }
+    if props.riichi_sticks > 0 {
+        lines.push(Line::from(Span::styled(
+            format!("Riichi sticks ×{} (1000 each)", props.riichi_sticks),
+            theme.riichi_style(false),
+        )));
+    }
+    lines.push(Line::from(Span::styled(
+        "Dead wall ░░░░░░░░░░░░░░",
+        theme.muted_style(),
+    )));
+    lines
+}
+
+/// Draws the panel over `area`.
+pub fn render(props: &Props, theme: &Theme, frame: &mut Frame, area: Rect) {
+    frame.render_widget(
+        Paragraph::new(lines(props, theme))
+            .alignment(Alignment::Center)
+            .block(
+                Block::default()
+                    .borders(Borders::ALL)
+                    .border_style(theme.block_style())
+                    .title("Table"),
+            ),
+        area,
+    );
+}

@@ -1,6 +1,6 @@
 #![cfg(feature = "debug-menu")]
 
-use super::{App, Dialog, Screen, TableMode};
+use super::{App, Dialog, Screen};
 use crate::error::AppError;
 use crate::screens::resume::{Kind as ResumeKind, Resume};
 use rrmj_app::ResumeSetup;
@@ -31,8 +31,7 @@ impl App {
             human,
             self.settings.timers(),
         )?);
-        self.table_mode = TableMode::Normal;
-        self.tile_index = 0;
+        self.table.reset();
         self.hand_result = None;
         self.game_summary = None;
         self.screen = Screen::Table;

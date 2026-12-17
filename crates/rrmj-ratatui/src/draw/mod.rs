@@ -1,16 +1,12 @@
-mod board;
 mod hand_result;
 mod help;
 mod path_input;
 mod pause;
 mod recommendations;
-mod render;
 mod replay_review;
 mod rules;
 mod rules_content;
 mod scores;
-mod table;
-mod widgets;
 
 pub use recommendations::recommendation_line_count;
 pub use rules::rules_line_count;
@@ -56,7 +52,7 @@ fn draw_main_menu_screen(frame: &mut Frame, area: Rect, app: &App, theme: &Theme
 }
 
 fn draw_table_screen(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
-    table::draw_table(frame, area, app, theme);
+    app.draw_table(frame, theme);
     if app.pause_open() {
         pause::draw_pause_popup(frame, area, app.pause_index(), theme);
     }

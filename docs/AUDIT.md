@@ -463,6 +463,14 @@ at each tier, and each tier clearly stronger than the one below.
 - [ ] **5.1** Triage every `unwrap`/`expect`/`panic!` from 1.4 that is
   reachable: replace with an error or a documented invariant (with a debug
   assertion and a test that the invariant holds).
+  Lead (from R.13): the table's picker read the chosen chi as
+  `menu.chi[chi_index]` (a panic if the menu shrank under the cursor) and
+  reported an empty pick as `AppError::Keybinds` naming `<table>`; the
+  `table` screen now picks with `get` and plays nothing. Check no such
+  pattern is left elsewhere.
+  Lead (from R.13): `App::start_match` seeds the match from the wall clock
+  (`SystemTime`) inside the root screen, where screens take time from the
+  loop; a test that starts a match deals differently on every run.
 - [ ] **5.2** Terminal states: start at 80×24, then shrink to 40×12, 1×1
   and back while on each screen (menu, setup, table, every overlay,
   popups, replay). No panic (ratatui `Rect` math, `u16` underflow), and the
@@ -550,6 +558,10 @@ Measure with release builds; record machine, median of five runs.
   melds, furiten indicator (if any; if none, should there be?).
 - [ ] **7.3** Dora highlight (Phase 15.3): correct for aka, kan dora,
   doesn't clash with selection or the drawn-tile emphasis.
+  Lead (from R.13): the table marks red fives as dora by the preferences'
+  rules (`Settings::rules_config().aka_dora`), not the match's
+  (`Game::config()`): a save made under other rules, or a profile changed
+  in Settings, marks the wrong tiles. The replay uses the recording's.
 - [ ] **7.4** Both themes (`default`, `high-contrast`) on a dark and a
   light terminal background, and with `NO_COLOR`; colour is never the
   only signal (aka, dora, selection, whose turn).
