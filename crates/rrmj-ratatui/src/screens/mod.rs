@@ -10,11 +10,23 @@
 //! - [`resume`]: the seat picker before playing on from a save or scenario.
 //! - [`settings`]: the preferences.
 //! - [`table`]: the match in play.
+//! - [`pause`]: the pause menu over the table.
+//! - [`path_prompt`]: a file path typed in a dialog (save a match, import a scenario).
+//! - [`scores`]: the standings over the table.
+//! - [`recommendations`]: ways the human's hand could win, over the table.
+//! - [`hand_result`]: how the hand ended.
+//! - [`match_over`]: the match's final scores.
 
+pub mod hand_result;
 pub mod main_menu;
+pub mod match_over;
 pub mod new_game;
+pub mod path_prompt;
+pub mod pause;
+pub mod recommendations;
 pub mod recordings;
 pub mod resume;
 pub mod scenarios;
+pub mod scores;
 pub mod settings;
 pub mod table;

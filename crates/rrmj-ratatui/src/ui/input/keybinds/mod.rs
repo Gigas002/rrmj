@@ -147,14 +147,6 @@ impl Keybinds {
         self.chord(action) == KeyChord::new(event.code, event.modifiers)
     }
 
-    pub fn is_any_bound(
-        &self,
-        event: &ratatui::crossterm::event::KeyEvent,
-        actions: &[BindAction],
-    ) -> bool {
-        actions.iter().any(|action| self.is_bound(event, *action))
-    }
-
     pub fn entries(&self) -> Vec<(BindAction, KeyChord)> {
         let mut entries: Vec<_> = self.bindings.iter().map(|(a, c)| (*a, *c)).collect();
         entries.sort_by_key(|(action, _)| action_label(*action));

@@ -32,8 +32,7 @@ impl App {
             self.settings.timers(),
         )?);
         self.table.reset();
-        self.hand_result = None;
-        self.game_summary = None;
+        self.clear_overlays();
         self.screen = Screen::Table;
         self.status = format!("Debug: {title}");
         self.settle_loaded_game()

@@ -1,0 +1,36 @@
+//! Draws the ways to win from their [`RecommendationsVm`]: a dialog over the table, from
+//! the scrolled-to line as far as it fits.
+
+use ratatui::Frame;
+use ratatui::text::{Line, Span};
+use rrmj_ratatui_ui::molecules::dialog::{Dialog, centered_percent};
+use rrmj_ratatui_ui::tokens::theme::Theme;
+
+use super::view_model::{RecLine, RecommendationsVm};
+
+#[cfg(test)]
+mod tests;
+
+fn line(line: &RecLine, theme: &Theme) -> Line<'static> {
+    match line {
+        RecLine::Title(text) => Line::from(Span::styled(text.clone(), theme.title_style())),
+        RecLine::Heading(text) => Line::from(Span::styled(text.clone(), theme.status_style())),
+        RecLine::Text(text) => Line::from(text.clone()),
+        RecLine::Hint(text) => Line::from(Span::styled(text.clone(), theme.muted_style())),
+        RecLine::Blank => Line::from(""),
+    }
+}
+
+/// Draws `vm` in the middle of the frame.
+pub fn draw(vm: &RecommendationsVm, theme: &Theme, frame: &mut Frame) {
+    let area = centered_percent(80, 70, frame.area());
+    let visible = usize::from(area.height.saturating_sub(2));
+    let lines: Vec<Line> = vm
+        .lines
+        .iter()
+        .skip(vm.scroll)
+        .take(visible)
+        .map(|l| line(l, theme))
+        .collect();
+    frame.render_widget(Dialog::new("Recommendations", lines, theme), area);
+}

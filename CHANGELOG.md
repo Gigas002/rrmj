@@ -31,10 +31,12 @@ All notable changes to this project will be documented in this file.
   print as one line starting with `error: `.
 - `log_level` is one of `error`, `warn`, `info`, `debug`, `trace` (it took a filter
   directive), and `RUST_LOG` is no longer read.
-- The hints of the menus, of the new-game, seat-picker and Settings dialogs, and of the
-  table's actions bar and status line name the keys bound in `keybinds.toml` (they always
-  said `↑/↓`, `←/→`, `space`, `enter`, `esc`, `m`), and the lists of saves, replays and
-  scenarios show their back key; the quit key now also quits from an empty scenario list.
+- The hints of the menus, of the new-game, seat-picker and Settings dialogs, of the
+  table's actions bar and status line, and of the pause menu, the path prompts, the scores,
+  the recommendations, the hand result and the match-over popup name the keys bound in
+  `keybinds.toml` (they always said `↑/↓`, `←/→`, `space`, `enter`, `esc`, `m`, `s`,
+  `e`), and the lists of saves, replays and scenarios show their back key; the quit key
+  now also quits from an empty scenario list.
 
 ### Fixed
 

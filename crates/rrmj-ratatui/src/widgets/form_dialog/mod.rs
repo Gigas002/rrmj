@@ -18,6 +18,7 @@ use ratatui::text::{Line, Span};
 use rrmj_ratatui_ui::atoms::field::Field;
 use rrmj_ratatui_ui::atoms::hint::Hint;
 use rrmj_ratatui_ui::atoms::menu_item::MenuItem;
+use rrmj_ratatui_ui::atoms::text_input::TextInput;
 use rrmj_ratatui_ui::molecules::dialog::{Dialog, centered_percent};
 use rrmj_ratatui_ui::molecules::form::confirm_line;
 use rrmj_ratatui_ui::molecules::hints::Hints;
@@ -60,6 +61,8 @@ pub enum FormLine {
         /// Whether the cursor is on it.
         selected: bool,
     },
+    /// A text being typed, with its cursor.
+    Input(TextInput),
     /// An empty line.
     Blank,
 }
@@ -95,6 +98,7 @@ pub fn line(line: &FormLine, theme: &Theme) -> Line<'static> {
         FormLine::Item { label, selected } => MenuItem::new(label.clone(), *selected).line(theme),
         FormLine::Seat(seat) => seat_row::line(seat, theme),
         FormLine::Confirm { label, selected } => confirm_line(label, *selected, theme),
+        FormLine::Input(input) => input.line(theme),
         FormLine::Blank => Line::from(""),
     }
 }

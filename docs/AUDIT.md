@@ -571,6 +571,9 @@ Measure with release builds; record machine, median of five runs.
   are active at once (e.g. `y` is a hard-coded alternate for the rules
   overlay — does any user binding to `y` conflict?); unknown action error
   is readable.
+  Lead (from R.14): the recommendations overlay scrolls on the arrow and
+  page keys whatever `keybinds.toml` binds (the rules overlay too); its
+  hint says `↑↓ scroll` whatever is bound.
 - [ ] **7.6** First-time player walk-through: start with no config, play
   a hand without reading the docs. Note every point of confusion (how to
   discard, how to call, how to see the score, how to leave).

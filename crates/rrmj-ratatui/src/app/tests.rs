@@ -62,12 +62,18 @@ fn a_saved_match_leaves_at_once() {
 
     // Pause menu → Export save → accept the default path.
     press(&mut app, KeyCode::Esc);
-    while app.pause_index != PauseItem::ExportSave {
-        press(&mut app, KeyCode::Down);
-    }
+    press(&mut app, KeyCode::Down);
     press(&mut app, KeyCode::Enter);
+    assert!(
+        matches!(app.overlay, Some(Overlay::Save { .. })),
+        "the save prompt"
+    );
     press(&mut app, KeyCode::Enter);
     assert!(app.status.starts_with("Saved to"), "{}", app.status);
+    assert!(
+        matches!(&app.overlay, Some(Overlay::Pause(p)) if p.selected() == pause::Item::Save),
+        "back to the pause menu, on its save entry"
+    );
 
     press(&mut app, KeyCode::Char('m'));
     assert_eq!(app.screen, Screen::MainMenu);
@@ -140,11 +146,13 @@ fn launch_scenario(dir: &std::path::Path, name: &str) -> App {
 fn a_scenario_saved_after_its_hand_ended_moves_on() {
     let dir = tempfile::tempdir().unwrap();
     let mut app = launch_scenario(dir.path(), "four_winds_abortive");
-    let result = app.hand_result.clone().expect("the ended hand is shown");
-    assert_eq!(result.title, "Abortive draw");
+    let Some(Overlay::HandResult(result)) = &app.overlay else {
+        panic!("the ended hand is shown");
+    };
+    assert_eq!(result.summary().title, "Abortive draw");
 
     press(&mut app, KeyCode::Enter);
-    assert!(app.hand_result.is_none());
+    assert!(app.overlay.is_none());
     let game = app.session.as_ref().unwrap().game();
     assert!(
         game.pending_seat().is_some(),
@@ -156,7 +164,7 @@ fn a_scenario_saved_after_its_hand_ended_moves_on() {
 fn a_finished_match_scenario_shows_the_summary() {
     let dir = tempfile::tempdir().unwrap();
     let app = launch_scenario(dir.path(), "match_finished");
-    assert!(app.game_summary.is_some());
+    assert!(matches!(app.overlay, Some(Overlay::MatchOver(_))));
 }
 
 #[test]
@@ -260,4 +268,30 @@ fn the_human_discards_with_keys() {
     press(&mut app, KeyCode::Enter);
     assert_eq!(river(&app), 1, "{}", app.status);
     assert_eq!(app.table, Table::default(), "the choice is over");
+}
+
+#[test]
+fn the_final_scores_wait_for_the_last_hand_result() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app_with_match(dir.path());
+    let scores = [31_000, 24_000, 25_000, 20_000];
+    app.on_game_events(&[
+        GameEvent::ExhaustiveDraw {
+            deltas: [0; 4],
+            tenpai: [false; 4],
+        },
+        GameEvent::GameEnded { scores },
+    ]);
+    assert!(
+        matches!(app.overlay, Some(Overlay::HandResult(_))),
+        "the hand first"
+    );
+
+    press(&mut app, KeyCode::Enter);
+    assert!(
+        matches!(&app.overlay, Some(Overlay::MatchOver(over)) if over.scores() == scores),
+        "then the final scores"
+    );
+    press(&mut app, KeyCode::Enter);
+    assert_eq!(app.screen, Screen::MainMenu);
 }

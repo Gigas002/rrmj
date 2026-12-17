@@ -1,15 +1,10 @@
 #[cfg(feature = "debug-menu")]
 mod debug_menu;
-mod path_input;
-mod pause;
 mod replay_review;
 mod scenario_menu;
 
-pub use path_input::PathInputDialog;
-pub use pause::PauseItem;
 pub use replay_review::ReplayReview;
 pub use rrmj_app::ActionMenu;
-pub use rrmj_app::text::HandResultSummary;
 
 use std::io;
 use std::path::PathBuf;
@@ -19,7 +14,6 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use rrmj_core::action::Action;
 use rrmj_core::agent::PlayerView;
 use rrmj_core::event::Event as GameEvent;
-use rrmj_core::rules::Recommendation;
 use rrmj_core::state::HandPhase;
 
 use crate::error::AppError;
@@ -30,13 +24,18 @@ use crate::utils::unix_timestamp_string;
 use rrmj_app::recordings::{self, Library, RecordingEntry};
 use rrmj_app::scenarios;
 
-use self::path_input::PathInputAction;
 use crate::draw;
+use crate::screens::hand_result::{self, HandResult};
 use crate::screens::main_menu::{self, Item as MainMenuItem, MainMenu};
+use crate::screens::match_over::{self, MatchOver};
 use crate::screens::new_game::{self, NewGame};
+use crate::screens::path_prompt::{self, PathPrompt, Purpose};
+use crate::screens::pause::{self, Pause};
+use crate::screens::recommendations::{self, Recommendations};
 use crate::screens::recordings::{self as recordings_screen, Kind as RecordingsKind, Recordings};
 use crate::screens::resume::{self, Kind as ResumeKind, Resume};
 use crate::screens::scenarios::{self as scenarios_screen, Scenarios, Source};
+use crate::screens::scores::{self, Scores};
 use crate::screens::settings::view_model::Files as SettingsFiles;
 use crate::screens::settings::{self as settings_screen, Prefs, SettingsScreen};
 use crate::screens::table::view_model::TableData;
@@ -91,6 +90,35 @@ pub enum Dialog {
     Resume(Box<Resume>),
     /// The preferences.
     Settings(SettingsScreen),
+    /// The path of a scenario to import into `source`'s list.
+    Import {
+        /// The prompt.
+        prompt: PathPrompt,
+        /// The list it imports into.
+        source: Source,
+    },
+}
+
+/// An overlay over the table; the match holds while one is open.
+#[derive(Debug, Clone)]
+pub enum Overlay {
+    /// The pause menu.
+    Pause(Pause),
+    /// Where to save the match, over the pause menu.
+    Save {
+        /// The pause menu under the prompt, as it was.
+        pause: Pause,
+        /// The prompt.
+        prompt: PathPrompt,
+    },
+    /// The standings.
+    Scores(Scores),
+    /// Ways the human's hand could win.
+    Recommendations(Recommendations),
+    /// How the hand ended.
+    HandResult(HandResult),
+    /// The final scores.
+    MatchOver(MatchOver),
 }
 
 /// The menu screen under the main menu's dialogs.
@@ -113,24 +141,17 @@ pub struct App {
     /// The form open over the menu, if any.
     dialog: Option<Dialog>,
     replay_review: Option<ReplayReview>,
-    import_scenario: Option<PathInputDialog>,
-    import_scenario_target: scenario_menu::ImportScenarioTarget,
     /// The match in play.
     session: Option<Match>,
     /// The clock time the app was last brought up to, by the loop.
     now: Duration,
     /// What the human is choosing at the table.
     table: Table,
-    hand_result: Option<HandResultSummary>,
-    game_summary: Option<[i32; 4]>,
+    /// The overlay open over the table, if any.
+    overlay: Option<Overlay>,
+    /// The final scores, shown once the last hand's result is closed.
+    match_over_next: Option<[i32; 4]>,
     help_open: bool,
-    pause_open: bool,
-    pause_index: PauseItem,
-    export_save: Option<PathInputDialog>,
-    scores_open: bool,
-    recommendations_open: bool,
-    recommendations_scroll: usize,
-    recommendations_cache: Vec<Recommendation>,
     rules_open: bool,
     rules_scroll: usize,
     status: String,
@@ -156,21 +177,12 @@ impl App {
             menu: Menu::Main(MainMenu::default()),
             dialog: None,
             replay_review: None,
-            import_scenario: None,
-            import_scenario_target: scenario_menu::ImportScenarioTarget::Player,
             session: None,
             now: Duration::ZERO,
             table: Table::default(),
-            hand_result: None,
-            game_summary: None,
+            overlay: None,
+            match_over_next: None,
             help_open: false,
-            pause_open: false,
-            pause_index: PauseItem::Resume,
-            export_save: None,
-            scores_open: false,
-            recommendations_open: false,
-            recommendations_scroll: 0,
-            recommendations_cache: Vec::new(),
             rules_open: false,
             rules_scroll: 0,
             status: String::new(),
@@ -195,13 +207,7 @@ impl App {
     }
 
     fn tick_cpu(&mut self) -> Result<(), AppError> {
-        if self.screen != Screen::Table
-            || self.hand_result.is_some()
-            || self.pause_open
-            || self.export_save.is_some()
-            || self.scores_open
-            || self.recommendations_open
-        {
+        if self.screen != Screen::Table || self.overlay.is_some() {
             return Ok(());
         }
         let now = self.now;
@@ -215,14 +221,9 @@ impl App {
 
     fn tick_action_timers(&mut self) -> Result<(), AppError> {
         let covered = self.screen != Screen::Table
-            || self.pause_open
-            || self.export_save.is_some()
-            || self.scores_open
-            || self.recommendations_open
+            || self.overlay.is_some()
             || self.help_open
-            || self.rules_open
-            || self.hand_result.is_some()
-            || self.game_summary.is_some();
+            || self.rules_open;
         let now = self.now;
         let Some(session) = self.session.as_mut() else {
             return Ok(());
@@ -250,41 +251,25 @@ impl App {
     }
 
     fn open_pause_menu(&mut self) {
-        self.scores_open = false;
-        self.recommendations_open = false;
-        self.pause_open = true;
-        self.pause_index = PauseItem::Resume;
+        self.overlay = Some(Overlay::Pause(Pause::default()));
         if let Some(session) = self.session.as_mut() {
             session.hold();
         }
     }
 
-    fn close_pause_menu(&mut self) {
-        self.pause_open = false;
-        self.pause_index = PauseItem::Resume;
-        self.export_save = None;
+    /// Closes every overlay, the final scores waiting their turn too.
+    fn clear_overlays(&mut self) {
+        self.overlay = None;
+        self.match_over_next = None;
     }
 
     fn return_to_main_menu(&mut self) {
         self.session = None;
-        self.hand_result = None;
-        self.game_summary = None;
+        self.clear_overlays();
         self.screen = Screen::MainMenu;
         self.menu = Menu::Main(MainMenu::default());
         self.table.reset();
-        self.scores_open = false;
-        self.recommendations_open = false;
-        self.recommendations_cache.clear();
-        self.close_pause_menu();
         self.status = "Returned to main menu".into();
-    }
-
-    fn try_exit_table_to_main_menu(&mut self, action: Option<BindAction>) -> bool {
-        if matches!(action, Some(BindAction::MainMenu)) {
-            self.leave_match(Leave::MainMenu);
-            return true;
-        }
-        false
     }
 
     /// True while a match is running with progress not yet in a save file.
@@ -326,91 +311,116 @@ impl App {
             .unwrap_or_else(|| library.path_for("match-0"))
     }
 
-    fn open_export_save(&mut self) {
-        self.export_save = Some(PathInputDialog::new(self.default_export_path()));
-    }
-
-    fn close_export_save(&mut self) {
-        self.export_save = None;
-    }
-
-    fn handle_export_save_key(&mut self, key: KeyEvent) -> Result<(), AppError> {
-        if self.session.is_none() {
-            self.close_export_save();
-            self.status = "No match to save".into();
-            return Ok(());
-        };
-        let is_activate = self.is_activate(&key);
-        let is_back = self.settings.keybinds.is_bound(&key, BindAction::Back);
-        let dialog = self.export_save.as_mut().expect("export dialog open");
-        match dialog.handle_key(key, is_activate, is_back) {
-            PathInputAction::Continue => {}
-            PathInputAction::Cancel => self.close_export_save(),
-            PathInputAction::Confirm(path) => {
-                if path.is_empty() {
-                    self.status = "Enter a file path to save".into();
-                    return Ok(());
+    /// Hands `key` to the open overlay and acts on what it asks for.
+    fn handle_overlay(&mut self, key: KeyEvent) -> Result<(), AppError> {
+        let key = Key::new(key.code, key.modifiers);
+        let keys = &self.settings.keybinds;
+        match &mut self.overlay {
+            None => {}
+            Some(Overlay::Pause(pause)) => match pause.key(key, keys) {
+                pause::Outcome::Stay => {}
+                pause::Outcome::Resume => self.overlay = None,
+                pause::Outcome::Save => {
+                    let pause = *pause;
+                    let prompt = PathPrompt::new(Purpose::Save, &self.default_export_path());
+                    self.overlay = Some(Overlay::Save { pause, prompt });
                 }
-                let path = recordings::with_extension(crate::paths::resolve_user_path(
-                    &path,
-                    self.settings.locations.home.as_deref(),
-                ));
-                let session = self.session.as_mut().expect("match present");
-                match session.save(&path, &unix_timestamp_string()) {
-                    Ok(()) => {
-                        self.status = format!("Saved to {}", path.display());
-                        self.close_export_save();
-                    }
-                    Err(err) => self.status = format!("Save failed: {err}"),
-                }
+                pause::Outcome::MainMenu => self.leave_match(Leave::MainMenu),
+                pause::Outcome::Quit => self.leave_match(Leave::Quit),
+            },
+            Some(Overlay::Save { pause, prompt }) => {
+                let pause = *pause;
+                let outcome = prompt.key(key, keys);
+                self.save_match(outcome, pause);
             }
-        }
-        Ok(())
-    }
-
-    fn handle_pause_key(&mut self, key: KeyEvent) -> Result<(), AppError> {
-        if self.export_save.is_some() {
-            return self.handle_export_save_key(key);
-        }
-        let action = self.settings.keybinds.action_for(&key);
-        if self.try_exit_table_to_main_menu(action) {
-            return Ok(());
-        }
-        if self.settings.keybinds.is_bound(&key, BindAction::Back) {
-            self.close_pause_menu();
-            return Ok(());
-        }
-        if self.is_activate(&key) {
-            return match self.pause_index {
-                PauseItem::Resume => {
-                    self.close_pause_menu();
-                    Ok(())
-                }
-                PauseItem::ExportSave => {
-                    self.open_export_save();
-                    Ok(())
-                }
-                PauseItem::MainMenu => {
-                    self.leave_match(Leave::MainMenu);
-                    Ok(())
-                }
-                PauseItem::Quit => {
+            Some(Overlay::Scores(scores)) => match scores.key(key, keys) {
+                scores::Outcome::Stay => {}
+                scores::Outcome::Close => self.overlay = None,
+                scores::Outcome::Quit => {
+                    self.overlay = None;
                     self.leave_match(Leave::Quit);
-                    Ok(())
                 }
-            };
-        }
-        match action {
-            Some(BindAction::MenuUp) => {
-                self.pause_index = self.pause_index.prev();
-            }
-            Some(BindAction::MenuDown) => {
-                self.pause_index = self.pause_index.next();
-            }
-            Some(BindAction::Quit) => self.leave_match(Leave::Quit),
-            _ => {}
+            },
+            Some(Overlay::Recommendations(list)) => match list.key(key, keys) {
+                recommendations::Outcome::Stay => {}
+                recommendations::Outcome::Close => self.overlay = None,
+                recommendations::Outcome::Quit => {
+                    self.overlay = None;
+                    self.leave_match(Leave::Quit);
+                }
+            },
+            Some(Overlay::HandResult(result)) => match result.key(key, keys) {
+                hand_result::Outcome::Stay => {}
+                hand_result::Outcome::Continue => {
+                    self.overlay = self
+                        .match_over_next
+                        .take()
+                        .map(|scores| Overlay::MatchOver(MatchOver::new(scores)));
+                    self.table.reset();
+                }
+                hand_result::Outcome::MainMenu => self.leave_match(Leave::MainMenu),
+                hand_result::Outcome::Quit => self.leave_match(Leave::Quit),
+            },
+            Some(Overlay::MatchOver(over)) => match over.key(key, keys) {
+                match_over::Outcome::Stay => {}
+                match_over::Outcome::Close => self.return_to_main_menu(),
+                match_over::Outcome::MainMenu => self.leave_match(Leave::MainMenu),
+                match_over::Outcome::Quit => self.leave_match(Leave::Quit),
+            },
         }
         Ok(())
+    }
+
+    /// Acts on what the save prompt over `pause` asks for: a path saves the match there
+    /// and goes back to the pause menu; a failure leaves the prompt open with the error.
+    fn save_match(&mut self, outcome: path_prompt::Outcome, pause: Pause) {
+        let path = match outcome {
+            path_prompt::Outcome::Stay => return,
+            path_prompt::Outcome::Cancel => {
+                self.overlay = Some(Overlay::Pause(pause));
+                return;
+            }
+            path_prompt::Outcome::Confirm(path) => path,
+        };
+        if path.is_empty() {
+            self.status = "Enter a file path to save".into();
+            return;
+        }
+        let home = self.settings.locations.home.as_deref();
+        let path = recordings::with_extension(crate::paths::resolve_user_path(&path, home));
+        let Some(session) = self.session.as_mut() else {
+            self.overlay = Some(Overlay::Pause(pause));
+            self.status = "No match to save".into();
+            return;
+        };
+        match session.save(&path, &unix_timestamp_string()) {
+            Ok(()) => {
+                self.status = format!("Saved to {}", path.display());
+                self.overlay = Some(Overlay::Pause(pause));
+            }
+            Err(err) => self.status = format!("Save failed: {err}"),
+        }
+    }
+
+    /// Draws the open overlay, if any, over the table.
+    pub fn draw_overlay(&self, frame: &mut ratatui::Frame, theme: &Theme) {
+        let keys = &self.settings.keybinds;
+        match &self.overlay {
+            None => {}
+            Some(Overlay::Pause(pause)) => pause.draw(keys, theme, frame),
+            Some(Overlay::Save { pause, prompt }) => {
+                pause.draw(keys, theme, frame);
+                prompt.draw(keys, theme, frame);
+            }
+            Some(Overlay::Scores(scores)) => {
+                if let Some(view) = self.player_view() {
+                    scores.draw(&view, keys, theme, frame);
+                }
+            }
+            Some(Overlay::Recommendations(list)) => list.draw(keys, theme, frame),
+            Some(Overlay::HandResult(result)) => result.draw(keys, theme, frame),
+            Some(Overlay::MatchOver(over)) => over.draw(keys, theme, frame),
+        }
     }
 
     fn library(&self) -> Library {
@@ -429,17 +439,17 @@ impl App {
         // A leave request stays armed only for the very next key.
         self.leave_armed_before_key = self.leave_armed.take();
 
-        if self.import_scenario.is_some() {
-            return self.handle_import_scenario_key(key);
-        }
-        if self.pause_open {
-            return self.handle_pause_key(key);
-        }
-        if self.scores_open {
-            return self.handle_scores_key(key);
-        }
-        if self.recommendations_open {
-            return self.handle_recommendations_key(key);
+        let over_play = matches!(
+            self.overlay,
+            Some(
+                Overlay::Pause(_)
+                    | Overlay::Save { .. }
+                    | Overlay::Scores(_)
+                    | Overlay::Recommendations(_)
+            )
+        );
+        if over_play {
+            return self.handle_overlay(key);
         }
         if self.help_open {
             return self.handle_help_key(key);
@@ -465,95 +475,26 @@ impl App {
         }
         if matches!(action, Some(BindAction::Scores))
             && self.screen == Screen::Table
-            && self.hand_result.is_none()
-            && self.game_summary.is_none()
+            && self.overlay.is_none()
         {
-            self.scores_open = true;
+            self.overlay = Some(Overlay::Scores(Scores));
             return Ok(());
         }
         if matches!(action, Some(BindAction::Recommendations))
-            && self.screen == Screen::Table
             && self.is_human_pending()
-            && self.hand_result.is_none()
-            && self.game_summary.is_none()
+            && self.overlay.is_none()
+            && let Some(session) = self.session.as_ref()
         {
-            self.refresh_recommendations();
-            self.recommendations_open = true;
-            self.recommendations_scroll = 0;
+            let candidates = session.game().recommendations(session.human_seat(), 8);
+            self.overlay = Some(Overlay::Recommendations(Recommendations::new(candidates)));
             return Ok(());
         }
 
         match self.screen {
             Screen::MainMenu => self.handle_menu(key),
-            Screen::Table => self.handle_table(&key, action),
+            Screen::Table => self.handle_table(&key),
             Screen::ReplayReview => self.handle_replay_review_key(&key, action),
         }
-    }
-
-    fn is_activate(&self, key: &KeyEvent) -> bool {
-        self.settings.keybinds.is_any_bound(
-            key,
-            &[
-                BindAction::MenuSelect,
-                BindAction::Confirm,
-                BindAction::Continue,
-            ],
-        )
-    }
-
-    fn handle_scores_key(&mut self, key: KeyEvent) -> Result<(), AppError> {
-        let action = self.settings.keybinds.action_for(&key);
-        if matches!(action, Some(BindAction::Quit)) {
-            self.leave_match(Leave::Quit);
-        }
-        if matches!(
-            action,
-            Some(BindAction::Scores) | Some(BindAction::Back) | Some(BindAction::Quit)
-        ) {
-            self.scores_open = false;
-        }
-        Ok(())
-    }
-
-    fn refresh_recommendations(&mut self) {
-        self.recommendations_cache = self
-            .session
-            .as_ref()
-            .map(|session| session.game().recommendations(session.human_seat(), 8))
-            .unwrap_or_default();
-    }
-
-    fn handle_recommendations_key(&mut self, key: KeyEvent) -> Result<(), AppError> {
-        let action = self.settings.keybinds.action_for(&key);
-        if matches!(action, Some(BindAction::Quit)) {
-            self.leave_match(Leave::Quit);
-        }
-        if matches!(
-            action,
-            Some(BindAction::Recommendations) | Some(BindAction::Back) | Some(BindAction::Quit)
-        ) {
-            self.recommendations_open = false;
-            return Ok(());
-        }
-        let page = 8usize;
-        match key.code {
-            KeyCode::Up => {
-                self.recommendations_scroll = self.recommendations_scroll.saturating_sub(1);
-            }
-            KeyCode::Down => {
-                let max = draw::recommendation_line_count(self).saturating_sub(1);
-                self.recommendations_scroll = (self.recommendations_scroll + 1).min(max);
-            }
-            KeyCode::PageUp => {
-                self.recommendations_scroll = self.recommendations_scroll.saturating_sub(page);
-            }
-            KeyCode::PageDown => {
-                let max = draw::recommendation_line_count(self).saturating_sub(1);
-                self.recommendations_scroll = (self.recommendations_scroll + page).min(max);
-            }
-            _ => {}
-        }
-        Ok(())
     }
 
     fn handle_help_key(&mut self, key: KeyEvent) -> Result<(), AppError> {
@@ -638,11 +579,7 @@ impl App {
                         Ok(())
                     }
                     scenarios_screen::Outcome::Import => {
-                        self.open_import_scenario(match source {
-                            Source::Player(_) => scenario_menu::ImportScenarioTarget::Player,
-                            #[cfg(feature = "debug-menu")]
-                            Source::Debug => scenario_menu::ImportScenarioTarget::Debug,
-                        });
+                        self.open_import_scenario(source);
                         Ok(())
                     }
                     scenarios_screen::Outcome::Open(entry) => match source {
@@ -889,6 +826,11 @@ impl App {
                     Ok(())
                 }
             },
+            Some(Dialog::Import { prompt, source }) => {
+                let source = source.clone();
+                let outcome = prompt.key(key, keys);
+                self.import_scenario(outcome, source)
+            }
             Some(Dialog::Settings(screen)) => match screen.key(key, keys) {
                 settings_screen::Outcome::Stay => Ok(()),
                 settings_screen::Outcome::Changed => {
@@ -942,6 +884,7 @@ impl App {
             None => {}
             Some(Dialog::NewGame(form)) => form.draw(keys, theme, frame),
             Some(Dialog::Resume(picker)) => picker.draw(keys, theme, frame),
+            Some(Dialog::Import { prompt, .. }) => prompt.draw(keys, theme, frame),
             Some(Dialog::Settings(screen)) => {
                 let files = SettingsFiles {
                     config: self.settings.config_path.as_deref(),
@@ -980,8 +923,7 @@ impl App {
         }
         self.session = Some(Match::resume_save(load)?);
         self.table.reset();
-        self.hand_result = None;
-        self.game_summary = None;
+        self.clear_overlays();
         self.screen = Screen::Table;
         self.status = status;
         self.settle_loaded_game()
@@ -995,14 +937,15 @@ impl App {
             return Ok(());
         };
         if session.game().is_ended() {
-            self.game_summary = Some(*session.game().scores());
+            self.overlay = Some(Overlay::MatchOver(MatchOver::new(*session.game().scores())));
             return Ok(());
         }
         let Some((reason, events)) = session.settle()? else {
             return Ok(());
         };
         self.on_game_events(&events);
-        self.hand_result = Some(text::summary_from_end_reason(&reason));
+        let summary = text::summary_from_end_reason(&reason);
+        self.overlay = Some(Overlay::HandResult(HandResult::new(summary)));
         Ok(())
     }
 
@@ -1013,56 +956,15 @@ impl App {
             .unwrap_or(1);
         self.session = Some(Match::new(&setup, self.settings.rules_config(), seed)?);
         self.table.reset();
-        self.hand_result = None;
-        self.game_summary = None;
+        self.clear_overlays();
         self.screen = Screen::Table;
         self.status = "Match started (pause menu to save)".into();
         Ok(())
     }
 
-    fn handle_hand_result(
-        &mut self,
-        key: &KeyEvent,
-        action: Option<BindAction>,
-    ) -> Result<(), AppError> {
-        if self.try_exit_table_to_main_menu(action) {
-            return Ok(());
-        }
-        if self.is_activate(key) {
-            self.hand_result = None;
-            self.table.reset();
-            return Ok(());
-        }
-        if matches!(action, Some(BindAction::Quit)) {
-            self.leave_match(Leave::Quit);
-        }
-        Ok(())
-    }
-
-    fn handle_game_summary(
-        &mut self,
-        key: &KeyEvent,
-        action: Option<BindAction>,
-    ) -> Result<(), AppError> {
-        if self.try_exit_table_to_main_menu(action) {
-            return Ok(());
-        }
-        if self.is_activate(key) || self.settings.keybinds.is_bound(key, BindAction::Back) {
-            self.return_to_main_menu();
-            return Ok(());
-        }
-        if matches!(action, Some(BindAction::Quit)) {
-            self.leave_match(Leave::Quit);
-        }
-        Ok(())
-    }
-
-    fn handle_table(&mut self, key: &KeyEvent, action: Option<BindAction>) -> Result<(), AppError> {
-        if self.hand_result.is_some() {
-            return self.handle_hand_result(key, action);
-        }
-        if self.game_summary.is_some() {
-            return self.handle_game_summary(key, action);
+    fn handle_table(&mut self, key: &KeyEvent) -> Result<(), AppError> {
+        if self.overlay.is_some() {
+            return self.handle_overlay(*key);
         }
         let menu = self.current_action_menu();
         let human_turn = self.is_human_turn();
@@ -1117,13 +1019,17 @@ impl App {
 
     fn on_game_events(&mut self, events: &[GameEvent]) {
         if let Some(summary) = text::summary_from_events(events) {
-            self.hand_result = Some(summary);
+            self.overlay = Some(Overlay::HandResult(HandResult::new(summary)));
         }
         if let Some(GameEvent::GameEnded { scores }) = events
             .iter()
             .find(|e| matches!(e, GameEvent::GameEnded { .. }))
         {
-            self.game_summary = Some(*scores);
+            if matches!(self.overlay, Some(Overlay::HandResult(_))) {
+                self.match_over_next = Some(*scores);
+            } else {
+                self.overlay = Some(Overlay::MatchOver(MatchOver::new(*scores)));
+            }
             self.finalize_finished_match();
         }
         if let Some(last) = events.last() {
@@ -1160,52 +1066,8 @@ impl App {
         self.replay_review.as_ref()
     }
 
-    pub fn human_seat_active(&self) -> usize {
-        self.session.as_ref().map_or(0, Match::human_seat)
-    }
-
-    pub fn hand_result(&self) -> Option<&HandResultSummary> {
-        self.hand_result.as_ref()
-    }
-
-    pub fn game_summary(&self) -> Option<&[i32; 4]> {
-        self.game_summary.as_ref()
-    }
-
     pub const fn help_open(&self) -> bool {
         self.help_open
-    }
-
-    pub const fn pause_open(&self) -> bool {
-        self.pause_open
-    }
-
-    pub const fn scores_open(&self) -> bool {
-        self.scores_open
-    }
-
-    pub const fn recommendations_open(&self) -> bool {
-        self.recommendations_open
-    }
-
-    pub const fn recommendations_scroll(&self) -> usize {
-        self.recommendations_scroll
-    }
-
-    pub fn recommendations(&self) -> &[Recommendation] {
-        &self.recommendations_cache
-    }
-
-    pub const fn pause_index(&self) -> PauseItem {
-        self.pause_index
-    }
-
-    pub fn export_save_open(&self) -> bool {
-        self.export_save.is_some()
-    }
-
-    pub fn export_save_path(&self) -> Option<&str> {
-        self.export_save.as_ref().map(PathInputDialog::path)
     }
 
     pub const fn rules_open(&self) -> bool {
@@ -1217,7 +1079,9 @@ impl App {
     }
 
     pub fn is_human_pending(&self) -> bool {
-        self.screen == Screen::Table && self.is_human_turn() && self.hand_result.is_none()
+        self.screen == Screen::Table
+            && self.is_human_turn()
+            && !matches!(self.overlay, Some(Overlay::HandResult(_)))
     }
 
     /// Whose turn it is on the table (discarder until reaction window closes).

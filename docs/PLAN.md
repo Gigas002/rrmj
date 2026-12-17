@@ -294,7 +294,7 @@ done before the restructure.
 - [x] R.12 Screens `new_game`, `resume`, `settings`.
 - [x] R.13 Screen `table` and the widgets `playfield`, `seat_panel`, `center_panel`,
   `action_bar`.
-- [ ] R.14 Overlays `pause`, `path_prompt`, `scores`, `recommendations`, `hand_result`,
+- [x] R.14 Overlays `pause`, `path_prompt`, `scores`, `recommendations`, `hand_result`,
   `match_over`.
 - [ ] R.15 Screen `replay`.
 - [ ] R.16 Overlays `help` and `rules`; the old `app/` and `ui/` modules are gone.
@@ -376,3 +376,9 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
   return the action to play) on the widgets `playfield`, `seat_panel`, `center_panel`,
   `action_bar` and `tiles`; the replay draws its board with `playfield` too; the old
   `draw/board`, `draw/table`, `draw/widgets` and `draw/render` are gone.
+- [x] R.14 Overlays `pause`, `path_prompt` (save the match, import a scenario; the
+  `text_input` atom as a `form_dialog` line), `scores`, `recommendations`, `hand_result`
+  and `match_over`; `App` holds one `overlay` (the final scores queued behind the last
+  hand's result) in place of eleven fields, and the import prompt is a `Dialog` over the
+  scenarios screen's `Source`; the old `app/pause`, `app/path_input` and their `draw/`
+  modules are gone.
