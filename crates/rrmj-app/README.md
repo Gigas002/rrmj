@@ -16,7 +16,15 @@ May depend on: `rrmj-core` ([crates/README.md](../README.md)).
   the `Library` of saves and replays in a directory.
 - [`scenarios`](src/scenarios/mod.rs): scenario packs in a directory: listing, tags,
   loading from a path, importing.
-- [`text`](src/text/mod.rs): wording every frontend shows about a match.
+- [`prefs`](src/prefs/mod.rs): `Timers`, a match's pacing (CPU delay, turn and response
+  timers), with their presets and defaults; the difficulty cycle.
+- [`setup`](src/setup/mod.rs): `MatchSetup`, a new match's seats and pacing.
+- [`resume`](src/resume/mod.rs): `ResumeSetup`, the seat and pacing to resume a save or
+  start a scenario with.
+- [`decision`](src/decision/mod.rs): a seat's decision: `ActionMenu` (its legal actions,
+  grouped), the action taken when it has no choice or its time runs out, `SeatTimer`.
+- [`text`](src/text/mod.rs): wording every frontend shows about a match: seat, difficulty
+  and timer labels, an event in one line, a hand's outcome, a recording's label.
 - [`error`](src/error/mod.rs): `Error`, naming the file each failure concerns.
 
 ```rust,no_run

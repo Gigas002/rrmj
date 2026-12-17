@@ -1,13 +1,8 @@
-use super::{DEFAULT_CPU_MS, cycle_cpu, normalize_cpu};
+use super::unix_timestamp_string;
 
 #[test]
-fn normalize_cpu_snaps_unknown_to_default() {
-    assert_eq!(normalize_cpu(999), DEFAULT_CPU_MS);
-    assert_eq!(normalize_cpu(300), 300);
-}
-
-#[test]
-fn cycle_cpu_wraps_presets() {
-    assert_eq!(cycle_cpu(0), 150);
-    assert_eq!(cycle_cpu(2000), 0);
+fn a_timestamp_is_whole_seconds() {
+    let stamp = unix_timestamp_string();
+    assert!(!stamp.is_empty());
+    assert!(stamp.bytes().all(|b| b.is_ascii_digit()), "{stamp}");
 }

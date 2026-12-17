@@ -39,12 +39,7 @@ pub fn draw_game_summary_popup(frame: &mut ratatui::Frame, area: Rect, app: &App
     let lines: Vec<Line> = scores
         .iter()
         .enumerate()
-        .map(|(seat, score)| {
-            Line::from(format!(
-                "{}: {score}",
-                crate::app::NewGameSetup::seat_name(seat)
-            ))
-        })
+        .map(|(seat, score)| Line::from(format!("{}: {score}", rrmj_app::text::seat_name(seat))))
         .chain(std::iter::once(Line::from("")))
         .chain(std::iter::once(Line::from("Press Enter to return to menu")))
         .collect();

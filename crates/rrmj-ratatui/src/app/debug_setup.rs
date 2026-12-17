@@ -34,7 +34,7 @@ impl DebugScenarioSetup {
     }
 
     pub fn seat_name(seat: usize) -> &'static str {
-        crate::app::NewGameSetup::seat_name(seat)
+        rrmj_app::text::seat_name(seat)
     }
 
     pub fn using_saved_seat(&self) -> bool {

@@ -3,11 +3,12 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
-use crate::app::{App, SettingsField, difficulty_label};
+use crate::app::{App, SettingsField};
 use crate::config::theme_names;
 use crate::theme::Theme;
 use crate::ui::popup;
 use crate::ui::widgets::muted_span;
+use rrmj_app::text::difficulty_label;
 
 #[cfg(feature = "debug-menu")]
 fn debug_menu_active(app: &App) -> bool {
@@ -208,22 +209,22 @@ fn draw_settings_content(frame: &mut ratatui::Frame, area: Rect, app: &App, them
         ),
         row(
             "Preferred human seat",
-            crate::app::NewGameSetup::seat_name(cfg.human_seat),
+            rrmj_app::text::seat_name(cfg.human_seat),
             field == SettingsField::HumanSeat,
         ),
         row(
             "CPU decision delay",
-            &crate::utils::label_cpu(cfg.cpu_step_delay_ms),
+            &rrmj_app::text::label_cpu(cfg.cpu_step_delay_ms),
             field == SettingsField::CpuStepDelay,
         ),
         row(
             "Turn timer",
-            &crate::utils::label_turn(cfg.turn_timer_ms),
+            &rrmj_app::text::label_turn(cfg.turn_timer_ms),
             field == SettingsField::TurnTimer,
         ),
         row(
             "Call response timer",
-            &crate::utils::label_response(cfg.response_timer_ms),
+            &rrmj_app::text::label_response(cfg.response_timer_ms),
             field == SettingsField::ResponseTimer,
         ),
         Line::from(""),

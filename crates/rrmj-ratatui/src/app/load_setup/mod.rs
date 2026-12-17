@@ -1,8 +1,5 @@
-use rrmj_core::ai::GameSetup;
+use rrmj_app::{RecordingEntry, ResumeSetup, ScenarioEntry, Timers};
 use rrmj_core::replay::GameRecording;
-
-use rrmj_app::RecordingEntry;
-use rrmj_app::ScenarioEntry;
 
 #[cfg(test)]
 mod tests;
@@ -22,84 +19,47 @@ pub enum LoadSetupField {
     Confirm,
 }
 
-/// Seat picker shown after choosing a save to load.
+/// Seat picker shown after choosing a save or a scenario: the setup and the selected field.
 #[derive(Debug, Clone)]
 pub struct LoadGameSetup {
-    pub entry: RecordingEntry,
-    pub recording: GameRecording,
-    /// Seat stored in the recording when the save was written.
-    pub saved_human_seat: usize,
-    pub selected_seat: usize,
-    pub cpu_step_delay_ms: u64,
-    pub turn_timer_ms: u64,
-    pub response_timer_ms: u64,
+    pub resume: ResumeSetup,
     pub selected: LoadSetupField,
 }
 
 impl LoadGameSetup {
-    pub fn from_scenario(
-        entry: ScenarioEntry,
-        recording: GameRecording,
-        fallback_human_seat: usize,
-        fallback_cpu_delay_ms: u64,
-        fallback_turn_timer_ms: u64,
-        fallback_response_timer_ms: u64,
-    ) -> Self {
-        let recording_entry = RecordingEntry {
-            path: entry.path,
-            recording_id: entry.id,
-            label: entry.title,
-            detail: entry.description,
-        };
-        Self::new(
-            recording_entry,
-            recording,
-            fallback_human_seat,
-            fallback_cpu_delay_ms,
-            fallback_turn_timer_ms,
-            fallback_response_timer_ms,
-        )
-    }
-
     pub fn new(
         entry: RecordingEntry,
         recording: GameRecording,
         fallback_human_seat: usize,
-        fallback_cpu_delay_ms: u64,
-        fallback_turn_timer_ms: u64,
-        fallback_response_timer_ms: u64,
+        fallback: Timers,
     ) -> Self {
-        let saved_human_seat = recording.human_seat.unwrap_or(fallback_human_seat);
-        let cpu_step_delay_ms = recording
-            .cpu_step_delay_ms
-            .map(crate::utils::normalize_cpu)
-            .unwrap_or_else(|| crate::utils::normalize_cpu(fallback_cpu_delay_ms));
-        let turn_timer_ms = recording
-            .turn_timer_ms
-            .map(crate::utils::normalize_turn)
-            .unwrap_or_else(|| crate::utils::normalize_turn(fallback_turn_timer_ms));
-        let response_timer_ms = recording
-            .response_timer_ms
-            .map(crate::utils::normalize_response)
-            .unwrap_or_else(|| crate::utils::normalize_response(fallback_response_timer_ms));
-        Self {
+        Self::from(ResumeSetup::new(
             entry,
             recording,
-            saved_human_seat,
-            selected_seat: saved_human_seat,
-            cpu_step_delay_ms,
-            turn_timer_ms,
-            response_timer_ms,
+            fallback_human_seat,
+            fallback,
+        ))
+    }
+
+    pub fn from_scenario(
+        entry: ScenarioEntry,
+        recording: GameRecording,
+        fallback_human_seat: usize,
+        fallback: Timers,
+    ) -> Self {
+        Self::from(ResumeSetup::from_scenario(
+            entry,
+            recording,
+            fallback_human_seat,
+            fallback,
+        ))
+    }
+
+    fn from(resume: ResumeSetup) -> Self {
+        Self {
+            resume,
             selected: LoadSetupField::HumanSeat,
         }
-    }
-
-    pub fn seat_name(seat: usize) -> &'static str {
-        crate::app::NewGameSetup::seat_name(seat)
-    }
-
-    pub fn using_saved_seat(&self) -> bool {
-        self.selected_seat == self.saved_human_seat
     }
 
     pub fn select_next(&mut self) {
@@ -122,25 +82,15 @@ impl LoadGameSetup {
         };
     }
 
-    pub fn cycle_seat(&mut self) {
-        self.selected_seat = (self.selected_seat + 1) % 4;
-    }
-
-    pub fn cycle_cpu_delay(&mut self) {
-        self.cpu_step_delay_ms = crate::utils::cycle_cpu(self.cpu_step_delay_ms);
-    }
-
-    pub fn cycle_turn_timer(&mut self) {
-        self.turn_timer_ms = crate::utils::cycle_turn(self.turn_timer_ms);
-    }
-
-    pub fn cycle_response_timer(&mut self) {
-        self.response_timer_ms = crate::utils::cycle_response(self.response_timer_ms);
-    }
-
-    pub fn game_setup_for_load(&self) -> GameSetup {
-        self.recording
-            .game_setup()
-            .with_human_seat(self.selected_seat)
+    /// Changes the selected field: the next seat or preset; nothing on Confirm.
+    pub fn cycle_selected(&mut self) {
+        let resume = &mut self.resume;
+        match self.selected {
+            LoadSetupField::HumanSeat => resume.cycle_seat(),
+            LoadSetupField::CpuStepDelay => resume.timers.cycle_cpu(),
+            LoadSetupField::TurnTimer => resume.timers.cycle_turn(),
+            LoadSetupField::ResponseTimer => resume.timers.cycle_response(),
+            LoadSetupField::Confirm => {}
+        }
     }
 }

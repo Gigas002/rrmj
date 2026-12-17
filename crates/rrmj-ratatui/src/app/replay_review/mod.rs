@@ -3,9 +3,9 @@ use std::time::{Duration, Instant};
 use rrmj_core::event::Event;
 use rrmj_core::replay::RecordingPlayer;
 
-use super::event_text::describe_event;
 use crate::error::AppError;
 use rrmj_app::RecordingEntry;
+use rrmj_app::text::describe_event;
 
 #[cfg(test)]
 mod tests;

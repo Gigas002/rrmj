@@ -1,14 +1,23 @@
 //! rrmj's use cases, shared by every frontend: what they do with the engine apart from
-//! drawing it and reading input (recordings and scenarios on disk, the wording they show),
-//! and the ports they inject ([`Clock`]).
+//! drawing it and reading input (recordings and scenarios on disk, setting up and resuming
+//! a match, a seat's decision, the wording they show), and the ports they inject
+//! ([`Clock`]).
 
 pub mod clock;
+pub mod decision;
 pub mod error;
+pub mod prefs;
 pub mod recordings;
+pub mod resume;
 pub mod scenarios;
+pub mod setup;
 pub mod text;
 
 pub use clock::{Clock, ManualClock, SystemClock};
+pub use decision::{ActionMenu, SeatTimer, TimerKind};
 pub use error::Error;
+pub use prefs::Timers;
 pub use recordings::{Library, RecordingEntry};
+pub use resume::ResumeSetup;
 pub use scenarios::ScenarioEntry;
+pub use setup::MatchSetup;

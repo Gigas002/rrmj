@@ -16,7 +16,13 @@ pub fn draw_setup_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, theme
     draw_setup_content(frame, popup, setup, theme);
 }
 
-fn draw_setup_content(frame: &mut ratatui::Frame, area: Rect, setup: &NewGameSetup, theme: &Theme) {
+fn draw_setup_content(
+    frame: &mut ratatui::Frame,
+    area: Rect,
+    screen: &NewGameSetup,
+    theme: &Theme,
+) {
+    let setup = &screen.match_setup;
     let mut lines = Vec::new();
     lines.push(Line::from("Configure seats, then confirm."));
     lines.push(Line::from(""));
@@ -28,9 +34,9 @@ fn draw_setup_content(frame: &mut ratatui::Frame, area: Rect, setup: &NewGameSet
             PlayerSlot::Cpu => "CPU",
             PlayerSlot::Remote => "Remote",
         };
-        let diff = crate::app::difficulty_label(setup.difficulties[seat]);
-        let selected_type = matches!(setup.selected, SetupField::SeatType(s) if s == seat);
-        let selected_diff = matches!(setup.selected, SetupField::SeatDifficulty(s) if s == seat);
+        let diff = rrmj_app::text::difficulty_label(setup.difficulties[seat]);
+        let selected_type = matches!(screen.selected, SetupField::SeatType(s) if s == seat);
+        let selected_diff = matches!(screen.selected, SetupField::SeatDifficulty(s) if s == seat);
         let type_style = if selected_type {
             theme.menu_selected_style()
         } else {
@@ -42,7 +48,7 @@ fn draw_setup_content(frame: &mut ratatui::Frame, area: Rect, setup: &NewGameSet
             Style::default().fg(theme.primary)
         };
         lines.push(Line::from(vec![
-            Span::raw(format!("{}: ", NewGameSetup::seat_name(seat))),
+            Span::raw(format!("{}: ", rrmj_app::text::seat_name(seat))),
             Span::styled(format!("[{slot_label}]"), type_style),
             Span::raw("  "),
             Span::styled(format!("({diff})"), diff_style),
@@ -50,7 +56,7 @@ fn draw_setup_content(frame: &mut ratatui::Frame, area: Rect, setup: &NewGameSet
     }
 
     lines.push(Line::from(""));
-    let human_style = if setup.selected == SetupField::HumanSeat {
+    let human_style = if screen.selected == SetupField::HumanSeat {
         theme.menu_selected_style()
     } else {
         Style::default().fg(theme.primary)
@@ -58,32 +64,38 @@ fn draw_setup_content(frame: &mut ratatui::Frame, area: Rect, setup: &NewGameSet
     lines.push(Line::from(vec![
         Span::raw("Your seat: "),
         Span::styled(
-            NewGameSetup::seat_name(setup.human_seat).to_string(),
+            rrmj_app::text::seat_name(setup.human_seat).to_string(),
             human_style,
         ),
     ]));
 
-    let cpu_style = if setup.selected == SetupField::CpuStepDelay {
+    let cpu_style = if screen.selected == SetupField::CpuStepDelay {
         theme.menu_selected_style()
     } else {
         Style::default().fg(theme.primary)
     };
     lines.push(Line::from(vec![
         Span::raw("CPU decision delay: "),
-        Span::styled(crate::utils::label_cpu(setup.cpu_step_delay_ms), cpu_style),
+        Span::styled(
+            rrmj_app::text::label_cpu(setup.timers.cpu_step_delay_ms),
+            cpu_style,
+        ),
     ]));
 
-    let turn_style = if setup.selected == SetupField::TurnTimer {
+    let turn_style = if screen.selected == SetupField::TurnTimer {
         theme.menu_selected_style()
     } else {
         Style::default().fg(theme.primary)
     };
     lines.push(Line::from(vec![
         Span::raw("Turn timer: "),
-        Span::styled(crate::utils::label_turn(setup.turn_timer_ms), turn_style),
+        Span::styled(
+            rrmj_app::text::label_turn(setup.timers.turn_timer_ms),
+            turn_style,
+        ),
     ]));
 
-    let response_style = if setup.selected == SetupField::ResponseTimer {
+    let response_style = if screen.selected == SetupField::ResponseTimer {
         theme.menu_selected_style()
     } else {
         Style::default().fg(theme.primary)
@@ -91,12 +103,12 @@ fn draw_setup_content(frame: &mut ratatui::Frame, area: Rect, setup: &NewGameSet
     lines.push(Line::from(vec![
         Span::raw("Call response timer: "),
         Span::styled(
-            crate::utils::label_response(setup.response_timer_ms),
+            rrmj_app::text::label_response(setup.timers.response_timer_ms),
             response_style,
         ),
     ]));
 
-    let confirm_style = if setup.selected == SetupField::Confirm {
+    let confirm_style = if screen.selected == SetupField::Confirm {
         theme.status_style().add_modifier(Modifier::BOLD)
     } else {
         Style::default().fg(theme.primary)

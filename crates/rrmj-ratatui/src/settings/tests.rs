@@ -9,7 +9,7 @@ use clap::Parser;
 use crate::cli::Cli;
 use crate::config::{FileConfig, parse_difficulty};
 use crate::settings::Settings;
-use crate::utils::{DEFAULT_CPU_MS, DEFAULT_RESPONSE_MS, DEFAULT_TURN_MS};
+use rrmj_app::prefs::{DEFAULT_CPU_MS, DEFAULT_RESPONSE_MS, DEFAULT_TURN_MS};
 
 #[test]
 fn default_settings_values() {

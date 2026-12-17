@@ -571,7 +571,15 @@ Measure with release builds; record machine, median of five runs.
     lists raw scores with no placement or ± from the start.
   - (from §3) The status line still shows `Called Kan(Open) from …`
     (`{:?}` of the meld kind); see 7.10.
-- [ ] **7.10** Messages and wording: event text (`app/event_text.rs`),
+  - (from the restructure, R.5) The seat toggle on the new-game setup
+    (space on a seat's `[Human]`/`[CPU]`) changes nothing: every switch is
+    undone so one seat stays human. `rrmj_app::setup::MatchSetup::toggle_slot`;
+    its test pins today's behaviour. The seat can only be moved with
+    "Your seat".
+  - (from the restructure, R.4) A recording without a `recording_id` named
+    `x.rrmj.json` takes the id `x.rrmj`, so saving it again writes
+    `x.rrmj.rrmj.json` next to it instead of over it.
+- [ ] **7.10** Messages and wording: event text (`rrmj-app`'s `text/event/`),
   errors, prompts — consistent terms (one name per yaku, romaji spelled as
   in `RULES.md`), no debug formatting (`{:?}`) leaking to the player.
 

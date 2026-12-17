@@ -103,7 +103,7 @@ fn draw_meta_panel(frame: &mut ratatui::Frame, area: Rect, review: &ReplayReview
     for (seat, score) in review.player.game().scores().iter().enumerate() {
         lines.push(Line::from(format!(
             "  {}: {score}",
-            crate::app::NewGameSetup::seat_name(seat)
+            rrmj_app::text::seat_name(seat)
         )));
     }
     lines.push(Line::from(""));

@@ -22,7 +22,9 @@ fn draw_load_setup_content(
     kind: ResumeSetupKind,
     theme: &Theme,
 ) {
-    let saved = LoadGameSetup::seat_name(load.saved_human_seat);
+    let selected = load.selected;
+    let load = &load.resume;
+    let saved = rrmj_app::text::seat_name(load.saved_human_seat);
     let source_label = match kind {
         ResumeSetupKind::SavedGame => "Save",
         ResumeSetupKind::Scenario => "Scenario",
@@ -41,12 +43,12 @@ fn draw_load_setup_content(
         Line::from(""),
     ];
 
-    let seat_style = if load.selected == LoadSetupField::HumanSeat {
+    let seat_style = if selected == LoadSetupField::HumanSeat {
         theme.menu_selected_style()
     } else {
         Style::default().fg(theme.primary)
     };
-    let seat_label = LoadGameSetup::seat_name(load.selected_seat);
+    let seat_label = rrmj_app::text::seat_name(load.selected_seat);
     let hint = if load.using_saved_seat() {
         " (recommended)"
     } else {
@@ -57,27 +59,33 @@ fn draw_load_setup_content(
         Span::styled(format!("{seat_label}{hint}"), seat_style),
     ]));
 
-    let cpu_style = if load.selected == LoadSetupField::CpuStepDelay {
+    let cpu_style = if selected == LoadSetupField::CpuStepDelay {
         theme.menu_selected_style()
     } else {
         Style::default().fg(theme.primary)
     };
     lines.push(Line::from(vec![
         Span::raw("CPU decision delay: "),
-        Span::styled(crate::utils::label_cpu(load.cpu_step_delay_ms), cpu_style),
+        Span::styled(
+            rrmj_app::text::label_cpu(load.timers.cpu_step_delay_ms),
+            cpu_style,
+        ),
     ]));
 
-    let turn_style = if load.selected == LoadSetupField::TurnTimer {
+    let turn_style = if selected == LoadSetupField::TurnTimer {
         theme.menu_selected_style()
     } else {
         Style::default().fg(theme.primary)
     };
     lines.push(Line::from(vec![
         Span::raw("Turn timer: "),
-        Span::styled(crate::utils::label_turn(load.turn_timer_ms), turn_style),
+        Span::styled(
+            rrmj_app::text::label_turn(load.timers.turn_timer_ms),
+            turn_style,
+        ),
     ]));
 
-    let response_style = if load.selected == LoadSetupField::ResponseTimer {
+    let response_style = if selected == LoadSetupField::ResponseTimer {
         theme.menu_selected_style()
     } else {
         Style::default().fg(theme.primary)
@@ -85,12 +93,12 @@ fn draw_load_setup_content(
     lines.push(Line::from(vec![
         Span::raw("Call response timer: "),
         Span::styled(
-            crate::utils::label_response(load.response_timer_ms),
+            rrmj_app::text::label_response(load.timers.response_timer_ms),
             response_style,
         ),
     ]));
 
-    let confirm_style = if load.selected == LoadSetupField::Confirm {
+    let confirm_style = if selected == LoadSetupField::Confirm {
         theme.status_style().add_modifier(Modifier::BOLD)
     } else {
         Style::default().fg(theme.primary)

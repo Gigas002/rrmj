@@ -14,7 +14,7 @@ fn play_scenario_hand(name: &str) -> Vec<Event> {
         env!("CARGO_MANIFEST_DIR")
     );
     let text = std::fs::read_to_string(path).expect("read scenario");
-    let recording = rrmj_app::recordings::from_json(&text, "<test>").expect("parse scenario");
+    let recording = crate::recordings::from_json(&text, "<test>").expect("parse scenario");
     let mut game = recording.restore().expect("restore scenario");
     let start = game.hand_index();
     let mut events = Vec::new();
@@ -50,7 +50,7 @@ fn assert_multi_ron(scenario: &str, title: &str, count: usize) {
     let summary = summary_from_events(&events).expect("summary");
     assert_eq!(summary.title, title);
     for seat in winners {
-        let name = crate::app::NewGameSetup::seat_name(seat);
+        let name = crate::text::seat_name(seat);
         assert!(
             summary.lines.iter().any(|line| line.starts_with(name)),
             "{name} missing from {:?}",
@@ -111,7 +111,7 @@ fn exhaustive_draw_shows_tenpai_seats_and_deltas() {
     let summary = summary_from_events(&events).expect("summary");
     let text = summary.lines.join("\n");
     for seat in 0..4 {
-        let name = crate::app::NewGameSetup::seat_name(seat);
+        let name = crate::text::seat_name(seat);
         let row = if tenpai[seat] { "Tenpai:" } else { "Noten:" };
         let line = summary
             .lines

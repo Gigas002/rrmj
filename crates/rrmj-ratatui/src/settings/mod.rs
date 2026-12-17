@@ -10,7 +10,7 @@ use crate::config::{
 };
 use crate::error::AppError;
 use crate::input::Keybinds;
-use crate::utils::{
+use rrmj_app::prefs::{
     DEFAULT_CPU_MS, DEFAULT_RESPONSE_MS, DEFAULT_TURN_MS, normalize_cpu, normalize_response,
     normalize_turn,
 };
@@ -113,6 +113,15 @@ impl Settings {
             self.log_level = level.clone();
         }
         Ok(())
+    }
+
+    /// The pacing for new matches, each value snapped to a preset.
+    pub fn timers(&self) -> rrmj_app::Timers {
+        rrmj_app::Timers::new(
+            self.cpu_step_delay_ms,
+            self.turn_timer_ms,
+            self.response_timer_ms,
+        )
     }
 
     pub fn resolved_recordings_dir(&self) -> PathBuf {

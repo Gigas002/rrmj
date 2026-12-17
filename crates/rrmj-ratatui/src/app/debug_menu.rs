@@ -39,9 +39,7 @@ impl App {
                     self.setup = Some(super::NewGameSetup::new(
                         self.settings.default_difficulty,
                         self.settings.human_seat,
-                        self.settings.cpu_step_delay_ms,
-                        self.settings.turn_timer_ms,
-                        self.settings.response_timer_ms,
+                        self.settings.timers(),
                     ));
                     Ok(())
                 }

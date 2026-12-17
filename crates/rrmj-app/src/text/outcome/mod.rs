@@ -1,15 +1,24 @@
+//! What a hand's end says: the winner, yaku and payments, or the draw, between hands.
+
 use rrmj_core::event::Event;
-use rrmj_core::game::AbortiveDrawKind;
 use rrmj_core::scoring::ScoringResult;
 use rrmj_core::state::HandEndReason;
 
+use super::{abortive_label, seat_name};
+
+#[cfg(test)]
+mod tests;
+
 /// Summary shown between hands.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HandResultSummary {
+    /// Its heading: `Hand won`, `Exhaustive draw` ...
     pub title: String,
+    /// Its body, line by line; empty lines separate sections.
     pub lines: Vec<String>,
 }
 
+/// The summary of the hand whose events these are; `None` while it hasn't ended.
 pub fn summary_from_events(events: &[Event]) -> Option<HandResultSummary> {
     let wins: Vec<(usize, &ScoringResult)> = events
         .iter()
@@ -98,10 +107,6 @@ pub fn summary_from_end_reason(reason: &HandEndReason) -> HandResultSummary {
             lines: vec![format!("Kind: {}", abortive_label(*kind)), note],
         },
     }
-}
-
-fn seat_name(seat: usize) -> &'static str {
-    crate::app::NewGameSetup::seat_name(seat)
 }
 
 /// One line per seat whose score changed; "No change" when none did.
@@ -201,15 +206,3 @@ fn multi_win_summary(
         lines,
     }
 }
-
-fn abortive_label(kind: AbortiveDrawKind) -> &'static str {
-    match kind {
-        AbortiveDrawKind::NineTerminals => "nine terminals",
-        AbortiveDrawKind::FourWinds => "four winds",
-        AbortiveDrawKind::FourKongs => "four kongs",
-        AbortiveDrawKind::FourRiichis => "four riichis",
-    }
-}
-
-#[cfg(test)]
-mod tests;

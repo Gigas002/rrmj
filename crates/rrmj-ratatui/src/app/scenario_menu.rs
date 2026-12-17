@@ -101,17 +101,15 @@ impl App {
                             entry,
                             recording,
                             self.settings.human_seat,
-                            self.settings.cpu_step_delay_ms,
-                            self.settings.turn_timer_ms,
-                            self.settings.response_timer_ms,
+                            self.settings.timers(),
                         );
                         match self.import_scenario_target {
                             ImportScenarioTarget::Player => {
                                 let dir = self.settings.resolved_scenarios_dir();
                                 let mut setup = setup;
-                                match scenarios::import(&dir, &setup.entry.path) {
+                                match scenarios::import(&dir, &setup.resume.entry.path) {
                                     Ok(copied) => {
-                                        setup.entry.path = copied;
+                                        setup.resume.entry.path = copied;
                                         self.scenario_entries = scenarios::list(&dir)?;
                                     }
                                     Err(err) => {
@@ -124,16 +122,17 @@ impl App {
                             }
                             #[cfg(feature = "debug-menu")]
                             ImportScenarioTarget::Debug => {
+                                let resume = setup.resume;
                                 let entry = ScenarioEntry {
-                                    path: setup.entry.path,
-                                    id: setup.entry.recording_id,
-                                    title: setup.entry.label,
-                                    description: setup.entry.detail,
-                                    tags: setup.recording.meta.tags.clone(),
+                                    path: resume.entry.path,
+                                    id: resume.entry.recording_id,
+                                    title: resume.entry.label,
+                                    description: resume.entry.detail,
+                                    tags: resume.recording.meta.tags.clone(),
                                 };
                                 self.debug_setup = Some(super::DebugScenarioSetup::new(
                                     entry,
-                                    setup.recording,
+                                    resume.recording,
                                     self.settings.human_seat,
                                 ));
                                 self.main_menu_mode = MainMenuMode::Root;
@@ -209,9 +208,7 @@ impl App {
             entry,
             recording,
             self.settings.human_seat,
-            self.settings.cpu_step_delay_ms,
-            self.settings.turn_timer_ms,
-            self.settings.response_timer_ms,
+            self.settings.timers(),
         ));
         self.main_menu_mode = MainMenuMode::Root;
         Ok(())
@@ -233,13 +230,7 @@ impl App {
                 return self.confirm_scenario_launch();
             }
             if let Some(setup) = self.scenario_setup.as_mut() {
-                match setup.selected {
-                    LoadSetupField::HumanSeat => setup.cycle_seat(),
-                    LoadSetupField::CpuStepDelay => setup.cycle_cpu_delay(),
-                    LoadSetupField::TurnTimer => setup.cycle_turn_timer(),
-                    LoadSetupField::ResponseTimer => setup.cycle_response_timer(),
-                    LoadSetupField::Confirm => {}
-                }
+                setup.cycle_selected();
             }
             return Ok(());
         }
@@ -249,13 +240,7 @@ impl App {
         match action {
             Some(BindAction::MenuUp) => setup.select_prev(),
             Some(BindAction::MenuDown) => setup.select_next(),
-            Some(BindAction::MenuToggle) | Some(BindAction::MenuCycle) => match setup.selected {
-                LoadSetupField::HumanSeat => setup.cycle_seat(),
-                LoadSetupField::CpuStepDelay => setup.cycle_cpu_delay(),
-                LoadSetupField::TurnTimer => setup.cycle_turn_timer(),
-                LoadSetupField::ResponseTimer => setup.cycle_response_timer(),
-                LoadSetupField::Confirm => {}
-            },
+            Some(BindAction::MenuToggle) | Some(BindAction::MenuCycle) => setup.cycle_selected(),
             Some(BindAction::Quit) => self.quit = true,
             _ => {}
         }
@@ -263,10 +248,14 @@ impl App {
     }
 
     fn confirm_scenario_launch(&mut self) -> Result<(), AppError> {
-        let setup = self.scenario_setup.take().expect("scenario setup present");
+        let setup = self
+            .scenario_setup
+            .take()
+            .expect("scenario setup present")
+            .resume;
         let human = setup.selected_seat;
         let title = setup.entry.label.clone();
-        let game_setup = setup.game_setup_for_load();
+        let game_setup = setup.game_setup();
         let seed = setup.recording.seed;
         let agents = game_setup.build_agents(seed);
         let game = setup.recording.restore()?;
@@ -275,9 +264,9 @@ impl App {
         self.saved_event_count = Some(game.events().len());
         self.active_game = Some(game);
         self.human_seat_active = human;
-        self.cpu_step_delay_ms = setup.cpu_step_delay_ms;
-        self.turn_timer_ms = setup.turn_timer_ms;
-        self.response_timer_ms = setup.response_timer_ms;
+        self.cpu_step_delay_ms = setup.timers.cpu_step_delay_ms;
+        self.turn_timer_ms = setup.timers.turn_timer_ms;
+        self.response_timer_ms = setup.timers.response_timer_ms;
         self.cpu_step_wait_until = None;
         self.action_timer.reset();
         self.active_recording_id = setup

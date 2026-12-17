@@ -1,20 +1,8 @@
-use rrmj_core::agent::PlayerSlot;
-
-use super::LoadGameSetup;
-use rrmj_app::RecordingEntry;
+use super::{LoadGameSetup, LoadSetupField};
+use rrmj_app::{RecordingEntry, Timers};
 
 #[test]
-fn rejects_finished_recording_for_load() {
-    let text = include_str!("../../../../../examples/scenarios/match_finished.json");
-    let recording = rrmj_app::recordings::from_json(text, "<test>").unwrap();
-    assert_ne!(
-        recording.game_status,
-        rrmj_core::replay::GameStatus::InProgress
-    );
-}
-
-#[test]
-fn remaps_agents_when_study_seat_chosen() {
+fn the_selected_field_cycles_its_value() {
     let text = include_str!("../../../../../examples/scenarios/dealer_tsumo.json");
     let recording = rrmj_app::recordings::from_json(text, "<test>").unwrap();
     let entry = RecordingEntry {
@@ -23,10 +11,16 @@ fn remaps_agents_when_study_seat_chosen() {
         label: "test".into(),
         detail: String::new(),
     };
-    let mut load = LoadGameSetup::new(entry, recording, 0, 300, 30_000, 5_000);
-    load.selected_seat = 1;
-
-    let setup = load.game_setup_for_load();
-    assert_eq!(setup.slots[1], PlayerSlot::Human);
-    assert_eq!(setup.slots[0], PlayerSlot::Cpu);
+    let mut load = LoadGameSetup::new(entry, recording, 0, Timers::default());
+    let seat = load.resume.selected_seat;
+    load.cycle_selected();
+    assert_eq!(load.resume.selected_seat, (seat + 1) % 4);
+    load.select_next();
+    assert_eq!(load.selected, LoadSetupField::CpuStepDelay);
+    let before = load.resume.timers;
+    load.cycle_selected();
+    assert_ne!(load.resume.timers, before);
+    load.select_prev();
+    load.select_prev();
+    assert_eq!(load.selected, LoadSetupField::Confirm);
 }

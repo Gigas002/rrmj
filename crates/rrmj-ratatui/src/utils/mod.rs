@@ -1,9 +1,5 @@
-mod timers;
-
 #[cfg(test)]
 mod tests;
-
-pub use timers::*;
 
 /// Seconds since the Unix epoch, as text: a recording's `created_at` and `updated_at`.
 pub fn unix_timestamp_string() -> String {

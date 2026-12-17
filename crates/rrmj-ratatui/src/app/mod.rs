@@ -1,10 +1,7 @@
-mod actions;
 #[cfg(feature = "debug-menu")]
 mod debug_menu;
 #[cfg(feature = "debug-menu")]
 mod debug_setup;
-mod event_text;
-mod hand_result;
 mod load_setup;
 mod path_input;
 mod pause;
@@ -14,16 +11,16 @@ mod settings;
 mod setup;
 mod timers;
 
-pub use actions::ActionMenu;
 #[cfg(feature = "debug-menu")]
 pub use debug_setup::{DebugScenarioSetup, DebugSetupField};
-pub use hand_result::HandResultSummary;
 pub use load_setup::{LoadGameSetup, LoadSetupField, ResumeSetupKind};
 pub use path_input::PathInputDialog;
 pub use pause::PauseItem;
 pub use replay_review::ReplayReview;
+pub use rrmj_app::ActionMenu;
+pub use rrmj_app::text::HandResultSummary;
 pub use settings::SettingsField;
-pub use setup::{NewGameSetup, SetupField, difficulty_label};
+pub use setup::{NewGameSetup, SetupField};
 
 use std::io;
 use std::path::PathBuf;
@@ -54,11 +51,13 @@ use rrmj_app::recordings::{self, Library, RecordingEntry};
 use self::path_input::PathInputAction;
 use crate::theme::Theme;
 use crate::ui;
-use crate::utils::{TimerKind, format_decision_timer};
+use rrmj_app::TimerKind;
+use rrmj_app::decision::{forced_action, timeout_action};
+use rrmj_app::text::{self, describe_event, format_decision_timer};
 use rrmj_core::game::GamePhase;
 use rrmj_core::replay::{GameRecording, GameStatus, RecordingMeta, RecordingPlayer};
 
-use self::timers::{ActionTimerState, forced_action, timeout_action};
+use self::timers::ActionTimerState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
@@ -892,9 +891,7 @@ impl App {
                         self.setup = Some(NewGameSetup::new(
                             self.settings.default_difficulty,
                             self.settings.human_seat,
-                            self.settings.cpu_step_delay_ms,
-                            self.settings.turn_timer_ms,
-                            self.settings.response_timer_ms,
+                            self.settings.timers(),
                         ));
                         Ok(())
                     }
@@ -1035,10 +1032,11 @@ impl App {
             .title
             .clone()
             .unwrap_or_else(|| entry.label.clone());
-        let step_delay_ms = recording
-            .cpu_step_delay_ms
-            .map(crate::utils::normalize_cpu)
-            .unwrap_or_else(|| crate::utils::normalize_cpu(self.settings.cpu_step_delay_ms));
+        let step_delay_ms = rrmj_app::prefs::normalize_cpu(
+            recording
+                .cpu_step_delay_ms
+                .unwrap_or(self.settings.cpu_step_delay_ms),
+        );
         let player = RecordingPlayer::new(recording).map_err(AppError::Engine)?;
         self.replay_review = Some(ReplayReview::new(entry, player, step_delay_ms));
         self.screen = Screen::ReplayReview;
@@ -1062,7 +1060,7 @@ impl App {
             review.sync_event_scroll_to_cursor(visible);
             if let Some(index) = review.player.event_index() {
                 if let Some(event) = review.player.recording().events.get(index) {
-                    self.status = event_text::describe_event(event);
+                    self.status = describe_event(event);
                 }
             } else {
                 self.status = "Match start".into();
@@ -1118,7 +1116,7 @@ impl App {
         review.sync_event_scroll_to_cursor(visible);
         if let Some(index) = review.player.event_index() {
             if let Some(event) = review.player.recording().events.get(index) {
-                self.status = event_text::describe_event(event);
+                self.status = describe_event(event);
             }
         } else {
             self.status = "Match start".into();
@@ -1148,9 +1146,7 @@ impl App {
             entry,
             recording,
             self.settings.human_seat,
-            self.settings.cpu_step_delay_ms,
-            self.settings.turn_timer_ms,
-            self.settings.response_timer_ms,
+            self.settings.timers(),
         ));
         self.main_menu_mode = MainMenuMode::Root;
         Ok(())
@@ -1172,13 +1168,7 @@ impl App {
                 return self.confirm_load_game();
             }
             if let Some(load) = self.load_setup.as_mut() {
-                match load.selected {
-                    LoadSetupField::HumanSeat => load.cycle_seat(),
-                    LoadSetupField::CpuStepDelay => load.cycle_cpu_delay(),
-                    LoadSetupField::TurnTimer => load.cycle_turn_timer(),
-                    LoadSetupField::ResponseTimer => load.cycle_response_timer(),
-                    LoadSetupField::Confirm => {}
-                }
+                load.cycle_selected();
             }
             return Ok(());
         }
@@ -1188,13 +1178,7 @@ impl App {
         match action {
             Some(BindAction::MenuUp) => load.select_prev(),
             Some(BindAction::MenuDown) => load.select_next(),
-            Some(BindAction::MenuToggle) | Some(BindAction::MenuCycle) => match load.selected {
-                LoadSetupField::HumanSeat => load.cycle_seat(),
-                LoadSetupField::CpuStepDelay => load.cycle_cpu_delay(),
-                LoadSetupField::TurnTimer => load.cycle_turn_timer(),
-                LoadSetupField::ResponseTimer => load.cycle_response_timer(),
-                LoadSetupField::Confirm => {}
-            },
+            Some(BindAction::MenuToggle) | Some(BindAction::MenuCycle) => load.cycle_selected(),
             Some(BindAction::Quit) => self.leave_match(Leave::Quit),
             _ => {}
         }
@@ -1202,20 +1186,20 @@ impl App {
     }
 
     fn confirm_load_game(&mut self) -> Result<(), AppError> {
-        let load = self.load_setup.take().expect("load setup present");
+        let load = self.load_setup.take().expect("load setup present").resume;
         let human = load.selected_seat;
         let saved_human_seat = load.saved_human_seat;
         let using_saved = load.using_saved_seat();
         let status = if using_saved {
-            format!("Loaded save as {}", LoadGameSetup::seat_name(human))
+            format!("Loaded save as {}", text::seat_name(human))
         } else {
             format!(
                 "Loaded save as {} (saved seat was {})",
-                LoadGameSetup::seat_name(human),
-                LoadGameSetup::seat_name(saved_human_seat)
+                text::seat_name(human),
+                text::seat_name(saved_human_seat)
             )
         };
-        let setup = load.game_setup_for_load();
+        let setup = load.game_setup();
         let seed = load.recording.seed;
         let agents = setup.build_agents(seed);
         if load.recording.game_status != GameStatus::InProgress {
@@ -1232,9 +1216,9 @@ impl App {
         self.saved_event_count = Some(game.events().len());
         self.active_game = Some(game);
         self.human_seat_active = human;
-        self.cpu_step_delay_ms = load.cpu_step_delay_ms;
-        self.turn_timer_ms = load.turn_timer_ms;
-        self.response_timer_ms = load.response_timer_ms;
+        self.cpu_step_delay_ms = load.timers.cpu_step_delay_ms;
+        self.turn_timer_ms = load.timers.turn_timer_ms;
+        self.response_timer_ms = load.timers.response_timer_ms;
         self.cpu_step_wait_until = None;
         self.action_timer.reset();
         self.active_recording_id = Some(load.entry.recording_id);
@@ -1265,7 +1249,7 @@ impl App {
         };
         let events = game.finish_restored_hand()?;
         self.on_game_events(&events);
-        self.hand_result = Some(hand_result::summary_from_end_reason(&reason));
+        self.hand_result = Some(text::summary_from_end_reason(&reason));
         Ok(())
     }
 
@@ -1305,21 +1289,22 @@ impl App {
             }
             SettingsField::DefaultDifficulty => {
                 self.settings.default_difficulty =
-                    setup::cycle_difficulty(self.settings.default_difficulty);
+                    rrmj_app::prefs::cycle_difficulty(self.settings.default_difficulty);
             }
             SettingsField::HumanSeat => {
                 self.settings.human_seat = (self.settings.human_seat + 1) % 4;
             }
             SettingsField::CpuStepDelay => {
                 self.settings.cpu_step_delay_ms =
-                    crate::utils::cycle_cpu(self.settings.cpu_step_delay_ms);
+                    rrmj_app::prefs::cycle_cpu(self.settings.cpu_step_delay_ms);
             }
             SettingsField::TurnTimer => {
-                self.settings.turn_timer_ms = crate::utils::cycle_turn(self.settings.turn_timer_ms);
+                self.settings.turn_timer_ms =
+                    rrmj_app::prefs::cycle_turn(self.settings.turn_timer_ms);
             }
             SettingsField::ResponseTimer => {
                 self.settings.response_timer_ms =
-                    crate::utils::cycle_response(self.settings.response_timer_ms);
+                    rrmj_app::prefs::cycle_response(self.settings.response_timer_ms);
             }
         }
     }
@@ -1362,7 +1347,7 @@ impl App {
     }
 
     fn start_match(&mut self) -> Result<(), AppError> {
-        let setup = self.setup.take().expect("setup present");
+        let setup = self.setup.take().expect("setup present").match_setup;
         let seed = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs())
@@ -1371,9 +1356,9 @@ impl App {
         let agents = game_setup.build_agents(seed);
         let game = Game::new(self.settings.rules_config(), seed)?;
         self.human_seat_active = setup.human_seat;
-        self.cpu_step_delay_ms = setup.cpu_step_delay_ms;
-        self.turn_timer_ms = setup.turn_timer_ms;
-        self.response_timer_ms = setup.response_timer_ms;
+        self.cpu_step_delay_ms = setup.timers.cpu_step_delay_ms;
+        self.turn_timer_ms = setup.timers.turn_timer_ms;
+        self.response_timer_ms = setup.timers.response_timer_ms;
         self.cpu_step_wait_until = None;
         self.action_timer.reset();
         self.setup_meta = Some(game_setup);
@@ -1608,7 +1593,7 @@ impl App {
     }
 
     fn on_game_events(&mut self, events: &[GameEvent]) {
-        if let Some(summary) = hand_result::summary_from_events(events) {
+        if let Some(summary) = text::summary_from_events(events) {
             self.hand_result = Some(summary);
         }
         if let Some(GameEvent::GameEnded { scores }) = events
@@ -1619,7 +1604,7 @@ impl App {
             self.finalize_finished_match();
         }
         if let Some(last) = events.last() {
-            self.status = event_text::describe_event(last);
+            self.status = describe_event(last);
         }
     }
 

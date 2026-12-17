@@ -1,5 +1,11 @@
+//! What an engine event says, in one line: the status bar and the replay log.
+
 use rrmj_core::event::Event;
-use rrmj_core::game::AbortiveDrawKind;
+
+use super::{abortive_label, deltas_text, seat_name};
+
+#[cfg(test)]
+mod tests;
 
 /// Short human-readable description of an engine event for the status bar and replay log.
 pub fn describe_event(event: &Event) -> String {
@@ -64,39 +70,5 @@ pub fn describe_event(event: &Event) -> String {
             format!("Abortive draw — {}", abortive_label(*kind))
         }
         Event::GameEnded { scores } => format!("Game ended — final scores {scores:?}"),
-    }
-}
-
-fn seat_name(seat: usize) -> &'static str {
-    match seat {
-        0 => "East",
-        1 => "South",
-        2 => "West",
-        3 => "North",
-        _ => "Seat",
-    }
-}
-
-fn abortive_label(kind: AbortiveDrawKind) -> &'static str {
-    match kind {
-        AbortiveDrawKind::NineTerminals => "nine terminals",
-        AbortiveDrawKind::FourWinds => "four winds",
-        AbortiveDrawKind::FourKongs => "four kongs",
-        AbortiveDrawKind::FourRiichis => "four riichis",
-    }
-}
-
-/// `East +1500, South -1500` (seats with no change left out; "no change" if none).
-pub fn deltas_text(deltas: &[i32; 4]) -> String {
-    let parts: Vec<String> = deltas
-        .iter()
-        .enumerate()
-        .filter(|(_, delta)| **delta != 0)
-        .map(|(seat, delta)| format!("{} {delta:+}", seat_name(seat)))
-        .collect();
-    if parts.is_empty() {
-        "no change".into()
-    } else {
-        parts.join(", ")
     }
 }

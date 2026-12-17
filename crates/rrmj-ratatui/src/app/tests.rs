@@ -20,7 +20,11 @@ fn app_in(dir: &std::path::Path) -> App {
 /// A match with the human in seat 0 and three CPUs, nothing played yet.
 fn app_with_match(dir: &std::path::Path) -> App {
     let mut app = app_in(dir);
-    app.setup = Some(NewGameSetup::new(Difficulty::Easy, 0, 0, 0, 0));
+    app.setup = Some(NewGameSetup::new(
+        Difficulty::Easy,
+        0,
+        rrmj_app::Timers::new(0, 0, 0),
+    ));
     app.start_match().expect("match starts");
     app
 }

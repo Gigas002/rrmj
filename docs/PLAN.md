@@ -76,10 +76,10 @@ every entry.
 | rrmj-app | `clock/` | `Clock` port: `SystemClock`, `ManualClock` |
 | rrmj-app | `recordings/` | The JSON format and its migrations; the library of saves and replays in a directory: list by status, read, write atomically, write in the background |
 | rrmj-app | `scenarios/` | Scenario packs in a directory: list, tags, filter, load from a path, import |
-| rrmj-app | `prefs/` | `GamePrefs` (rules, difficulty, seat, timers) and the timer presets |
+| rrmj-app | `prefs/` | `Timers` (the CPU delay and the two decision timers), their presets, the difficulty cycle |
 | rrmj-app | `setup/` | `MatchSetup`: seats, difficulties, timers for a new match |
 | rrmj-app | `resume/` | `ResumeSetup`: the seat and timers for a save or scenario |
-| rrmj-app | `menu/` | `ActionMenu`: a seat's legal actions, grouped |
+| rrmj-app | `decision/` | `ActionMenu` (a seat's legal actions, grouped), the forced and timed-out actions, `SeatTimer` |
 | rrmj-app | `session/` | `Match`: a match in play: CPU steps paced by the clock, decision timers, forced and timed-out actions, saving, the finished replay |
 | rrmj-app | `playback/` | `Playback`: a finished recording stepped through, autoplay on the clock |
 | rrmj-app | `text/` | Wording every frontend shows: events, hand outcomes, seat, difficulty and timer labels |
@@ -265,7 +265,7 @@ done before the restructure.
   the engine) and `scenarios/`; the frontend's `save/` and `scenarios/` go; tests:
   round-trips and migrations, listing with a broken file, atomic writes, imports; done when
   `rrmj-app` is in the workspace and `[rrmj-core]` is out of EXCEPTIONS.toml.
-- [ ] R.5 `rrmj-app`: `prefs/`, `setup/`, `resume/`, `menu/`, `text/` from the frontend's
+- [x] R.5 `rrmj-app`: `prefs/`, `setup/`, `resume/`, `decision/`, `text/` from the frontend's
   `utils/` and `app/`; tests move with them.
 - [ ] R.6 `rrmj-app`: `session/` (`Match`) from the frontend's `App`: CPU steps, decision
   timers on the clock, forced and timed-out actions, saving, unsaved progress, the
@@ -343,3 +343,4 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
 - [x] R.2 Template rules, docs and tooling.
 - [x] R.3 This plan.
 - [x] R.4 `rrmj-app`: clock, recordings (the JSON format out of the engine), scenarios.
+- [x] R.5 `rrmj-app`: pacing presets, match and resume setups, a seat's decision, the wording.
