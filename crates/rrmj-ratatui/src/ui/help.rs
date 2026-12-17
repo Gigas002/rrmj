@@ -5,11 +5,10 @@ use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
 use crate::app::{App, MainMenuMode, Screen};
 use crate::input::{BindAction, action_label, format_chord};
-use crate::theme::Theme;
-use crate::ui::popup;
+use rrmj_ratatui_ui::tokens::theme::Theme;
 
 pub fn draw_help_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: &Theme) {
-    let popup = popup::open_popup(frame, area, 85, 80);
+    let popup = crate::ui::open_popup(frame, area, 85, 80);
 
     let mut lines = vec![
         Line::from("Keybind help — press h or esc to close"),

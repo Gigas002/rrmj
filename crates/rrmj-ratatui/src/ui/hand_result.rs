@@ -3,14 +3,13 @@ use ratatui::text::Line;
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
 use crate::app::App;
-use crate::theme::Theme;
-use crate::ui::popup;
+use rrmj_ratatui_ui::tokens::theme::Theme;
 
 pub fn draw_hand_result_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: &Theme) {
     let Some(result) = app.hand_result() else {
         return;
     };
-    let popup = popup::open_popup(frame, area, 65, 55);
+    let popup = crate::ui::open_popup(frame, area, 65, 55);
 
     let mut lines = vec![Line::from(result.title.clone())];
     for line in &result.lines {
@@ -34,7 +33,7 @@ pub fn draw_game_summary_popup(frame: &mut ratatui::Frame, area: Rect, app: &App
     let Some(scores) = app.game_summary() else {
         return;
     };
-    let popup = popup::open_popup(frame, area, 55, 45);
+    let popup = crate::ui::open_popup(frame, area, 55, 45);
 
     let lines: Vec<Line> = scores
         .iter()

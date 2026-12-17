@@ -1,10 +1,13 @@
-use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use rrmj_core::hand::Meld;
 use rrmj_core::rules::is_hand_dora;
 use rrmj_core::tile::Tile;
+use rrmj_ratatui_ui::atoms::badge::Badge;
+use rrmj_ratatui_ui::atoms::tile::{Emphasis, TileFace};
+use rrmj_ratatui_ui::molecules::tile_row;
+use rrmj_ratatui_ui::tokens::theme::Theme;
+use rrmj_ratatui_ui::tokens::tone::Tone;
 
-use crate::theme::Theme;
 use crate::ui::render::{meld_kind_label, tile_label};
 
 #[cfg(test)]
@@ -26,45 +29,44 @@ pub(crate) fn tile_matches_highlight(reference: Tile, candidate: Tile) -> bool {
     reference.matches_identity(candidate)
 }
 
-pub fn tile_span(tile: Tile, theme: &Theme, highlight: TileHighlight<'_>) -> Span<'static> {
+/// The tile as the design system draws it, with its role on the table.
+pub fn tile_face(tile: Tile, highlight: TileHighlight<'_>) -> TileFace {
     let matched = highlight
         .match_tile
         .is_some_and(|m| tile_matches_highlight(m, tile));
     let is_dora = is_hand_dora(tile, highlight.dora_indicators, highlight.aka_dora);
-    Span::styled(
-        tile_label(tile),
-        theme.tile_style(
-            tile.is_red(),
-            highlight.selected,
-            highlight.drawn,
-            matched,
-            highlight.recent_discard,
-            is_dora,
-        ),
-    )
+    TileFace::new(tile_label(tile), tile.is_red()).emphasis(Emphasis::strongest(
+        highlight.selected,
+        highlight.recent_discard,
+        highlight.drawn,
+        matched,
+        is_dora,
+    ))
+}
+
+pub fn tile_span(tile: Tile, theme: &Theme, highlight: TileHighlight<'_>) -> Span<'static> {
+    tile_face(tile, highlight).span(theme)
 }
 
 pub fn tiles_line(tiles: &[Tile], theme: &Theme, ctx: TilesLineContext<'_>) -> Line<'static> {
-    Line::from(
-        tiles
-            .iter()
-            .enumerate()
-            .map(|(i, t)| {
-                tile_span(
-                    *t,
-                    theme,
-                    TileHighlight {
-                        selected: ctx.selected == Some(i),
-                        drawn: ctx.drawn == Some(i),
-                        match_tile: ctx.match_tile,
-                        recent_discard: ctx.recent_index == Some(i),
-                        dora_indicators: ctx.dora_indicators,
-                        aka_dora: ctx.aka_dora,
-                    },
-                )
-            })
-            .collect::<Vec<_>>(),
-    )
+    let faces: Vec<TileFace> = tiles
+        .iter()
+        .enumerate()
+        .map(|(i, t)| {
+            tile_face(
+                *t,
+                TileHighlight {
+                    selected: ctx.selected == Some(i),
+                    drawn: ctx.drawn == Some(i),
+                    match_tile: ctx.match_tile,
+                    recent_discard: ctx.recent_index == Some(i),
+                    dora_indicators: ctx.dora_indicators,
+                    aka_dora: ctx.aka_dora,
+                },
+            )
+        })
+        .collect();
+    tile_row::line(None, &faces, "", theme)
 }
 
 /// River / hand line context for [`tiles_line`].
@@ -103,26 +105,25 @@ pub fn meld_line(
         aka_dora,
         ..TileHighlight::default()
     };
-    let spans: Vec<Span<'static>> = std::iter::once(Span::styled(
-        format!("{kind}: "),
-        Style::default().fg(theme.primary),
-    ))
-    .chain(
-        meld.tiles()
-            .iter()
-            .map(|tile| tile_span(*tile, theme, highlight)),
+    let faces: Vec<TileFace> = meld
+        .tiles()
+        .iter()
+        .map(|tile| tile_face(*tile, highlight))
+        .collect();
+    tile_row::line(
+        Some(Span::styled(format!("{kind}: "), theme.text_style())),
+        &faces,
+        "",
+        theme,
     )
-    .collect();
-    Line::from(spans)
 }
 
 pub fn riichi_badge(theme: &Theme, pulsing: bool) -> Span<'static> {
-    Span::styled(" RIICHI", theme.riichi_style(pulsing))
+    Badge::new("RIICHI", Tone::Riichi)
+        .pulsing(pulsing)
+        .span(theme)
 }
 
 pub fn muted_span(text: impl Into<String>, theme: &Theme) -> Span<'static> {
-    Span::styled(
-        text.into(),
-        Style::default().fg(theme.muted).add_modifier(Modifier::DIM),
-    )
+    Span::styled(text.into(), theme.muted_style())
 }

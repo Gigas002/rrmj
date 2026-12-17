@@ -5,10 +5,9 @@ use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
 use crate::app::{App, SettingsField};
 use crate::config::theme_names;
-use crate::theme::Theme;
-use crate::ui::popup;
 use crate::ui::widgets::muted_span;
 use rrmj_app::text::difficulty_label;
+use rrmj_ratatui_ui::tokens::theme::Theme;
 
 #[cfg(feature = "debug-menu")]
 fn debug_menu_active(app: &App) -> bool {
@@ -174,14 +173,14 @@ pub fn draw_main_menu(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: 
 
 /// Centered settings dialog over the main menu.
 pub fn draw_settings_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: &Theme) {
-    let popup = popup::open_popup(frame, area, 80, 75);
+    let popup = crate::ui::open_popup(frame, area, 80, 75);
     draw_settings_content(frame, popup, app, theme);
 }
 
 fn draw_settings_content(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: &Theme) {
     let cfg = app.settings();
     let field = app.settings_field();
-    let theme_label = Theme::resolve(&cfg.theme).label;
+    let theme_label = Theme::named(&cfg.theme).label;
 
     let row = |label: &str, value: &str, selected: bool| -> Line<'static> {
         let prefix = if selected { "> " } else { "  " };

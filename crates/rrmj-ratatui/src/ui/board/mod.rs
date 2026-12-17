@@ -8,9 +8,9 @@ use rrmj_core::agent::PlayerView;
 use rrmj_core::tile::Tile;
 
 use crate::app::{phase_label, seat_label};
-use crate::theme::Theme;
 use crate::ui::board::wall::wall_lines;
 use crate::ui::widgets::{TilesLineContext, meld_line, riichi_badge, tiles_line};
+use rrmj_ratatui_ui::tokens::theme::Theme;
 
 pub struct PlayfieldContext<'a> {
     pub view: &'a PlayerView,

@@ -1,9 +1,11 @@
-use ratatui::style::{Modifier, Style};
+use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use rrmj_core::tile::Tile;
 use rrmj_core::wall::LIVE_WALL_AFTER_DEAL;
 
-use crate::theme::Theme;
+use rrmj_ratatui_ui::atoms::meter::Meter;
+use rrmj_ratatui_ui::tokens::theme::Theme;
+
 use crate::ui::render::tile_label;
 
 pub fn wall_lines(
@@ -14,21 +16,7 @@ pub fn wall_lines(
 ) -> Vec<Line<'static>> {
     let mut lines = Vec::new();
 
-    let bar_len = 20usize;
-    let filled = live_remaining
-        .saturating_mul(bar_len)
-        .div_ceil(LIVE_WALL_AFTER_DEAL)
-        .min(bar_len);
-    let bar: String = (0..bar_len)
-        .map(|i| if i < filled { '█' } else { '░' })
-        .collect();
-    lines.push(Line::from(vec![
-        Span::styled("Wall ", theme.title_style()),
-        Span::styled(
-            format!("{bar} {live_remaining}"),
-            Style::default().fg(theme.primary),
-        ),
-    ]));
+    lines.push(Meter::new("Wall", live_remaining, LIVE_WALL_AFTER_DEAL, 20).line(theme));
 
     if !dora.is_empty() {
         let labels: Vec<String> = dora.iter().map(|t| tile_label(*t)).collect();
@@ -47,7 +35,7 @@ pub fn wall_lines(
 
     lines.push(Line::from(Span::styled(
         "Dead wall ░░░░░░░░░░░░░░",
-        Style::default().fg(theme.muted).add_modifier(Modifier::DIM),
+        theme.muted_style(),
     )));
 
     lines

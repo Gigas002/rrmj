@@ -9,7 +9,6 @@ mod load_setup;
 mod menu;
 mod path_input;
 mod pause;
-mod popup;
 mod recommendations;
 mod render;
 mod replay_review;
@@ -28,7 +27,7 @@ use ratatui::Frame;
 use ratatui::layout::Rect;
 
 use crate::app::{App, Screen};
-use crate::theme::Theme;
+use rrmj_ratatui_ui::tokens::theme::Theme;
 
 pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) {
     let area = frame.area();
@@ -103,4 +102,17 @@ fn draw_table_screen(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     } else if app.game_summary().is_some() {
         hand_result::draw_game_summary_popup(frame, area, app, theme);
     }
+}
+
+/// Clears a dialog's area, `width_pct` × `height_pct` of `area` in its middle, and returns
+/// it.
+pub fn open_popup(
+    frame: &mut ratatui::Frame,
+    area: ratatui::layout::Rect,
+    width_pct: u16,
+    height_pct: u16,
+) -> ratatui::layout::Rect {
+    let popup = rrmj_ratatui_ui::molecules::dialog::centered_percent(width_pct, height_pct, area);
+    frame.render_widget(ratatui::widgets::Clear, popup);
+    popup
 }

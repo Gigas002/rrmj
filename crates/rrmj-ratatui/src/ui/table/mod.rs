@@ -4,9 +4,9 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
 use crate::app::{App, TableMode};
-use crate::theme::Theme;
 use crate::ui::board::{PlayfieldContext, draw_playfield};
 use crate::ui::widgets::tile_span;
+use rrmj_ratatui_ui::tokens::theme::Theme;
 
 pub fn draw_table(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: &Theme) {
     let Some(view) = app.player_view() else {

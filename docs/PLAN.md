@@ -66,9 +66,8 @@ reads and writes recordings in `recordings_dir` and scenario packs in `scenarios
 
 ## Architecture
 
-The crates and their rules: [crates/README.md](../crates/README.md). Where the code stands
-now: [crates/EXCEPTIONS.toml](../crates/EXCEPTIONS.toml); the steps of milestone R remove
-every entry.
+The crates and their rules: [crates/README.md](../crates/README.md). The code follows them
+from step R.8 on, with no exceptions; the `crates` gate keeps it so.
 
 | Crate | Module | Responsibility |
 | ----- | ------ | -------------- |
@@ -271,7 +270,7 @@ done before the restructure.
   timers on the clock, forced and timed-out actions, saving, unsaved progress, the
   finished replay; tests on `ManualClock`; done when `App` holds no `Game`.
 - [x] R.7 `rrmj-app`: `playback/` from `ReplayReview`, autoplay on the clock.
-- [ ] R.8 `rrmj-ratatui-ui`: tokens, atoms and molecules, each in its folder with tests on
+- [x] R.8 `rrmj-ratatui-ui`: tokens, atoms and molecules, each in its folder with tests on
   a buffer; the frontend's `theme/` and shared widgets go; done when `missing` is empty.
 - [ ] R.9 Frontend infrastructure: config through `serde` with `deny_unknown_fields`
   (legacy keys as aliases) and `examples/config.toml` tested against the defaults;
@@ -346,3 +345,5 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
 - [x] R.5 `rrmj-app`: pacing presets, match and resume setups, a seat's decision, the wording.
 - [x] R.6 `rrmj-app`: the match in play (`Match`) on an injected clock; `App` holds no `Game`.
 - [x] R.7 `rrmj-app`: replay playback (`Playback`) on the clock.
+- [x] R.8 `rrmj-ratatui-ui`: the design system (theme and tone tokens, eight atoms, six
+  molecules); the frontend draws tiles, badges, the wall meter and dialogs with it.

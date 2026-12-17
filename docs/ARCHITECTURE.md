@@ -9,9 +9,7 @@ onto this repository.
 ## 0. This repository
 
 The crates, their layers, what each owns and may depend on, and the frontends to come:
-[crates/README.md](../crates/README.md), a rule checked by the `crates` gate. Where the code
-doesn't follow it yet: [crates/EXCEPTIONS.toml](../crates/EXCEPTIONS.toml), and the steps
-that remove each entry: [PLAN.md](PLAN.md).
+[crates/README.md](../crates/README.md), a rule checked by the `crates` gate.
 
 The domain has rules of its own, owned by these documents:
 

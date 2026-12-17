@@ -4,8 +4,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
 use crate::app::App;
-use crate::theme::Theme;
-use crate::ui::popup;
+use rrmj_ratatui_ui::tokens::theme::Theme;
 
 pub fn draw_recommendations_popup(
     frame: &mut ratatui::Frame,
@@ -13,7 +12,7 @@ pub fn draw_recommendations_popup(
     app: &App,
     theme: &Theme,
 ) {
-    let popup = popup::open_popup(frame, area, 80, 70);
+    let popup = crate::ui::open_popup(frame, area, 80, 70);
 
     let mut lines = vec![
         Line::from(Span::styled(

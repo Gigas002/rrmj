@@ -4,8 +4,7 @@ Every crate of the workspace, what it may depend on and what it owns. **This str
 rule**: a change to it needs a reason, the user's agreement, and lands here first.
 `scripts/check_crates.py` (the `crates` gate) checks every manifest against the table and
 the diagram below, so neither can drift from the code. The layers and why they exist are in
-[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) §1 and §14. Where the code doesn't follow
-these rules yet: [EXCEPTIONS.toml](EXCEPTIONS.toml).
+[docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) §1 and §14.
 
 ## Names
 
@@ -67,8 +66,6 @@ flowchart TD
   <!-- restricted:end -->
 - A table lists what is **allowed**, not what is used: an edge can be added here before
   its first use.
-- [EXCEPTIONS.toml](EXCEPTIONS.toml) lists where the code doesn't follow these rules yet;
-  the gate accepts exactly those entries and fails on any it no longer needs.
 
 ## Who owns what
 

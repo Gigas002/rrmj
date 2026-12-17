@@ -3,8 +3,7 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
-use crate::theme::Theme;
-use crate::ui::popup;
+use rrmj_ratatui_ui::tokens::theme::Theme;
 
 pub fn draw_path_input_popup(
     frame: &mut ratatui::Frame,
@@ -15,7 +14,7 @@ pub fn draw_path_input_popup(
     footer: &str,
     theme: &Theme,
 ) {
-    let popup = popup::open_popup(frame, area, 72, 30);
+    let popup = crate::ui::open_popup(frame, area, 72, 30);
     let lines = vec![
         Line::from(prompt),
         Line::from(""),

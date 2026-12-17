@@ -1,0 +1,15 @@
+[package]
+name = "rrmj-ratatui-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "rrmj's terminal design system: tokens, atoms, molecules; no domain logic"
+keywords.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+ratatui.workspace = true
+
+[lints]
+workspace = true

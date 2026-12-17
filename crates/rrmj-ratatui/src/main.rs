@@ -8,7 +8,6 @@ mod input;
 mod logger;
 mod paths;
 mod settings;
-mod theme;
 mod ui;
 mod utils;
 

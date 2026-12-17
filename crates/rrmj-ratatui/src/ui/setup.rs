@@ -4,15 +4,14 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
 use crate::app::{App, NewGameSetup, SetupField};
-use crate::theme::Theme;
-use crate::ui::popup;
 use rrmj_core::agent::PlayerSlot;
+use rrmj_ratatui_ui::tokens::theme::Theme;
 
 pub fn draw_setup_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: &Theme) {
     let Some(setup) = app.setup() else {
         return;
     };
-    let popup = popup::open_popup(frame, area, 80, 78);
+    let popup = crate::ui::open_popup(frame, area, 80, 78);
     draw_setup_content(frame, popup, setup, theme);
 }
 

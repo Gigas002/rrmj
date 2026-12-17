@@ -4,7 +4,7 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 
 use crate::app::{App, MainMenuMode};
-use crate::theme::Theme;
+use rrmj_ratatui_ui::tokens::theme::Theme;
 
 pub fn draw_debug_scenario_lines(app: &App, theme: &Theme) -> Vec<Line<'static>> {
     let entries = app.filtered_debug_entries();

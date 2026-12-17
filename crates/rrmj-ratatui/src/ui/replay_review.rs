@@ -4,8 +4,8 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
 use crate::app::{App, ReplayReview, phase_label, seat_label};
-use crate::theme::Theme;
 use crate::ui::board::{PlayfieldContext, draw_playfield};
+use rrmj_ratatui_ui::tokens::theme::Theme;
 
 pub fn draw_replay_review(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: &Theme) {
     let Some(review) = app.replay_review() else {

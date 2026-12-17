@@ -5,14 +5,13 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
 use crate::app::App;
-use crate::theme::Theme;
-use crate::ui::popup;
+use rrmj_ratatui_ui::tokens::theme::Theme;
 
 #[cfg(test)]
 mod tests;
 
 pub fn draw_rules_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: &Theme) {
-    let popup = popup::open_popup(frame, area, 98, 96);
+    let popup = crate::ui::open_popup(frame, area, 98, 96);
 
     let scroll = app.rules_scroll();
     let visible: Vec<Line> = all_cheat_lines()

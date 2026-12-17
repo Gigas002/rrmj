@@ -4,8 +4,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
 use crate::app::PauseItem;
-use crate::theme::Theme;
-use crate::ui::popup;
+use rrmj_ratatui_ui::tokens::theme::Theme;
 
 pub fn draw_pause_popup(
     frame: &mut ratatui::Frame,
@@ -13,7 +12,7 @@ pub fn draw_pause_popup(
     selected: PauseItem,
     theme: &Theme,
 ) {
-    let popup = popup::open_popup(frame, area, 60, 40);
+    let popup = crate::ui::open_popup(frame, area, 60, 40);
     let lines: Vec<Line> = PauseItem::ALL
         .iter()
         .map(|item| {

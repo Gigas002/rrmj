@@ -139,7 +139,7 @@ pub fn difficulty_name(d: Difficulty) -> &'static str {
 }
 
 pub fn theme_names() -> &'static [&'static str] {
-    &["default", "high-contrast"]
+    &rrmj_ratatui_ui::tokens::theme::Theme::IDS
 }
 
 pub fn cycle_theme(current: &str) -> String {

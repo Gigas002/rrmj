@@ -46,13 +46,13 @@ use crate::utils::unix_timestamp_string;
 use rrmj_app::recordings::{self, Library, RecordingEntry};
 
 use self::path_input::PathInputAction;
-use crate::theme::Theme;
 use crate::ui;
 use rrmj_app::TimerKind;
 use rrmj_app::text::{self, describe_event, format_decision_timer};
 use rrmj_app::{Clock, Match, SystemClock};
 use rrmj_core::game::GamePhase;
 use rrmj_core::replay::GameStatus;
+use rrmj_ratatui_ui::tokens::theme::Theme;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
@@ -1397,7 +1397,7 @@ impl App {
     }
 
     pub fn theme(&self) -> Theme {
-        Theme::resolve(&self.settings.theme)
+        Theme::named(&self.settings.theme)
     }
 
     pub const fn menu_index(&self) -> usize {

@@ -6,14 +6,13 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
 use crate::app::{App, DebugScenarioSetup, DebugSetupField};
-use crate::theme::Theme;
-use crate::ui::popup;
+use rrmj_ratatui_ui::tokens::theme::Theme;
 
 pub fn draw_debug_setup_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: &Theme) {
     let Some(setup) = app.debug_setup() else {
         return;
     };
-    let popup = popup::open_popup(frame, area, 80, 76);
+    let popup = crate::ui::open_popup(frame, area, 80, 76);
     draw_debug_setup_content(frame, popup, setup, theme);
 }
 

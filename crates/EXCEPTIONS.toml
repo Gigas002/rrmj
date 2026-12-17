@@ -1,5 +1,0 @@
-# Where the code doesn't follow crates/README.md yet. scripts/check_crates.py accepts
-# exactly these violations and fails on any entry that matches none. docs/PLAN.md has the
-# steps that remove each one.
-
-missing = ["rrmj-ratatui-ui"]

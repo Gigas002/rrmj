@@ -4,15 +4,14 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 
 use crate::app::{App, seat_label};
-use crate::theme::Theme;
-use crate::ui::popup;
+use rrmj_ratatui_ui::tokens::theme::Theme;
 
 pub fn draw_scores_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, theme: &Theme) {
     let Some(view) = app.player_view() else {
         return;
     };
     let human = app.human_seat_active();
-    let popup = popup::open_popup(frame, area, 55, 45);
+    let popup = crate::ui::open_popup(frame, area, 55, 45);
 
     let header = format!(
         "{} round {}-{}  honba {}  riichi sticks {}",

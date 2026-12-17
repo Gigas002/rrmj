@@ -1,0 +1,57 @@
+//! A dialog of more lines than fit: the window of them from a scroll offset, the offset
+//! kept in range.
+
+use ratatui::buffer::Buffer;
+use ratatui::layout::Rect;
+use ratatui::text::Line;
+use ratatui::widgets::Widget;
+
+use crate::molecules::dialog::Dialog;
+use crate::tokens::theme::Theme;
+
+#[cfg(test)]
+mod tests;
+
+/// The furthest offset that still fills `visible` rows with `total` lines.
+pub fn max_offset(total: usize, visible: usize) -> usize {
+    total.saturating_sub(visible)
+}
+
+/// A scrolled dialog.
+#[derive(Debug, Clone)]
+pub struct ScrollView<'a> {
+    title: String,
+    lines: Vec<Line<'a>>,
+    offset: usize,
+    theme: &'a Theme,
+}
+
+impl<'a> ScrollView<'a> {
+    /// `lines` in a dialog titled `title`, from line `offset`.
+    pub fn new(
+        title: impl Into<String>,
+        lines: Vec<Line<'a>>,
+        offset: usize,
+        theme: &'a Theme,
+    ) -> Self {
+        Self {
+            title: title.into(),
+            lines,
+            offset,
+            theme,
+        }
+    }
+}
+
+impl Widget for ScrollView<'_> {
+    fn render(self, area: Rect, buf: &mut Buffer) {
+        let visible = usize::from(area.height.saturating_sub(2));
+        let lines: Vec<Line> = self
+            .lines
+            .into_iter()
+            .skip(self.offset)
+            .take(visible)
+            .collect();
+        Dialog::new(self.title, lines, self.theme).render(area, buf);
+    }
+}
