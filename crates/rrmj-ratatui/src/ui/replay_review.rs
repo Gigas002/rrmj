@@ -27,13 +27,14 @@ pub fn draw_replay_review(frame: &mut ratatui::Frame, area: Rect, app: &App, the
 }
 
 fn draw_board(frame: &mut ratatui::Frame, area: Rect, review: &ReplayReview, theme: &Theme) {
-    let game = review.player.game();
+    let game = review.playback.player().game();
     let view = rrmj_core::agent::PlayerView::from_game(game, review.view_seat);
     let mut sorted_hand = view.own_concealed.clone();
     sorted_hand.sort();
 
     let recent_discard = review
-        .recent_discard_highlight()
+        .playback
+        .recent_discard()
         .or_else(|| crate::ui::table::recent_opponent_discard(&view, review.view_seat));
 
     let ctx = PlayfieldContext {
@@ -49,7 +50,7 @@ fn draw_board(frame: &mut ratatui::Frame, area: Rect, review: &ReplayReview, the
         highlight_tile: None,
         recent_discard,
         sorted_hand: &sorted_hand,
-        aka_dora: review.player.recording().rules_config.aka_dora,
+        aka_dora: review.playback.player().recording().rules_config.aka_dora,
     };
     let block = Block::default()
         .borders(Borders::ALL)
@@ -61,10 +62,10 @@ fn draw_board(frame: &mut ratatui::Frame, area: Rect, review: &ReplayReview, the
 }
 
 fn draw_status_bar(frame: &mut ratatui::Frame, area: Rect, review: &ReplayReview, theme: &Theme) {
-    let hand = review.player.game().hand();
+    let hand = review.playback.player().game().hand();
     let text = format!(
         "{} · View {} · {} · {} · space play/pause · ←/→ step · tab seat · esc back",
-        review.status_text(),
+        review.playback.position_label(),
         seat_label(review.view_seat, review.view_seat),
         phase_label(hand.phase()),
         review.title(),
@@ -86,7 +87,7 @@ fn draw_info_panel(frame: &mut ratatui::Frame, area: Rect, review: &ReplayReview
 }
 
 fn draw_meta_panel(frame: &mut ratatui::Frame, area: Rect, review: &ReplayReview, theme: &Theme) {
-    let rec = review.player.recording();
+    let rec = review.playback.player().recording();
     let mut lines = vec![
         Line::from(Span::styled(review.title(), theme.status_style())),
         Line::from(""),
@@ -100,7 +101,7 @@ fn draw_meta_panel(frame: &mut ratatui::Frame, area: Rect, review: &ReplayReview
         Line::from(""),
         Line::from("Scores at cursor:"),
     ];
-    for (seat, score) in review.player.game().scores().iter().enumerate() {
+    for (seat, score) in review.playback.player().game().scores().iter().enumerate() {
         lines.push(Line::from(format!(
             "  {}: {score}",
             rrmj_app::text::seat_name(seat)

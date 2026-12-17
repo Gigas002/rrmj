@@ -6,6 +6,7 @@
 pub mod clock;
 pub mod decision;
 pub mod error;
+pub mod playback;
 pub mod prefs;
 pub mod recordings;
 pub mod resume;
@@ -17,6 +18,7 @@ pub mod text;
 pub use clock::{Clock, ManualClock, SystemClock};
 pub use decision::{ActionMenu, SeatTimer, TimerKind};
 pub use error::Error;
+pub use playback::Playback;
 pub use prefs::Timers;
 pub use recordings::{Library, RecordingEntry};
 pub use resume::ResumeSetup;

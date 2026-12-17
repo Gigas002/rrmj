@@ -52,7 +52,7 @@ use rrmj_app::TimerKind;
 use rrmj_app::text::{self, describe_event, format_decision_timer};
 use rrmj_app::{Clock, Match, SystemClock};
 use rrmj_core::game::GamePhase;
-use rrmj_core::replay::{GameStatus, RecordingPlayer};
+use rrmj_core::replay::GameStatus;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
@@ -831,8 +831,8 @@ impl App {
                 .cpu_step_delay_ms
                 .unwrap_or(self.settings.cpu_step_delay_ms),
         );
-        let player = RecordingPlayer::new(recording).map_err(AppError::Engine)?;
-        self.replay_review = Some(ReplayReview::new(entry, player, step_delay_ms));
+        let playback = rrmj_app::Playback::new(recording, step_delay_ms)?;
+        self.replay_review = Some(ReplayReview::new(entry, playback));
         self.screen = Screen::ReplayReview;
         self.status = format!("Replay: {title}");
         Ok(())
@@ -849,16 +849,11 @@ impl App {
             return Ok(());
         }
         let visible = 12usize;
+        let now = self.clock.now();
         if let Some(review) = self.replay_review.as_mut() {
-            review.tick_autoplay()?;
+            review.playback.tick(now)?;
             review.sync_event_scroll_to_cursor(visible);
-            if let Some(index) = review.player.event_index() {
-                if let Some(event) = review.player.recording().events.get(index) {
-                    self.status = describe_event(event);
-                }
-            } else {
-                self.status = "Match start".into();
-            }
+            self.status = review.status();
         }
         Ok(())
     }
@@ -883,7 +878,7 @@ impl App {
         };
 
         if key.code == KeyCode::Char(' ') {
-            review.toggle_playback();
+            review.playback.toggle(self.clock.now());
             return Ok(());
         }
         if let KeyCode::Char(seat @ ('1'..='4')) = key.code {
@@ -892,29 +887,23 @@ impl App {
         }
 
         match action {
-            Some(BindAction::TilePrev) => review.step_back()?,
-            Some(BindAction::TileNext) => review.step_forward()?,
+            Some(BindAction::TilePrev) => review.playback.step_back()?,
+            Some(BindAction::TileNext) => review.playback.step_forward()?,
             Some(BindAction::MenuCycle) => review.cycle_view_seat(),
             Some(BindAction::MenuUp) => review.scroll_events(-1, visible),
             Some(BindAction::MenuDown) => review.scroll_events(1, visible),
             _ => match key.code {
-                KeyCode::Home => review.seek_start()?,
-                KeyCode::End => review.seek_end()?,
-                KeyCode::Char('n') => review.seek_next_hand()?,
-                KeyCode::Char('b') => review.seek_prev_hand()?,
+                KeyCode::Home => review.playback.seek_start()?,
+                KeyCode::End => review.playback.seek_end()?,
+                KeyCode::Char('n') => review.playback.seek_next_hand()?,
+                KeyCode::Char('b') => review.playback.seek_prev_hand()?,
                 KeyCode::PageUp => review.scroll_events(-page, visible),
                 KeyCode::PageDown => review.scroll_events(page, visible),
                 _ => {}
             },
         }
         review.sync_event_scroll_to_cursor(visible);
-        if let Some(index) = review.player.event_index() {
-            if let Some(event) = review.player.recording().events.get(index) {
-                self.status = describe_event(event);
-            }
-        } else {
-            self.status = "Match start".into();
-        }
+        self.status = review.status();
         Ok(())
     }
 

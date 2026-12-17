@@ -23,6 +23,8 @@ May depend on: `rrmj-core` ([crates/README.md](../README.md)).
   start a scenario with.
 - [`decision`](src/decision/mod.rs): a seat's decision: `ActionMenu` (its legal actions,
   grouped), the action taken when it has no choice or its time runs out, `SeatTimer`.
+- [`playback`](src/playback/mod.rs): `Playback`, a finished recording stepped through, by
+  event or by hand, or played on its own at a pace on the clock it is given.
 - [`session`](src/session/mod.rs): `Match`, a match in play: the CPU seats paced and the
   decision timers run on the clock it is given, the actions taken, saving, the replay
   written when it ends.
