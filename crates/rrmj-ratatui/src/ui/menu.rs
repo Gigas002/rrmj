@@ -227,11 +227,10 @@ fn draw_settings_content(frame: &mut ratatui::Frame, area: Rect, app: &App, them
             field == SettingsField::ResponseTimer,
         ),
         Line::from(""),
-        Line::from(format!(
-            "Config dir: {}",
-            crate::config::config_dir().display()
-        )),
-        Line::from(format!("Config file: {}", app.config_path().display())),
+        Line::from(match app.config_path() {
+            Some(path) => format!("Config file: {}", path.display()),
+            None => "Config file: none (--no-config): changes last until you quit".into(),
+        }),
         Line::from(format!("Keybinds: {}", app.keybinds_path().display())),
         Line::from(format!("Built-in themes: {}", theme_names().join(", "))),
         Line::from(""),

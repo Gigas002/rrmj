@@ -474,6 +474,10 @@ at each tier, and each tier clearly stronger than the one below.
   animations, press table keys while an overlay is open, `Esc` everywhere.
   No action applied twice, none applied to the wrong seat, no stale menu
   after the phase moved on.
+  Lead (from R.9): `Keybinds::action_for` looks a key up in a map built
+  by iterating a `HashMap`, so for a key several actions share (Enter:
+  confirm, continue, select) the action it returns can change from one
+  run to the next. Check each of its callers.
 - [ ] **5.5** Edge game states via scenarios: last tile with a pending kan;
   rinshan win; chankan + double ron; four riichis with one also winning;
   a player at exactly 0 and below 0; honba ≥ 10 (layout); a hand where
@@ -562,6 +566,9 @@ Measure with release builds; record machine, median of five runs.
   the Settings screen rewrote `config.toml` without `recordings_dir` and
   `scenarios_dir`, so custom directories were lost; a path with a `"` also
   broke the file, since it was written with `format!`.
+  Lead (from R.9): a timer in `config.toml` that isn't one of the presets
+  (`turn_timer_ms = 14000`) silently becomes the default (30 s), where
+  every other wrong value is an error naming its key.
 - [ ] **7.9** Leads from §1:
   - The new-game setup always shows `> Start match`, selected or not, and
     the field list wraps, so it's easy to press Enter on another row.

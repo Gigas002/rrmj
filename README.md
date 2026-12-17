@@ -21,15 +21,17 @@ cargo install --path crates/rrmj-ratatui
 ## Usage
 
 ```bash
-rrmj-ratatui [--config PATH] [--keybinds PATH]
+rrmj-ratatui [--config PATH | --no-config] [--keybinds PATH]
 ```
 
 `h` lists the keys in the game, and `?` opens the rules cheatsheet.
 
 ## Configuration
 
-Defaults live in `$XDG_CONFIG_HOME/rrmj` (usually `~/.config/rrmj`); `--config` and
-`--keybinds` name other files.
+Defaults live in `$XDG_CONFIG_HOME/rrmj` (usually `~/.config/rrmj`) and are read when they
+exist; `--config` and `--keybinds` name other files, which must exist. `--no-config` uses the
+built-in defaults, and the Settings screen then saves nothing. A key the game doesn't know,
+or a value out of range, is an error that names the file, the line and the key.
 
 | File            | Purpose                                                                       |
 | --------------- | ----------------------------------------------------------------------------- |

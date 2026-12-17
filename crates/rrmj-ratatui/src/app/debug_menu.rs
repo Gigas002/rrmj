@@ -165,10 +165,7 @@ impl App {
             .into_iter()
             .nth(index)
             .cloned()
-            .ok_or_else(|| AppError::Config {
-                path: self.settings.config_path.clone(),
-                detail: "no scenario selected".into(),
-            })?;
+            .ok_or(AppError::NothingSelected("scenario"))?;
         let recording = rrmj_app::recordings::read(&entry.path)?;
         recording.validate().map_err(AppError::Engine)?;
         self.debug_setup = Some(DebugScenarioSetup::new(

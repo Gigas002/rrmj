@@ -228,6 +228,20 @@ rules and AI parts have no place in the template's generic areas, and the findin
 stay valid. **Alternatives**: restart it under docs/agents/AUDIT.md (a new baseline, the
 mahjong parts added back as areas).
 
+### 2026-12-17 The config is strict, and named files must exist
+
+**Decision**: `config.toml` is read through `serde` with `deny_unknown_fields`; values are
+checked as they are read (a seat 0–3, a known difficulty and rules profile), and errors
+name the file, line and key on one line. A file named with `--config` or `--keybinds` must
+exist; the default ones are read if present; `--no-config` reads none and makes the
+Settings screen save nothing. An unknown `theme` still falls back to the default (custom
+theme files are planned), and a timer that isn't a preset still becomes the default (an
+audit lead, AUDIT.md §7.8). The default locations (`Locations`) are found once in `main`
+and passed down. **Why**: ARCHITECTURE.md §3.3; a misspelt key silently ignored is a
+setting that never applies; passing the locations keeps tests off the real `HOME`.
+**Alternatives**: warn about unknown keys and go on (a warning on a terminal the game is
+about to take over is never read).
+
 ### `rand` for the wall and the AI
 
 **Decision**: `rand` shuffles the wall and drives the AI's choices, from a seed the match

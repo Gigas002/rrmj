@@ -40,7 +40,7 @@ unknown_action = "x"
 "#
     )
     .unwrap();
-    let err = Keybinds::from_file(file.path()).unwrap_err();
+    let err = Keybinds::load(file.path(), true).unwrap_err();
     let msg = err.to_string();
     assert!(msg.contains("unknown action"));
 }
@@ -66,7 +66,7 @@ help = "?"
 "#
     )
     .unwrap();
-    let binds = Keybinds::from_file(file.path()).unwrap();
+    let binds = Keybinds::load(file.path(), true).unwrap();
     assert_eq!(
         binds.chord(BindAction::Help),
         KeyChord::new(KeyCode::Char('?'), KeyModifiers::empty())

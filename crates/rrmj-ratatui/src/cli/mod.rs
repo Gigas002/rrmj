@@ -1,3 +1,5 @@
+//! The command line: parsed once, in `main`.
+
 use std::path::PathBuf;
 
 use clap::Parser;
@@ -5,15 +7,21 @@ use clap::Parser;
 #[cfg(test)]
 mod tests;
 
-/// Raw CLI invocation — parsed only in `main`.
+/// The command line.
 #[derive(Debug, Parser)]
 #[command(name = "rrmj-ratatui", about = "Riichi mahjong in a terminal", version = rrmj_core::VERSION)]
 pub struct Cli {
-    /// Path to config.toml (default: $XDG_CONFIG_HOME/rrmj/config.toml).
-    #[arg(long)]
+    /// The config file, which must exist [default: $XDG_CONFIG_HOME/rrmj/config.toml, if
+    /// it exists].
+    #[arg(long, value_name = "PATH")]
     pub config: Option<PathBuf>,
 
-    /// Path to keybinds.toml (default: $XDG_CONFIG_HOME/rrmj/keybinds.toml).
-    #[arg(long)]
+    /// Use no config file: the built-in defaults, and the Settings screen saves nothing.
+    #[arg(long, conflicts_with = "config")]
+    pub no_config: bool,
+
+    /// The keybinds file, which must exist [default: $XDG_CONFIG_HOME/rrmj/keybinds.toml,
+    /// if it exists].
+    #[arg(long, value_name = "PATH")]
     pub keybinds: Option<PathBuf>,
 }

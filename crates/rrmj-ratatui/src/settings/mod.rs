@@ -1,42 +1,61 @@
+//! `Settings`: the command line, the config file and the defaults merged, field by field
+//! (docs/ARCHITECTURE.md §3). Nothing below this module sees `Cli` or `FileConfig`.
+
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use rrmj_core::ai::Difficulty;
-use rrmj_core::rules::{RulesConfig, RulesProfileId, RulesRegistry};
-
-use crate::cli::Cli;
-use crate::config::{
-    FileConfig, config_path, difficulty_name, keybinds_path, recordings_dir, scenarios_dir,
-};
-use crate::error::AppError;
-use crate::input::Keybinds;
 use rrmj_app::prefs::{
     DEFAULT_CPU_MS, DEFAULT_RESPONSE_MS, DEFAULT_TURN_MS, normalize_cpu, normalize_response,
     normalize_turn,
 };
+use rrmj_core::ai::Difficulty;
+use rrmj_core::rules::{RulesConfig, RulesProfileId, RulesRegistry};
+
+use crate::cli::Cli;
+use crate::config::{self, FileConfig, Locations, difficulty_name};
+use crate::error::AppError;
+use crate::input::Keybinds;
 
 #[cfg(test)]
 mod tests;
 
-/// Fully resolved runtime settings — the only configuration type below this boundary.
-#[derive(Debug, Clone)]
+/// Fully resolved runtime settings: the only configuration type below this boundary.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
+    /// The palette's id.
     pub theme: String,
+    /// The rules for new matches.
     pub rules_profile: RulesProfileId,
+    /// The CPUs' strength in a new match's setup.
     pub default_difficulty: Difficulty,
+    /// The player's seat in a new match's setup.
     pub human_seat: usize,
+    /// The pause between CPU decisions.
     pub cpu_step_delay_ms: u64,
+    /// The time to discard; 0 is off.
     pub turn_timer_ms: u64,
+    /// The time to answer a discard; 0 is off.
     pub response_timer_ms: u64,
+    /// `recordings_dir` as configured; [`Settings::resolved_recordings_dir`] falls back to
+    /// the default location.
     pub recordings_dir: Option<PathBuf>,
+    /// `scenarios_dir` as configured.
     pub scenarios_dir: Option<PathBuf>,
+    /// The log filter.
     pub log_level: String,
-    pub config_path: PathBuf,
+    /// Where the Settings screen saves; `None` with `--no-config`: nothing is saved.
+    pub config_path: Option<PathBuf>,
+    /// Where the keybinds came from (or would, when there is no file).
     pub keybinds_path: PathBuf,
+    /// The key map.
     pub keybinds: Keybinds,
+    /// The default locations of files and directories.
+    pub locations: Locations,
 }
 
 impl Default for Settings {
+    /// The built-in defaults; no config file and no default locations, so nothing is
+    /// saved or listed until [`Settings::load`] says where.
     fn default() -> Self {
         Self {
             theme: "default".into(),
@@ -49,70 +68,78 @@ impl Default for Settings {
             recordings_dir: None,
             scenarios_dir: None,
             log_level: "info".into(),
-            config_path: config_path(),
-            keybinds_path: keybinds_path(),
+            config_path: None,
+            keybinds_path: PathBuf::new(),
             keybinds: Keybinds::default_map(),
+            locations: Locations::default(),
         }
     }
 }
 
 impl Settings {
-    /// Merge CLI paths, optional config file, and built-in defaults.
-    pub fn resolve(cli: &Cli) -> Result<Self, AppError> {
-        let config_path = cli.config.clone().unwrap_or_else(config_path);
-        let keybinds_path = cli.keybinds.clone().unwrap_or_else(keybinds_path);
-
-        let mut settings = Self {
-            config_path: config_path.clone(),
-            keybinds_path: keybinds_path.clone(),
-            ..Self::default()
-        };
-
-        if config_path.exists() {
-            let file = FileConfig::from_file(&config_path)?;
-            settings.apply_file(&file, &config_path)?;
-        }
-
-        settings.keybinds = Keybinds::load(Some(&keybinds_path))?;
-        Ok(settings)
+    /// Reads the config and keybinds files the command line names (or those at the
+    /// default `locations`) and resolves the settings.
+    ///
+    /// # Errors
+    ///
+    /// [`AppError::Read`] when a file the player named is missing or a file can't be
+    /// read; [`AppError::Config`] or [`AppError::Keybinds`] when one is wrong.
+    pub fn load(cli: &Cli, locations: Locations) -> Result<Self, AppError> {
+        let (config_path, file) =
+            config::load(cli.no_config, cli.config.as_deref(), &locations.config)?;
+        let keybinds_path = cli
+            .keybinds
+            .clone()
+            .unwrap_or_else(|| locations.keybinds.clone());
+        let keybinds = Keybinds::load(&keybinds_path, cli.keybinds.is_some())?;
+        Self::resolve(
+            &file,
+            Sources {
+                config_path,
+                keybinds_path,
+                keybinds,
+                locations,
+            },
+        )
     }
 
-    fn apply_file(&mut self, file: &FileConfig, path: &Path) -> Result<(), AppError> {
-        if let Some(theme) = &file.theme {
-            self.theme = theme.clone();
-        }
+    /// Merges `file` over the defaults: a key overrides its default.
+    ///
+    /// # Errors
+    ///
+    /// [`AppError::Config`] when the file names a rules profile this build doesn't have.
+    pub fn resolve(file: &FileConfig, sources: Sources) -> Result<Self, AppError> {
+        let defaults = Self::default();
         if let Some(profile) = file.rules_profile {
             RulesRegistry::get(profile).map_err(|err| AppError::Config {
-                path: path.to_path_buf(),
-                detail: err.to_string(),
+                path: sources.config_path.clone().unwrap_or_default(),
+                detail: format!("rules_profile: {err}"),
             })?;
-            self.rules_profile = profile;
         }
-        if let Some(difficulty) = file.default_difficulty {
-            self.default_difficulty = difficulty;
-        }
-        if let Some(seat) = file.human_seat {
-            self.human_seat = seat;
-        }
-        if let Some(ms) = file.cpu_step_delay_ms {
-            self.cpu_step_delay_ms = normalize_cpu(ms);
-        }
-        if let Some(ms) = file.turn_timer_ms {
-            self.turn_timer_ms = normalize_turn(ms);
-        }
-        if let Some(ms) = file.response_timer_ms {
-            self.response_timer_ms = normalize_response(ms);
-        }
-        if let Some(dir) = &file.recordings_dir {
-            self.recordings_dir = Some(dir.clone());
-        }
-        if let Some(dir) = &file.scenarios_dir {
-            self.scenarios_dir = Some(dir.clone());
-        }
-        if let Some(level) = &file.log_level {
-            self.log_level = level.clone();
-        }
-        Ok(())
+        Ok(Self {
+            theme: file.theme.clone().unwrap_or(defaults.theme),
+            rules_profile: file.rules_profile.unwrap_or(defaults.rules_profile),
+            default_difficulty: file
+                .default_difficulty
+                .unwrap_or(defaults.default_difficulty),
+            human_seat: file.human_seat.unwrap_or(defaults.human_seat),
+            cpu_step_delay_ms: file
+                .cpu_step_delay_ms
+                .map_or(defaults.cpu_step_delay_ms, normalize_cpu),
+            turn_timer_ms: file
+                .turn_timer_ms
+                .map_or(defaults.turn_timer_ms, normalize_turn),
+            response_timer_ms: file
+                .response_timer_ms
+                .map_or(defaults.response_timer_ms, normalize_response),
+            recordings_dir: file.recordings_dir.clone(),
+            scenarios_dir: file.scenarios_dir.clone(),
+            log_level: file.log_level.clone().unwrap_or(defaults.log_level),
+            config_path: sources.config_path,
+            keybinds_path: sources.keybinds_path,
+            keybinds: sources.keybinds,
+            locations: sources.locations,
+        })
     }
 
     /// The pacing for new matches, each value snapped to a preset.
@@ -124,12 +151,18 @@ impl Settings {
         )
     }
 
+    /// Where recordings are: `recordings_dir`, or the default location.
     pub fn resolved_recordings_dir(&self) -> PathBuf {
-        self.recordings_dir.clone().unwrap_or_else(recordings_dir)
+        self.recordings_dir
+            .clone()
+            .unwrap_or_else(|| self.locations.recordings.clone())
     }
 
+    /// Where scenario packs are: `scenarios_dir`, or the default location.
     pub fn resolved_scenarios_dir(&self) -> PathBuf {
-        self.scenarios_dir.clone().unwrap_or_else(scenarios_dir)
+        self.scenarios_dir
+            .clone()
+            .unwrap_or_else(|| self.locations.scenarios.clone())
     }
 
     pub fn rules_config(&self) -> RulesConfig {
@@ -141,16 +174,25 @@ impl Settings {
     }
 
     /// Writes the settings the Settings screen changes, and the data directories, to the
-    /// config file: every key [`FileConfig`] reads.
+    /// config file: every key [`FileConfig`] reads. With `--no-config`, nothing.
+    ///
+    /// # Errors
+    ///
+    /// [`AppError::Config`] when the file can't be written.
     pub fn save_config(&self) -> Result<(), AppError> {
-        if let Some(parent) = self.config_path.parent() {
-            fs::create_dir_all(parent).map_err(AppError::Terminal)?;
+        let Some(path) = &self.config_path else {
+            return Ok(());
+        };
+        let failed = |detail: String| AppError::Config {
+            path: path.clone(),
+            detail,
+        };
+        let body = self.to_toml().map_err(|err| failed(err.to_string()))?;
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)
+                .map_err(|err| failed(format!("cannot create {}: {err}", parent.display())))?;
         }
-        let body = self.to_toml().map_err(|err| AppError::Config {
-            path: self.config_path.clone(),
-            detail: err.to_string(),
-        })?;
-        fs::write(&self.config_path, body).map_err(AppError::Terminal)
+        fs::write(path, body).map_err(|err| failed(format!("cannot write: {err}")))
     }
 
     fn to_toml(&self) -> Result<String, toml::ser::Error> {
@@ -188,4 +230,18 @@ struct SavedConfig<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     scenarios_dir: Option<&'a Path>,
     log_level: &'a str,
+}
+
+/// Where the settings came from: the config file (if any), the keybinds and the default
+/// locations.
+#[derive(Debug, Clone)]
+pub struct Sources {
+    /// The config file; `None` with `--no-config`.
+    pub config_path: Option<PathBuf>,
+    /// The keybinds file.
+    pub keybinds_path: PathBuf,
+    /// The key map read from it.
+    pub keybinds: Keybinds,
+    /// The default locations.
+    pub locations: Locations,
 }

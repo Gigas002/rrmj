@@ -17,16 +17,33 @@ pub struct Keybinds {
     reverse: HashMap<KeyChord, BindAction>,
 }
 
-impl Keybinds {
-    pub fn load(path: Option<&Path>) -> Result<Self, AppError> {
-        let path = path
-            .map(Path::to_path_buf)
-            .unwrap_or_else(crate::config::keybinds_path);
+/// Two maps are equal when they bind the same keys; the reverse map follows from that.
+impl PartialEq for Keybinds {
+    fn eq(&self, other: &Self) -> bool {
+        self.bindings == other.bindings
+    }
+}
 
-        if path.exists() {
-            Self::from_file(&path)
-        } else {
-            Ok(Self::default_map())
+impl Eq for Keybinds {}
+
+impl Keybinds {
+    /// The keybinds in `path`, or the built-in ones when there is no file there and
+    /// `required` is false (the default location rather than a path the player named).
+    ///
+    /// # Errors
+    ///
+    /// [`AppError::Read`] when the file can't be read, or is missing and `required`;
+    /// [`AppError::Keybinds`] when it names an unknown section, action or key.
+    pub fn load(path: &Path, required: bool) -> Result<Self, AppError> {
+        match fs::read_to_string(path) {
+            Ok(text) => Self::parse(&text, path),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && !required => {
+                Ok(Self::default_map())
+            }
+            Err(source) => Err(AppError::Read {
+                path: path.to_path_buf(),
+                source,
+            }),
         }
     }
 
@@ -39,11 +56,15 @@ impl Keybinds {
         Self::from_bindings(bindings)
     }
 
-    pub fn from_file(path: &Path) -> Result<Self, AppError> {
-        let text = fs::read_to_string(path).map_err(AppError::Terminal)?;
-        let table: toml::Table = toml::from_str(&text).map_err(|err| AppError::Keybinds {
+    /// Parses the text of the keybinds file at `path` (named in errors).
+    ///
+    /// # Errors
+    ///
+    /// [`AppError::Keybinds`], naming the line, section, action or key that is wrong.
+    pub fn parse(text: &str, path: &Path) -> Result<Self, AppError> {
+        let table: toml::Table = toml::from_str(text).map_err(|err| AppError::Keybinds {
             path: path.to_path_buf(),
-            detail: err.to_string(),
+            detail: crate::config::toml_detail(text, &err),
         })?;
 
         let mut bindings = HashMap::new();

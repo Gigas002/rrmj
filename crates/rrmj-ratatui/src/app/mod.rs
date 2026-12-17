@@ -399,7 +399,10 @@ impl App {
                     self.status = "Enter a file path to save".into();
                     return Ok(());
                 }
-                let path = recordings::with_extension(crate::paths::resolve_user_path(&path));
+                let path = recordings::with_extension(crate::paths::resolve_user_path(
+                    &path,
+                    self.settings.locations.home.as_deref(),
+                ));
                 let session = self.session.as_mut().expect("match present");
                 match session.save(&path, &unix_timestamp_string()) {
                     Ok(()) => {
@@ -816,10 +819,7 @@ impl App {
             .replay_entries
             .get(self.menu_index)
             .cloned()
-            .ok_or_else(|| AppError::Config {
-                path: self.settings.config_path.clone(),
-                detail: "no replay selected".into(),
-            })?;
+            .ok_or(AppError::NothingSelected("replay"))?;
         let recording = recordings::read(&entry.path)?;
         let title = recording
             .meta
@@ -912,10 +912,7 @@ impl App {
             .load_entries
             .get(self.menu_index)
             .cloned()
-            .ok_or_else(|| AppError::Config {
-                path: self.settings.config_path.clone(),
-                detail: "no save selected".into(),
-            })?;
+            .ok_or(AppError::NothingSelected("save"))?;
         let recording = recordings::read(&entry.path)?;
         if recording.game_status != GameStatus::InProgress {
             self.status = "Only in-progress saves can be loaded".into();
@@ -1388,8 +1385,8 @@ impl App {
         &self.settings
     }
 
-    pub fn config_path(&self) -> &PathBuf {
-        &self.settings.config_path
+    pub fn config_path(&self) -> Option<&std::path::Path> {
+        self.settings.config_path.as_deref()
     }
 
     pub const fn settings_field(&self) -> SettingsField {

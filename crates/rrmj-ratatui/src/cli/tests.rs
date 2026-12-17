@@ -1,30 +1,37 @@
+use std::path::Path;
+
 use clap::Parser;
 
 use super::Cli;
 
 #[test]
 fn parses_without_args() {
-    let cli = Cli::try_parse_from(["rrmj"]).unwrap();
+    let cli = Cli::try_parse_from(["rrmj-ratatui"]).unwrap();
     assert!(cli.config.is_none());
+    assert!(!cli.no_config);
     assert!(cli.keybinds.is_none());
 }
 
 #[test]
 fn parses_config_and_keybinds_paths() {
     let cli = Cli::try_parse_from([
-        "rrmj",
+        "rrmj-ratatui",
         "--config",
-        "/tmp/config.toml",
+        "/c/config.toml",
         "--keybinds",
-        "/tmp/keybinds.toml",
+        "/c/keybinds.toml",
     ])
     .unwrap();
-    assert_eq!(
-        cli.config.as_deref().unwrap().to_str(),
-        Some("/tmp/config.toml")
+    assert_eq!(cli.config.as_deref(), Some(Path::new("/c/config.toml")));
+    assert_eq!(cli.keybinds.as_deref(), Some(Path::new("/c/keybinds.toml")));
+}
+
+#[test]
+fn no_config_excludes_a_config_path() {
+    assert!(
+        Cli::try_parse_from(["rrmj-ratatui", "--no-config"])
+            .unwrap()
+            .no_config
     );
-    assert_eq!(
-        cli.keybinds.as_deref().unwrap().to_str(),
-        Some("/tmp/keybinds.toml")
-    );
+    assert!(Cli::try_parse_from(["rrmj-ratatui", "--no-config", "--config", "x"]).is_err());
 }

@@ -1,41 +1,62 @@
-use std::path::PathBuf;
+//! Where files live by default: `$XDG_CONFIG_HOME/rrmj` (or `~/.config/rrmj`) and
+//! `$XDG_DATA_HOME/rrmj` (or `~/.local/share/rrmj`), shared by every rrmj frontend.
 
-/// XDG-style config directory: `$XDG_CONFIG_HOME/rrmj` or `~/.config/rrmj`.
-pub fn config_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("XDG_CONFIG_HOME") {
+use std::path::{Path, PathBuf};
+
+/// The default locations, found once from the environment in `main` and passed down, so
+/// nothing below reads `HOME` or `XDG_*` and tests point them into a temp dir.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Locations {
+    /// `config.toml`.
+    pub config: PathBuf,
+    /// `keybinds.toml`.
+    pub keybinds: PathBuf,
+    /// Recordings, unless `recordings_dir` says otherwise.
+    pub recordings: PathBuf,
+    /// Scenario packs, unless `scenarios_dir` says otherwise.
+    pub scenarios: PathBuf,
+    /// The home directory a typed `~` stands for; `None` when `HOME` isn't set.
+    pub home: Option<PathBuf>,
+}
+
+impl Locations {
+    /// The locations under `config_dir` and `data_dir` (each `…/rrmj`).
+    pub fn in_dirs(config_dir: &Path, data_dir: &Path) -> Self {
+        Self {
+            config: config_dir.join("config.toml"),
+            keybinds: config_dir.join("keybinds.toml"),
+            recordings: data_dir.join("recordings"),
+            scenarios: data_dir.join("scenarios"),
+            home: None,
+        }
+    }
+
+    /// The locations under `$XDG_CONFIG_HOME/rrmj` (or `~/.config/rrmj`) and
+    /// `$XDG_DATA_HOME/rrmj` (or `~/.local/share/rrmj`).
+    pub fn from_env() -> Self {
+        Self {
+            home: std::env::var_os("HOME").map(PathBuf::from),
+            ..Self::in_dirs(&config_dir(), &data_dir())
+        }
+    }
+}
+
+/// `$XDG_CONFIG_HOME/rrmj` or `~/.config/rrmj`.
+fn config_dir() -> PathBuf {
+    if let Some(dir) = std::env::var_os("XDG_CONFIG_HOME") {
         return PathBuf::from(dir).join("rrmj");
     }
-    dirs_home().join(".config").join("rrmj")
-}
-
-pub fn config_path() -> PathBuf {
-    config_dir().join("config.toml")
-}
-
-pub fn keybinds_path() -> PathBuf {
-    config_dir().join("keybinds.toml")
+    home().join(".config").join("rrmj")
 }
 
 /// `$XDG_DATA_HOME/rrmj` or `~/.local/share/rrmj`.
-pub fn data_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("XDG_DATA_HOME") {
+fn data_dir() -> PathBuf {
+    if let Some(dir) = std::env::var_os("XDG_DATA_HOME") {
         return PathBuf::from(dir).join("rrmj");
     }
-    dirs_home().join(".local").join("share").join("rrmj")
+    home().join(".local").join("share").join("rrmj")
 }
 
-/// All match recordings (in-progress and finished) live in one directory.
-pub fn recordings_dir() -> PathBuf {
-    data_dir().join("recordings")
-}
-
-/// Community / player scenario packs (`scenarios_dir` in config).
-pub fn scenarios_dir() -> PathBuf {
-    data_dir().join("scenarios")
-}
-
-fn dirs_home() -> PathBuf {
-    std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."))
+fn home() -> PathBuf {
+    std::env::var_os("HOME").map_or_else(|| PathBuf::from("."), PathBuf::from)
 }

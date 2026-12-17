@@ -4,8 +4,12 @@
 #   $XDG_CONFIG_HOME/rrmj/config.toml
 #   ~/.config/rrmj/config.toml
 #
-# Override path at launch:
+# Override path at launch (the file must exist), or use no file at all:
 #   rrmj-ratatui --config /path/to/config.toml
+#   rrmj-ratatui --no-config
+#
+# A key the game doesn't know, or a value out of range, is an error that names
+# the file, the line and the key. The values below are the defaults.
 #
 # Settings changed in the in-game Settings screen are written back to this file
 # when you press Esc.
@@ -97,3 +101,8 @@ response_timer_ms = 5000
 # Copy or symlink JSON packs into this directory, or press i in Scenarios to import.
 #
 # scenarios_dir = "~/rrmj/scenarios"
+
+# ---------------------------------------------------------------------------
+# log_level — how much the log records
+# ---------------------------------------------------------------------------
+log_level = "info"

@@ -19,6 +19,11 @@ All notable changes to this project will be documented in this file.
 - The terminal client's binary is now `rrmj-ratatui`, and the rules engine crate is
   `rrmj-core` (they were `rrmj` and `librrmj`). Config and data stay where they were, in
   `~/.config/rrmj/` and `~/.local/share/rrmj/`.
+- `config.toml` is checked when read: an unknown key or a value out of range is an error
+  naming the file, the line and the key (unknown keys were ignored), and `--config` or
+  `--keybinds` naming a missing file is an error (the defaults were used). The keys of
+  older versions (`saves_dir`, `reaction_pass_delay_ms`) still read. New `--no-config`
+  starts with the built-in defaults and saves nothing.
 
 ### Fixed
 

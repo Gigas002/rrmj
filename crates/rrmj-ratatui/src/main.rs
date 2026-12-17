@@ -21,10 +21,10 @@ use crate::error::AppError;
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    let settings = match settings::Settings::resolve(&cli) {
+    let settings = match settings::Settings::load(&cli, config::Locations::from_env()) {
         Ok(settings) => settings,
         Err(err) => {
-            eprintln!("{err}");
+            eprintln!("error: {err}");
             return ExitCode::from(1);
         }
     };
@@ -39,7 +39,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(err) => {
-            eprintln!("{err}");
+            eprintln!("error: {err}");
             ExitCode::from(1)
         }
     }

@@ -33,12 +33,17 @@ Before the restructure the plan was a list of phases; it is kept whole at
 **Commands**
 
 ```text
-rrmj-ratatui [--config PATH] [--keybinds PATH] [--log-file PATH]   play in the terminal
+rrmj-ratatui [--config PATH | --no-config] [--keybinds PATH] [--log-file PATH]   play in the terminal
 ```
 
-`--log-file` arrives with step R.9; until then the frontend logs to stderr.
+`--log-file` arrives with step R.9; until then the frontend logs to stderr. A file named by
+`--config` or `--keybinds` must exist; the default ones are read if they exist;
+`--no-config` reads none, and the Settings screen then saves nothing.
 
-**Config** (`~/.config/rrmj/config.toml`, all optional; `examples/config.toml`)
+**Config** (`~/.config/rrmj/config.toml`, all optional; `examples/config.toml`). An unknown
+key or a value out of range is an error naming the file, line and key. Keys of older
+versions still read: `saves_dir` (`recordings_dir`), `reaction_pass_delay_ms`
+(`response_timer_ms`).
 
 | Key | Default | Meaning | Flag |
 | --- | ------- | ------- | ---- |
