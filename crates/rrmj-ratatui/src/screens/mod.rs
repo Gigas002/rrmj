@@ -11,6 +11,8 @@
 //! - [`settings`]: the preferences.
 //! - [`table`]: the match in play.
 //! - [`replay`]: a finished match played back.
+//! - [`help`]: the keys, over any screen.
+//! - [`rules`]: the riichi cheatsheet, over any screen.
 //! - [`pause`]: the pause menu over the table.
 //! - [`path_prompt`]: a file path typed in a dialog (save a match, import a scenario).
 //! - [`scores`]: the standings over the table.
@@ -19,6 +21,7 @@
 //! - [`match_over`]: the match's final scores.
 
 pub mod hand_result;
+pub mod help;
 pub mod main_menu;
 pub mod match_over;
 pub mod new_game;
@@ -28,6 +31,7 @@ pub mod recommendations;
 pub mod recordings;
 pub mod replay;
 pub mod resume;
+pub mod rules;
 pub mod scenarios;
 pub mod scores;
 pub mod settings;

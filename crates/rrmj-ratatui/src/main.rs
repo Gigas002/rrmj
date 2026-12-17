@@ -7,7 +7,6 @@ mod cli;
 mod config;
 mod error;
 
-mod draw;
 mod logger;
 mod paths;
 mod screens;

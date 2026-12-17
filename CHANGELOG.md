@@ -33,11 +33,11 @@ All notable changes to this project will be documented in this file.
   directive), and `RUST_LOG` is no longer read.
 - The hints of the menus, of the new-game, seat-picker and Settings dialogs, of the
   table's actions bar and status line, of the replay's status line and event log, and of
-  the pause menu, the path prompts, the scores, the recommendations, the hand result and
-  the match-over popup name the keys bound in `keybinds.toml` (they always said `↑/↓`,
-  `←/→`, `space`, `enter`, `esc`, `m`, `s`, `e`, `tab`), and the lists of saves, replays
-  and scenarios show their back key; the quit key now also quits from an empty scenario
-  list.
+  the pause menu, the path prompts, the scores, the recommendations, the hand result, the
+  match-over popup and the help name the keys bound in `keybinds.toml` (they always said
+  `↑/↓`, `←/→`, `space`, `enter`, `esc`, `m`, `s`, `e`, `tab`), and the lists of saves,
+  replays and scenarios show their back key; the quit key now also quits from an empty
+  scenario list.
 
 ### Fixed
 

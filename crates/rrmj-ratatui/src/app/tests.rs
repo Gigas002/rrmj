@@ -318,3 +318,24 @@ fn a_replay_opens_from_its_list_steps_and_goes_back() {
     assert_eq!(app.screen, Screen::MainMenu);
     assert!(app.replay.is_none());
 }
+
+#[test]
+fn the_help_knows_the_screen_under_it_and_y_opens_the_rules() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app_with_match(dir.path());
+    press(&mut app, KeyCode::Char('h'));
+    assert!(
+        matches!(app.reference, Some(Reference::Help(help)) if help.context() == HelpContext::Table)
+    );
+    press(&mut app, KeyCode::Esc);
+    assert!(app.reference.is_none());
+    assert!(
+        app.overlay.is_none(),
+        "Esc closed the help, not opened the pause menu"
+    );
+
+    press(&mut app, KeyCode::Char('y'));
+    assert!(matches!(app.reference, Some(Reference::Rules(_))));
+    press(&mut app, KeyCode::Char('y'));
+    assert!(app.reference.is_none());
+}

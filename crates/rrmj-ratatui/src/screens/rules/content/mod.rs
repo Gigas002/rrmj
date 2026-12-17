@@ -1,4 +1,5 @@
-//! Riichi cheatsheet for the `?` overlay — layout mirrors `examples/cs.png`.
+//! The riichi cheatsheet the rules overlay shows: its lines, each with what kind of line
+//! it is and the section tone it is drawn in. The layout mirrors `examples/cs.png`.
 
 mod reference;
 mod scoring;

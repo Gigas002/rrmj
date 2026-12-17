@@ -385,3 +385,7 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
 - [x] R.15 Screen `replay` (the playback, the seat shown and the log's scroll; `update`
   brings it to the clock, its keys step and seek), its view model reading the board through
   `playfield`; the old `app/replay_review` and `draw/replay_review` are gone.
+- [ ] R.16 Overlays `help` (its sections from a `Context`: the screen under it) and `rules`
+  (the cheatsheet as its `content/`), held as one `reference` over everything; `App::draw`
+  routes the drawing and `draw/` is gone. The help's "Resume setup" section went with it:
+  dialogs take keys before the help key, so it was never shown.

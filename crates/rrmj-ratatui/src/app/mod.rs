@@ -8,7 +8,7 @@ use std::io;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ratatui::crossterm::event::KeyEvent;
 use rrmj_core::action::Action;
 use rrmj_core::agent::PlayerView;
 use rrmj_core::event::Event as GameEvent;
@@ -16,14 +16,14 @@ use rrmj_core::state::HandPhase;
 
 use crate::error::AppError;
 use crate::settings::Settings;
-use crate::ui::input::{self, BindAction, Key, Keybinds};
+use crate::ui::input::{self, BindAction, Key};
 use crate::ui::{self, Flow};
 use crate::utils::unix_timestamp_string;
 use rrmj_app::recordings::{self, Library, RecordingEntry};
 use rrmj_app::scenarios;
 
-use crate::draw;
 use crate::screens::hand_result::{self, HandResult};
+use crate::screens::help::{self, Context as HelpContext, Help};
 use crate::screens::main_menu::{self, Item as MainMenuItem, MainMenu};
 use crate::screens::match_over::{self, MatchOver};
 use crate::screens::new_game::{self, NewGame};
@@ -33,6 +33,7 @@ use crate::screens::recommendations::{self, Recommendations};
 use crate::screens::recordings::{self as recordings_screen, Kind as RecordingsKind, Recordings};
 use crate::screens::replay::{self, Replay};
 use crate::screens::resume::{self, Kind as ResumeKind, Resume};
+use crate::screens::rules::{self, Rules};
 use crate::screens::scenarios::{self as scenarios_screen, Scenarios, Source};
 use crate::screens::scores::{self, Scores};
 use crate::screens::settings::view_model::Files as SettingsFiles;
@@ -120,6 +121,15 @@ pub enum Overlay {
     MatchOver(MatchOver),
 }
 
+/// A reference open over any screen; the match holds while one is open.
+#[derive(Debug, Clone, Copy)]
+pub enum Reference {
+    /// The keys.
+    Help(Help),
+    /// The riichi cheatsheet.
+    Rules(Rules),
+}
+
 /// The menu screen under the main menu's dialogs.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Menu {
@@ -151,9 +161,8 @@ pub struct App {
     overlay: Option<Overlay>,
     /// The final scores, shown once the last hand's result is closed.
     match_over_next: Option<[i32; 4]>,
-    help_open: bool,
-    rules_open: bool,
-    rules_scroll: usize,
+    /// The help or the cheatsheet, over everything else.
+    reference: Option<Reference>,
     status: String,
     quit: bool,
     /// Leave request waiting for its confirming second press.
@@ -182,9 +191,7 @@ impl App {
             table: Table::default(),
             overlay: None,
             match_over_next: None,
-            help_open: false,
-            rules_open: false,
-            rules_scroll: 0,
+            reference: None,
             status: String::new(),
             quit: false,
             leave_armed: None,
@@ -192,9 +199,29 @@ impl App {
         }
     }
 
-    /// Draws the whole terminal: the screen, its overlays and the status line.
     pub fn draw(&self, frame: &mut ratatui::Frame) {
-        draw::draw(frame, self, &self.theme());
+        let theme = self.theme();
+        let keys = &self.settings.keybinds;
+        match self.screen {
+            Screen::MainMenu => {
+                self.draw_menu(frame, &theme);
+                self.draw_dialog(frame, &theme);
+            }
+            Screen::Table => {
+                self.draw_table(frame, &theme);
+                self.draw_overlay(frame, &theme);
+            }
+            Screen::Replay => {
+                if let Some(replay) = self.replay.as_ref() {
+                    replay.draw(keys, &theme, frame);
+                }
+            }
+        }
+        match &self.reference {
+            None => {}
+            Some(Reference::Help(help)) => help.draw(keys, &theme, frame),
+            Some(Reference::Rules(rules)) => rules.draw(&theme, frame),
+        }
     }
 
     /// A failed action, load or file operation is shown on the status line
@@ -220,10 +247,8 @@ impl App {
     }
 
     fn tick_action_timers(&mut self) -> Result<(), AppError> {
-        let covered = self.screen != Screen::Table
-            || self.overlay.is_some()
-            || self.help_open
-            || self.rules_open;
+        let covered =
+            self.screen != Screen::Table || self.overlay.is_some() || self.reference.is_some();
         let now = self.now;
         let Some(session) = self.session.as_mut() else {
             return Ok(());
@@ -451,11 +476,9 @@ impl App {
         if over_play {
             return self.handle_overlay(key);
         }
-        if self.help_open {
-            return self.handle_help_key(key);
-        }
-        if self.rules_open {
-            return self.handle_rules_key(key);
+        if self.reference.is_some() {
+            self.handle_reference(key);
+            return Ok(());
         }
         if self.dialog.is_some() {
             return self.handle_dialog(key);
@@ -463,14 +486,13 @@ impl App {
 
         let action = self.settings.keybinds.action_for(&key);
         if matches!(action, Some(BindAction::Help)) {
-            self.help_open = true;
+            self.reference = Some(Reference::Help(Help::new(self.help_context())));
             return Ok(());
         }
         let rules_hotkey = matches!(action, Some(BindAction::RulesReference))
-            || (key.code == KeyCode::Char('y') && key.modifiers == KeyModifiers::empty());
+            || rules::is_y(Key::new(key.code, key.modifiers));
         if rules_hotkey {
-            self.rules_open = true;
-            self.rules_scroll = 0;
+            self.reference = Some(Reference::Rules(Rules::default()));
             return Ok(());
         }
         if matches!(action, Some(BindAction::Scores))
@@ -497,46 +519,32 @@ impl App {
         }
     }
 
-    fn handle_help_key(&mut self, key: KeyEvent) -> Result<(), AppError> {
-        let action = self.settings.keybinds.action_for(&key);
-        if matches!(
-            action,
-            Some(BindAction::Help) | Some(BindAction::Back) | Some(BindAction::Quit)
-        ) {
-            self.help_open = false;
+    /// The screen under the help, whose keys it adds.
+    fn help_context(&self) -> HelpContext {
+        match (self.screen, &self.menu) {
+            (Screen::Table, _) => HelpContext::Table,
+            (Screen::Replay, _) => HelpContext::Replay,
+            (Screen::MainMenu, Menu::Scenarios(list)) => match list.source() {
+                Source::Player(_) => HelpContext::Scenarios,
+                #[cfg(feature = "debug-menu")]
+                Source::Debug => HelpContext::DebugScenarios,
+            },
+            (Screen::MainMenu, _) => HelpContext::Menu,
         }
-        Ok(())
     }
 
-    fn handle_rules_key(&mut self, key: KeyEvent) -> Result<(), AppError> {
-        let action = self.settings.keybinds.action_for(&key);
-        let close = matches!(
-            action,
-            Some(BindAction::RulesReference) | Some(BindAction::Back) | Some(BindAction::Quit)
-        ) || (key.code == KeyCode::Char('y') && key.modifiers == KeyModifiers::empty());
+    /// Hands `key` to the open help or cheatsheet.
+    fn handle_reference(&mut self, key: KeyEvent) {
+        let key = Key::new(key.code, key.modifiers);
+        let keys = &self.settings.keybinds;
+        let close = match &mut self.reference {
+            None => false,
+            Some(Reference::Help(help)) => help.key(key, keys) == help::Outcome::Close,
+            Some(Reference::Rules(rules)) => rules.key(key, keys) == rules::Outcome::Close,
+        };
         if close {
-            self.rules_open = false;
-            return Ok(());
+            self.reference = None;
         }
-        let page = 12usize;
-        match key.code {
-            KeyCode::Up => {
-                self.rules_scroll = self.rules_scroll.saturating_sub(1);
-            }
-            KeyCode::Down => {
-                let max = draw::rules_line_count().saturating_sub(1);
-                self.rules_scroll = (self.rules_scroll + 1).min(max);
-            }
-            KeyCode::PageUp => {
-                self.rules_scroll = self.rules_scroll.saturating_sub(page);
-            }
-            KeyCode::PageDown => {
-                let max = draw::rules_line_count().saturating_sub(1);
-                self.rules_scroll = (self.rules_scroll + page).min(max);
-            }
-            _ => {}
-        }
-        Ok(())
     }
 
     /// Hands `key` to the menu screen and acts on what it asks for.
@@ -654,11 +662,6 @@ impl App {
         };
         self.menu = Menu::Scenarios(Scenarios::new(source, entries));
         Ok(())
-    }
-
-    /// The menu screen shown while no match or replay is.
-    pub fn menu(&self) -> &Menu {
-        &self.menu
     }
 
     /// Draws the menu screen.
@@ -850,11 +853,6 @@ impl App {
         }
     }
 
-    /// Whether the seat picker for a save or a scenario is open.
-    pub fn resume_open(&self) -> bool {
-        matches!(&self.dialog, Some(Dialog::Resume(picker)) if matches!(picker.kind(), ResumeKind::Save | ResumeKind::Scenario))
-    }
-
     fn confirm_load_game(&mut self, load: ResumeSetup) -> Result<(), AppError> {
         let human = load.selected_seat;
         let saved_human_seat = load.saved_human_seat;
@@ -1005,35 +1003,8 @@ impl App {
 
     // --- accessors for UI ---
 
-    pub const fn screen(&self) -> Screen {
-        self.screen
-    }
-
-    pub fn keybinds(&self) -> &Keybinds {
-        &self.settings.keybinds
-    }
-
     pub fn theme(&self) -> Theme {
         Theme::named(&self.settings.theme)
-    }
-
-    /// Draws the replay being watched.
-    pub fn draw_replay(&self, frame: &mut ratatui::Frame, theme: &Theme) {
-        if let Some(replay) = self.replay.as_ref() {
-            replay.draw(&self.settings.keybinds, theme, frame);
-        }
-    }
-
-    pub const fn help_open(&self) -> bool {
-        self.help_open
-    }
-
-    pub const fn rules_open(&self) -> bool {
-        self.rules_open
-    }
-
-    pub const fn rules_scroll(&self) -> usize {
-        self.rules_scroll
     }
 
     pub fn is_human_pending(&self) -> bool {
