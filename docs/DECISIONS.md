@@ -242,6 +242,18 @@ setting that never applies; passing the locations keeps tests off the real `HOME
 **Alternatives**: warn about unknown keys and go on (a warning on a terminal the game is
 about to take over is never read).
 
+### 2026-12-17 The terminal frontend logs to a file, or not at all
+
+**Decision**: `rrmj-ratatui` appends its log to the file `--log-file` or `log_file` names
+and logs nothing without one; `log_level` is one of the five `tracing` levels, and
+`RUST_LOG` is not read. A log file that can't be opened is bad usage (exit 2).
+`tracing-subscriber` is built with only `fmt` and `std`, no `env-filter` or `ansi`.
+**Why**: ARCHITECTURE.md §5 (a UI logs to a file only: the log was drawn over the game,
+AUDIT.md §1) and §3.3 (behaviour is set by flags and the config, not the environment);
+fewer dependencies. **Alternatives**: a default log file under `$XDG_STATE_HOME/rrmj/` (a
+file that grows unasked, for a log few players read); keeping `RUST_LOG` (a second way to
+configure, outside the rules).
+
 ### `rand` for the wall and the AI
 
 **Decision**: `rand` shuffles the wall and drives the AI's choices, from a seed the match

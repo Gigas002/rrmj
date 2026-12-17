@@ -36,7 +36,8 @@ fn default_settings_values() {
     assert_eq!(settings.cpu_step_delay_ms, DEFAULT_CPU_MS);
     assert_eq!(settings.turn_timer_ms, DEFAULT_TURN_MS);
     assert_eq!(settings.response_timer_ms, DEFAULT_RESPONSE_MS);
-    assert_eq!(settings.log_level, "info");
+    assert_eq!(settings.log_level, tracing::Level::INFO);
+    assert_eq!(settings.log_file, None, "no log by default");
     assert_eq!(settings.config_path, None, "the defaults save nowhere");
 }
 
@@ -45,7 +46,7 @@ fn the_example_config_is_the_defaults() {
     let text = include_str!("../../../../examples/config.toml");
     let file = FileConfig::parse(text, Path::new("examples/config.toml")).unwrap();
     assert_eq!(
-        Settings::resolve(&file, no_sources()).unwrap(),
+        Settings::resolve(&cli(&[]), &file, no_sources()).unwrap(),
         Settings::default()
     );
 }
@@ -105,7 +106,7 @@ log_level = "debug"
     assert_eq!(settings.turn_timer_ms, 30_000, "not a preset: the default");
     assert_eq!(settings.response_timer_ms, 3000);
     assert_eq!(settings.resolved_recordings_dir(), Path::new("/r"));
-    assert_eq!(settings.log_level, "debug");
+    assert_eq!(settings.log_level, tracing::Level::DEBUG);
     assert_eq!(
         settings.rules_profile,
         RulesProfileId::Standard,
@@ -193,4 +194,31 @@ fn saving_keeps_the_data_directories() {
     assert_eq!(loaded.recordings_dir, settings.recordings_dir);
     assert_eq!(loaded.scenarios_dir, settings.scenarios_dir);
     assert_eq!(loaded.theme.as_deref(), Some("default"));
+}
+
+#[test]
+fn the_log_file_flag_overrides_its_key_and_is_never_saved() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.toml");
+    std::fs::write(&path, "log_file = \"/from/config.log\"").unwrap();
+    let named = ["--config", path.to_str().unwrap()];
+    let from_key = Settings::load(&cli(&named), locations(dir.path())).unwrap();
+    assert_eq!(
+        from_key.log_file.as_deref(),
+        Some(Path::new("/from/config.log"))
+    );
+
+    let args = [named[0], named[1], "--log-file", "/from/flag.log"];
+    let from_flag = Settings::load(&cli(&args), locations(dir.path())).unwrap();
+    assert_eq!(
+        from_flag.log_file.as_deref(),
+        Some(Path::new("/from/flag.log"))
+    );
+    from_flag.save_config().unwrap();
+    let saved = FileConfig::read_required(&path).unwrap();
+    assert_eq!(
+        saved.log_file.as_deref(),
+        Some(Path::new("/from/config.log"))
+    );
+    assert_eq!(saved.log_level, Some(tracing::Level::INFO));
 }

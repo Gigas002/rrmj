@@ -35,3 +35,9 @@ fn no_config_excludes_a_config_path() {
     );
     assert!(Cli::try_parse_from(["rrmj-ratatui", "--no-config", "--config", "x"]).is_err());
 }
+
+#[test]
+fn parses_a_log_file() {
+    let cli = Cli::try_parse_from(["rrmj-ratatui", "--log-file", "/l/rrmj.log"]).unwrap();
+    assert_eq!(cli.log_file.as_deref(), Some(Path::new("/l/rrmj.log")));
+}

@@ -25,7 +25,7 @@ use crate::settings::Settings;
 fn main() -> ExitCode {
     let cli = Cli::parse();
     let outcome = Settings::load(&cli, Locations::from_env()).and_then(|settings| {
-        logger::init(&settings);
+        logger::init(&settings)?;
         app::run(settings)
     });
     match outcome {

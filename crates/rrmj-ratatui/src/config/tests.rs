@@ -23,6 +23,7 @@ response_timer_ms = 3000
 recordings_dir = "/r"
 scenarios_dir = "/s"
 log_level = "debug"
+log_file = "/l/rrmj.log"
 "#,
     )
     .unwrap();
@@ -35,7 +36,8 @@ log_level = "debug"
     assert_eq!(cfg.response_timer_ms, Some(3000));
     assert_eq!(cfg.recordings_dir.as_deref(), Some(Path::new("/r")));
     assert_eq!(cfg.scenarios_dir.as_deref(), Some(Path::new("/s")));
-    assert_eq!(cfg.log_level.as_deref(), Some("debug"));
+    assert_eq!(cfg.log_level, Some(tracing::Level::DEBUG));
+    assert_eq!(cfg.log_file.as_deref(), Some(Path::new("/l/rrmj.log")));
 }
 
 #[test]
@@ -73,6 +75,7 @@ fn values_out_of_range_name_their_key() {
         ),
         ("human_seat = 4", "human_seat: 4 is not a seat"),
         ("human_seat = -1", "human_seat: -1 is not a seat"),
+        (r#"log_level = "loud""#, "log_level: unknown level 'loud'"),
         ("turn_timer_ms = -5", "line 1"),
         ("turn_timer_ms = \"slow\"", "line 1"),
     ] {

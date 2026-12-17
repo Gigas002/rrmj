@@ -46,6 +46,14 @@ pub enum AppError {
     /// An action needed a selected entry and there was none.
     #[error("no {0} selected")]
     NothingSelected(&'static str),
+    /// The log file can't be opened.
+    #[error("cannot open the log file {}: {source}", path.display())]
+    LogFile {
+        /// The file.
+        path: PathBuf,
+        /// Why.
+        source: std::io::Error,
+    },
     /// Standard input or output isn't a terminal.
     #[error("rrmj-ratatui needs a terminal")]
     NoTerminal,
@@ -53,10 +61,14 @@ pub enum AppError {
 
 impl AppError {
     /// The exit code: 2 for bad usage (a config or keybinds file that is wrong or can't be
-    /// read, no terminal), 1 for a failure.
+    /// read, a log file that can't be opened, no terminal), 1 for a failure.
     pub fn exit_code(&self) -> u8 {
         match self {
-            Self::Read { .. } | Self::Keybinds { .. } | Self::Config { .. } | Self::NoTerminal => 2,
+            Self::Read { .. }
+            | Self::Keybinds { .. }
+            | Self::Config { .. }
+            | Self::LogFile { .. }
+            | Self::NoTerminal => 2,
             Self::Engine(_) | Self::App(_) | Self::Terminal(_) | Self::NothingSelected(_) => 1,
         }
     }

@@ -47,8 +47,11 @@ pub struct FileConfig {
     pub recordings_dir: Option<PathBuf>,
     /// `scenarios_dir`.
     pub scenarios_dir: Option<PathBuf>,
-    /// `log_level`.
-    pub log_level: Option<String>,
+    /// `log_level`: `error`, `warn`, `info`, `debug` or `trace`.
+    #[serde(default, deserialize_with = "log_level")]
+    pub log_level: Option<tracing::Level>,
+    /// `log_file`: where the log goes; no log without one.
+    pub log_file: Option<PathBuf>,
 }
 
 impl FileConfig {
@@ -152,6 +155,31 @@ fn seat<'de, D: Deserializer<'de>>(d: D) -> Result<Option<usize>, D::Error> {
         _ => Err(D::Error::custom(format!(
             "human_seat: {seat} is not a seat (0-3)"
         ))),
+    }
+}
+
+fn log_level<'de, D: Deserializer<'de>>(d: D) -> Result<Option<tracing::Level>, D::Error> {
+    let name = String::deserialize(d)?;
+    parse_log_level(&name)
+        .map(Some)
+        .map_err(|detail| D::Error::custom(format!("log_level: {detail}")))
+}
+
+/// `error`, `warn`, `info`, `debug` or `trace`, in any case.
+///
+/// # Errors
+///
+/// A message naming the value and the ones expected.
+pub fn parse_log_level(name: &str) -> Result<tracing::Level, String> {
+    match name.to_ascii_lowercase().as_str() {
+        "error" => Ok(tracing::Level::ERROR),
+        "warn" => Ok(tracing::Level::WARN),
+        "info" => Ok(tracing::Level::INFO),
+        "debug" => Ok(tracing::Level::DEBUG),
+        "trace" => Ok(tracing::Level::TRACE),
+        other => Err(format!(
+            "unknown level '{other}' (expected error, warn, info, debug, or trace)"
+        )),
     }
 }
 

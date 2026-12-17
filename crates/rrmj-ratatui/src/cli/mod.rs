@@ -24,4 +24,8 @@ pub struct Cli {
     /// if it exists].
     #[arg(long, value_name = "PATH")]
     pub keybinds: Option<PathBuf>,
+
+    /// Append the log to this file [default: `log_file` in the config; no log without one].
+    #[arg(long, value_name = "PATH")]
+    pub log_file: Option<PathBuf>,
 }

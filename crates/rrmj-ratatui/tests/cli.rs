@@ -93,7 +93,39 @@ fn bad_usage_exits_2_and_help_exits_0() {
     let help = run(home.path(), &["--help"]);
     assert_eq!(help.status.code(), Some(0));
     let text = String::from_utf8(help.stdout).unwrap();
-    for flag in ["--config", "--no-config", "--keybinds"] {
+    for flag in ["--config", "--no-config", "--keybinds", "--log-file"] {
         assert!(text.contains(flag), "{flag} in:\n{text}");
     }
+}
+
+#[test]
+fn nothing_is_logged_to_the_terminal() {
+    let home = tempfile::tempdir().unwrap();
+    write_default(home.path(), "config.toml", "log_level = \"debug\"\n");
+    let o = run(home.path(), &[]);
+    assert_eq!(String::from_utf8(o.stdout.clone()).unwrap(), "");
+    assert_eq!(stderr(&o), "error: rrmj-ratatui needs a terminal\n");
+}
+
+#[test]
+fn the_log_goes_to_the_file_named() {
+    let home = tempfile::tempdir().unwrap();
+    write_default(home.path(), "config.toml", "log_level = \"debug\"\n");
+    let o = run(home.path(), &["--log-file", "rrmj.log"]);
+    assert_eq!(stderr(&o), "error: rrmj-ratatui needs a terminal\n");
+    let log = std::fs::read_to_string(home.path().join("rrmj.log")).unwrap();
+    assert!(log.contains("DEBUG") && log.contains("starting"), "{log}");
+    assert!(!log.contains('\u{1b}'), "no colour codes in a file: {log}");
+}
+
+#[test]
+fn a_log_file_that_cannot_be_opened_is_bad_usage() {
+    let home = tempfile::tempdir().unwrap();
+    let o = run(home.path(), &["--log-file", "no/such/dir/rrmj.log"]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(
+        stderr(&o).starts_with("error: cannot open the log file no/such/dir/rrmj.log: "),
+        "{}",
+        stderr(&o)
+    );
 }

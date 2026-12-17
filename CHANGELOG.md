@@ -9,6 +9,8 @@ All notable changes to this project will be documented in this file.
 - Contributor tooling from the rust template: `scripts/gates.sh` runs every check CI runs,
   `scripts/check_crates.py` enforces the crate rules, plus stress, coverage and measurement
   scripts, issue forms and a pull request template.
+- `--log-file PATH` and the `log_file` key: where the log is appended. Without one, nothing
+  is logged.
 
 ### Changed
 
@@ -27,6 +29,8 @@ All notable changes to this project will be documented in this file.
 - Exit code 2 (was 1) for a config or keybinds file that is wrong or can't be read, and
   for running without a terminal, which is now checked before the screen is touched; errors
   print as one line starting with `error: `.
+- `log_level` is one of `error`, `warn`, `info`, `debug`, `trace` (it took a filter
+  directive), and `RUST_LOG` is no longer read.
 
 ### Fixed
 
@@ -34,3 +38,5 @@ All notable changes to this project will be documented in this file.
   `config.toml`, and a path containing a quote no longer makes the file unreadable.
 - An unknown action in `keybinds.toml` is reported with the file's path (it said
   `<keybinds>`).
+- The log no longer prints over the game: it went to the terminal the game draws on, so a
+  failed replay write, or any line at `RUST_LOG=debug`, garbled the screen.

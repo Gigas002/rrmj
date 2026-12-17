@@ -36,7 +36,7 @@ Before the restructure the plan was a list of phases; it is kept whole at
 rrmj-ratatui [--config PATH | --no-config] [--keybinds PATH] [--log-file PATH]   play in the terminal
 ```
 
-`--log-file` arrives with step R.9; until then the frontend logs to stderr. A file named by
+The log goes to `--log-file` (or `log_file`) only; without one there is no log. A file named by
 `--config` or `--keybinds` must exist; the default ones are read if they exist;
 `--no-config` reads none, and the Settings screen then saves nothing.
 
@@ -56,8 +56,8 @@ versions still read: `saves_dir` (`recordings_dir`), `reaction_pass_delay_ms`
 | `response_timer_ms` | `5000` | Time to answer a discard (0 = off, 1, 3, 5, 10, 15 s) | |
 | `recordings_dir` | `~/.local/share/rrmj/recordings` | Saves and replays | |
 | `scenarios_dir` | `~/.local/share/rrmj/scenarios` | Scenario packs | |
-| `log_level` | `"info"` | Log filter | |
-| `log_file` | none: no log | Where the log goes (step R.9) | `--log-file` |
+| `log_level` | `"info"` | How much the log records: `error`, `warn`, `info`, `debug`, `trace` | |
+| `log_file` | none: no log | Where the log goes, appended | `--log-file` |
 
 `keybinds.toml` (`examples/keybinds.toml`) maps actions to keys, section by section.
 
@@ -278,7 +278,7 @@ done before the restructure.
 - [x] R.7 `rrmj-app`: `playback/` from `ReplayReview`, autoplay on the clock.
 - [x] R.8 `rrmj-ratatui-ui`: tokens, atoms and molecules, each in its folder with tests on
   a buffer; the frontend's `theme/` and shared widgets go; done when `missing` is empty.
-- [ ] R.9 Frontend infrastructure: config through `serde` with `deny_unknown_fields`
+- [x] R.9 Frontend infrastructure: config through `serde` with `deny_unknown_fields`
   (legacy keys as aliases) and `examples/config.toml` tested against the defaults;
   settings resolution; logging to `--log-file` only; `error/` with exit codes (2 for bad
   config and no terminal); slim `main`; tests: precedence, a typo names its key, no
@@ -353,3 +353,6 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
 - [x] R.7 `rrmj-app`: replay playback (`Playback`) on the clock.
 - [x] R.8 `rrmj-ratatui-ui`: the design system (theme and tone tokens, eight atoms, six
   molecules); the frontend draws tiles, badges, the wall meter and dialogs with it.
+- [x] R.9 Frontend infrastructure: a strict config, `--no-config`, `Locations` passed down,
+  exit code 2 for bad usage and no terminal, a slim `main`, the log in `--log-file` only;
+  `tests/cli.rs` runs the binary.

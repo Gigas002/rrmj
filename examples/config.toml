@@ -105,4 +105,13 @@ response_timer_ms = 5000
 # ---------------------------------------------------------------------------
 # log_level — how much the log records
 # ---------------------------------------------------------------------------
+# One of: "error" | "warn" | "info" | "debug" | "trace"
 log_level = "info"
+
+# ---------------------------------------------------------------------------
+# log_file — where the log goes (optional)
+# ---------------------------------------------------------------------------
+# Default: none, and then nothing is logged. The log is appended to this file,
+# never shown on the terminal the game draws on. --log-file overrides it.
+#
+# log_file = "/path/to/rrmj.log"

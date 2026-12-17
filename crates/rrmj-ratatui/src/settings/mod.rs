@@ -41,8 +41,12 @@ pub struct Settings {
     pub recordings_dir: Option<PathBuf>,
     /// `scenarios_dir` as configured.
     pub scenarios_dir: Option<PathBuf>,
-    /// The log filter.
-    pub log_level: String,
+    /// How much the log records.
+    pub log_level: tracing::Level,
+    /// Where the log goes: `--log-file`, else `log_file`; no log without one.
+    pub log_file: Option<PathBuf>,
+    /// `log_file` as the config file has it, which saving writes back (never the flag's).
+    pub configured_log_file: Option<PathBuf>,
     /// Where the Settings screen saves; `None` with `--no-config`: nothing is saved.
     pub config_path: Option<PathBuf>,
     /// Where the keybinds came from (or would, when there is no file).
@@ -67,7 +71,9 @@ impl Default for Settings {
             response_timer_ms: DEFAULT_RESPONSE_MS,
             recordings_dir: None,
             scenarios_dir: None,
-            log_level: "info".into(),
+            log_level: tracing::Level::INFO,
+            log_file: None,
+            configured_log_file: None,
             config_path: None,
             keybinds_path: PathBuf::new(),
             keybinds: Keybinds::default_map(),
@@ -93,6 +99,7 @@ impl Settings {
             .unwrap_or_else(|| locations.keybinds.clone());
         let keybinds = Keybinds::load(&keybinds_path, cli.keybinds.is_some())?;
         Self::resolve(
+            cli,
             &file,
             Sources {
                 config_path,
@@ -103,12 +110,13 @@ impl Settings {
         )
     }
 
-    /// Merges `file` over the defaults: a key overrides its default.
+    /// Merges `cli` and `file` over the defaults: a flag overrides its key, a key its
+    /// default.
     ///
     /// # Errors
     ///
     /// [`AppError::Config`] when the file names a rules profile this build doesn't have.
-    pub fn resolve(file: &FileConfig, sources: Sources) -> Result<Self, AppError> {
+    pub fn resolve(cli: &Cli, file: &FileConfig, sources: Sources) -> Result<Self, AppError> {
         let defaults = Self::default();
         if let Some(profile) = file.rules_profile {
             RulesRegistry::get(profile).map_err(|err| AppError::Config {
@@ -134,7 +142,9 @@ impl Settings {
                 .map_or(defaults.response_timer_ms, normalize_response),
             recordings_dir: file.recordings_dir.clone(),
             scenarios_dir: file.scenarios_dir.clone(),
-            log_level: file.log_level.clone().unwrap_or(defaults.log_level),
+            log_level: file.log_level.unwrap_or(defaults.log_level),
+            log_file: cli.log_file.clone().or_else(|| file.log_file.clone()),
+            configured_log_file: file.log_file.clone(),
             config_path: sources.config_path,
             keybinds_path: sources.keybinds_path,
             keybinds: sources.keybinds,
@@ -167,10 +177,6 @@ impl Settings {
 
     pub fn rules_config(&self) -> RulesConfig {
         RulesConfig::default_for(self.rules_profile)
-    }
-
-    pub fn log_level(&self) -> &str {
-        &self.log_level
     }
 
     /// Writes the settings the Settings screen changes, and the data directories, to the
@@ -206,7 +212,8 @@ impl Settings {
             response_timer_ms: self.response_timer_ms,
             recordings_dir: self.recordings_dir.as_deref(),
             scenarios_dir: self.scenarios_dir.as_deref(),
-            log_level: &self.log_level,
+            log_level: self.log_level.as_str().to_ascii_lowercase(),
+            log_file: self.configured_log_file.as_deref(),
         };
         Ok(format!(
             "# rrmj-ratatui settings: see examples/config.toml for every key.\n\n{}",
@@ -229,7 +236,9 @@ struct SavedConfig<'a> {
     recordings_dir: Option<&'a Path>,
     #[serde(skip_serializing_if = "Option::is_none")]
     scenarios_dir: Option<&'a Path>,
-    log_level: &'a str,
+    log_level: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    log_file: Option<&'a Path>,
 }
 
 /// Where the settings came from: the config file (if any), the keybinds and the default
