@@ -298,7 +298,7 @@ done before the restructure.
   `match_over`.
 - [x] R.15 Screen `replay`.
 - [x] R.16 Overlays `help` and `rules`; the old `app/` state machine and `draw/` are gone.
-- [ ] R.17 Integration tests of the binary (no terminal, a bad config, `--help`).
+- [x] R.17 Integration tests of the binary (no terminal, a bad config, `--help`).
 - [ ] R.18 Every public item of `rrmj-core` documented; its `missing_docs` allowance goes.
 - [ ] R.19 Docs pass: README, every crate README, ARCHITECTURE.md §0, REPLAY.md's API
   section; verified by hand in a pseudo-terminal (phase 5 of the workflow).
@@ -391,3 +391,7 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
   dialogs take keys before the help key, so it was never shown. `App` is the root, in
   `app/` split by what outcomes touch: `menus/`, `play/`, `replay/`, `scenarios/`, `debug/`
   (DECISIONS.md, 2026-12-18); `app/mod.rs` keeps `run` and the routing.
+- [x] R.17 `tests/cli.rs` runs the binary with a cleared environment and a temporary HOME:
+  no terminal, config and keybinds errors (named file, line and key; a named file that is
+  missing; `--no-config`), bad usage and `--help`, `--version`, the log file, and the
+  shipped `examples/config.toml` and `examples/keybinds.toml` accepted.

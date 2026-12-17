@@ -129,3 +129,35 @@ fn a_log_file_that_cannot_be_opened_is_bad_usage() {
         stderr(&o)
     );
 }
+
+#[test]
+fn version_exits_0_and_names_the_version() {
+    let home = tempfile::tempdir().unwrap();
+    let o = run(home.path(), &["--version"]);
+    assert_eq!(o.status.code(), Some(0));
+    let text = String::from_utf8(o.stdout).unwrap();
+    assert_eq!(
+        text,
+        format!("rrmj-ratatui {}\n", env!("CARGO_PKG_VERSION"))
+    );
+}
+
+#[test]
+fn the_example_config_and_keybinds_are_accepted() {
+    let home = tempfile::tempdir().unwrap();
+    let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    let config = examples.join("config.toml");
+    let keybinds = examples.join("keybinds.toml");
+    let o = run(
+        home.path(),
+        &[
+            "--config",
+            config.to_str().unwrap(),
+            "--keybinds",
+            keybinds.to_str().unwrap(),
+        ],
+    );
+    // Both files load: only the missing terminal stops it.
+    assert_eq!(stderr(&o), "error: rrmj-ratatui needs a terminal\n");
+    assert_eq!(o.status.code(), Some(2));
+}
