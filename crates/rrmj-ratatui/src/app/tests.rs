@@ -106,7 +106,7 @@ fn errors_are_reported_not_fatal() {
 /// Opens the bundled scenario `name` through the Scenarios menu with keys.
 fn launch_scenario(dir: &std::path::Path, name: &str) -> App {
     let mut app = app_in(dir);
-    app.settings.scenarios_dir = Some(crate::scenarios::bundled_debug_scenarios_dir());
+    app.settings.scenarios_dir = Some(crate::paths::bundled_debug_scenarios_dir());
     app.open_scenarios_menu().expect("scenarios menu");
     let index = app
         .filtered_scenario_entries()
@@ -149,7 +149,7 @@ fn a_finished_match_scenario_shows_the_summary() {
 fn keys_in_the_scenario_seat_picker_stay_there() {
     let dir = tempfile::tempdir().unwrap();
     let mut app = app_in(dir.path());
-    app.settings.scenarios_dir = Some(crate::scenarios::bundled_debug_scenarios_dir());
+    app.settings.scenarios_dir = Some(crate::paths::bundled_debug_scenarios_dir());
     app.open_scenarios_menu().unwrap();
     press(&mut app, KeyCode::Enter);
     assert!(app.scenario_setup.is_some());

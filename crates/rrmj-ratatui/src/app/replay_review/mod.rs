@@ -5,7 +5,7 @@ use rrmj_core::replay::RecordingPlayer;
 
 use super::event_text::describe_event;
 use crate::error::AppError;
-use crate::save::RecordingEntry;
+use rrmj_app::RecordingEntry;
 
 #[cfg(test)]
 mod tests;

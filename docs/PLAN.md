@@ -261,7 +261,7 @@ done before the restructure.
 - [x] R.2 The template's rules, agent docs, skills, scripts and CI; crate rules with their
   exceptions; done when `scripts/gates.sh` passes.
 - [x] R.3 This plan, in the template's form.
-- [ ] R.4 `rrmj-app` with `clock/`, `error/`, `recordings/` (the JSON format moved out of
+- [x] R.4 `rrmj-app` with `clock/`, `error/`, `recordings/` (the JSON format moved out of
   the engine) and `scenarios/`; the frontend's `save/` and `scenarios/` go; tests:
   round-trips and migrations, listing with a broken file, atomic writes, imports; done when
   `rrmj-app` is in the workspace and `[rrmj-core]` is out of EXCEPTIONS.toml.
@@ -342,3 +342,4 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
 - [x] R.1 Crates in `crates/` (2b93c77).
 - [x] R.2 Template rules, docs and tooling.
 - [x] R.3 This plan.
+- [x] R.4 `rrmj-app`: clock, recordings (the JSON format out of the engine), scenarios.

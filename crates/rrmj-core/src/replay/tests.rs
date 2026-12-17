@@ -105,8 +105,8 @@ mod recording {
             5_000,
             RecordingMeta::default(),
         );
-        let json = recording.to_json().unwrap();
-        let decoded = GameRecording::from_json(&json).unwrap();
+        let json = serde_json::to_string_pretty(&recording).unwrap();
+        let decoded = serde_json::from_str::<GameRecording>(&json).unwrap();
         let restored = decoded.restore().unwrap();
         assert_eq!(live.snapshot(), restored.snapshot());
     }
@@ -223,7 +223,7 @@ fn ron_keeps_the_winning_tile_in_the_river() {
     use crate::state::{HandPhase, HandState};
 
     let text = include_str!("../../../../examples/scenarios/ron_on_discard.json");
-    let recording = GameRecording::from_json(text).unwrap();
+    let recording = serde_json::from_str::<GameRecording>(text).unwrap();
     let mut hand =
         HandState::from_snapshot(recording.hand.clone(), recording.rules_config.clone()).unwrap();
     let reaction = recording.hand.reaction.clone().expect("ron reaction");

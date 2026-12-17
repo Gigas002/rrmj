@@ -12,6 +12,10 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- The recordings' JSON format and their files moved from `rrmj-core` to the new `rrmj-app`
+  crate (`rrmj_app::recordings`, `rrmj_app::scenarios`); `GameRecording::to_json`,
+  `from_json`, `to_writer` and `from_reader`, and `Error::RecordingIo`, are gone from the
+  engine, which no longer depends on `serde_json`.
 - The terminal client's binary is now `rrmj-ratatui`, and the rules engine crate is
   `rrmj-core` (they were `rrmj` and `librrmj`). Config and data stay where they were, in
   `~/.config/rrmj/` and `~/.local/share/rrmj/`.

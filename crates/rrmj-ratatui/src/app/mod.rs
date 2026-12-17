@@ -47,11 +47,9 @@ use rrmj_core::state::HandPhase;
 use crate::config::cycle_theme;
 use crate::error::AppError;
 use crate::input::{BindAction, Keybinds, normalize_key_event};
-use crate::save::{
-    RecordingEntry, SavePaths, list_finished, list_in_progress, read_recording,
-    unix_timestamp_string, write_recording_async,
-};
 use crate::settings::Settings;
+use crate::utils::unix_timestamp_string;
+use rrmj_app::recordings::{self, Library, RecordingEntry};
 
 use self::path_input::PathInputAction;
 use crate::theme::Theme;
@@ -102,13 +100,13 @@ pub struct App {
     load_entries: Vec<RecordingEntry>,
     replay_entries: Vec<RecordingEntry>,
     replay_review: Option<ReplayReview>,
-    scenario_entries: Vec<crate::scenarios::ScenarioEntry>,
+    scenario_entries: Vec<rrmj_app::ScenarioEntry>,
     scenario_filter_tag: Option<String>,
     scenario_setup: Option<LoadGameSetup>,
     import_scenario: Option<PathInputDialog>,
     import_scenario_target: scenario_menu::ImportScenarioTarget,
     #[cfg(feature = "debug-menu")]
-    debug_entries: Vec<crate::scenarios::ScenarioEntry>,
+    debug_entries: Vec<rrmj_app::ScenarioEntry>,
     #[cfg(feature = "debug-menu")]
     debug_filter_tag: Option<String>,
     active_recording_id: Option<String>,
@@ -512,7 +510,7 @@ impl App {
             .as_ref()
             .map(|game| game.seed())
             .unwrap_or(0);
-        self.save_paths().recording_path(&format!("match-{seed}"))
+        self.library().path_for(&format!("match-{seed}"))
     }
 
     fn open_export_save(&mut self) {
@@ -572,9 +570,8 @@ impl App {
                     self.status = "Enter a file path to save".into();
                     return Ok(());
                 }
-                let path =
-                    crate::save::ensure_recording_extension(crate::save::resolve_user_path(&path));
-                match crate::save::write_recording(&path, &recording) {
+                let path = recordings::with_extension(crate::paths::resolve_user_path(&path));
+                match recordings::write(&path, &recording) {
                     Ok(()) => {
                         self.active_save_path = Some(path.clone());
                         self.saved_event_count =
@@ -640,10 +637,8 @@ impl App {
         Ok(())
     }
 
-    fn save_paths(&self) -> SavePaths {
-        SavePaths {
-            recordings_dir: self.settings.resolved_recordings_dir(),
-        }
+    fn library(&self) -> Library {
+        Library::new(self.settings.resolved_recordings_dir())
     }
 
     fn finalize_finished_match(&mut self) {
@@ -672,8 +667,11 @@ impl App {
         let path = self
             .active_save_path
             .clone()
-            .unwrap_or_else(|| self.save_paths().recording_path(&fallback_id));
-        write_recording_async(path, recording);
+            .unwrap_or_else(|| self.library().path_for(&fallback_id));
+        // The handle is dropped: a failure is logged by the writer.
+        if let Err(err) = recordings::write_in_background(path, &recording) {
+            tracing::warn!("{err}");
+        }
         self.active_recording_id = None;
         self.active_recording_meta = None;
         self.active_save_path = None;
@@ -931,7 +929,7 @@ impl App {
     }
 
     fn open_load_game_menu(&mut self) -> Result<(), AppError> {
-        self.load_entries = list_in_progress(&self.save_paths())?;
+        self.load_entries = self.library().list(GameStatus::InProgress)?;
         self.main_menu_mode = MainMenuMode::LoadGame;
         self.menu_index = 0;
         if self.load_entries.is_empty() {
@@ -943,7 +941,7 @@ impl App {
     }
 
     fn open_replays_menu(&mut self) -> Result<(), AppError> {
-        self.replay_entries = list_finished(&self.save_paths())?;
+        self.replay_entries = self.library().list(GameStatus::Finished)?;
         self.main_menu_mode = MainMenuMode::Replays;
         self.menu_index = 0;
         if self.replay_entries.is_empty() {
@@ -1031,7 +1029,7 @@ impl App {
                 path: self.settings.config_path.clone(),
                 detail: "no replay selected".into(),
             })?;
-        let recording = read_recording(&entry.path)?;
+        let recording = recordings::read(&entry.path)?;
         let title = recording
             .meta
             .title
@@ -1137,7 +1135,7 @@ impl App {
                 path: self.settings.config_path.clone(),
                 detail: "no save selected".into(),
             })?;
-        let recording = read_recording(&entry.path)?;
+        let recording = recordings::read(&entry.path)?;
         if recording.game_status != GameStatus::InProgress {
             self.status = "Only in-progress saves can be loaded".into();
             return Ok(());

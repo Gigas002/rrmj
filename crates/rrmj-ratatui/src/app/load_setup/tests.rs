@@ -1,13 +1,12 @@
 use rrmj_core::agent::PlayerSlot;
-use rrmj_core::replay::GameRecording;
 
 use super::LoadGameSetup;
-use crate::save::RecordingEntry;
+use rrmj_app::RecordingEntry;
 
 #[test]
 fn rejects_finished_recording_for_load() {
     let text = include_str!("../../../../../examples/scenarios/match_finished.json");
-    let recording = GameRecording::from_json(text).unwrap();
+    let recording = rrmj_app::recordings::from_json(text, "<test>").unwrap();
     assert_ne!(
         recording.game_status,
         rrmj_core::replay::GameStatus::InProgress
@@ -17,7 +16,7 @@ fn rejects_finished_recording_for_load() {
 #[test]
 fn remaps_agents_when_study_seat_chosen() {
     let text = include_str!("../../../../../examples/scenarios/dealer_tsumo.json");
-    let recording = GameRecording::from_json(text).unwrap();
+    let recording = rrmj_app::recordings::from_json(text, "<test>").unwrap();
     let entry = RecordingEntry {
         path: "test.json".into(),
         recording_id: "test".into(),

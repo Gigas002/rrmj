@@ -19,6 +19,7 @@ debug-menu = []
 
 [dependencies]
 clap.workspace = true
+rrmj-app.workspace = true
 rrmj-core = { workspace = true, features = ["ai", "serde"] }
 ratatui.workspace = true
 thiserror.workspace = true

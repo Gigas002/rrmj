@@ -2,7 +2,6 @@ use rrmj_core::action::Action;
 use rrmj_core::ai::{AiConfig, CpuAgent, Difficulty};
 use rrmj_core::event::Event;
 use rrmj_core::game::Game;
-use rrmj_core::replay::GameRecording;
 use rrmj_core::rules::RulesConfig;
 
 use super::summary_from_events;
@@ -15,7 +14,7 @@ fn play_scenario_hand(name: &str) -> Vec<Event> {
         env!("CARGO_MANIFEST_DIR")
     );
     let text = std::fs::read_to_string(path).expect("read scenario");
-    let recording = GameRecording::from_json(&text).expect("parse scenario");
+    let recording = rrmj_app::recordings::from_json(&text, "<test>").expect("parse scenario");
     let mut game = recording.restore().expect("restore scenario");
     let start = game.hand_index();
     let mut events = Vec::new();

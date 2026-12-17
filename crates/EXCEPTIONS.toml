@@ -2,8 +2,4 @@
 # exactly these violations and fails on any entry that matches none. docs/PLAN.md has the
 # steps that remove each one.
 
-missing = ["rrmj-app", "rrmj-ratatui-ui"]
-
-# The recordings' JSON format (GameRecording::from_json/to_json) moves to rrmj-app.
-[rrmj-core]
-restricted = ["serde_json"]
+missing = ["rrmj-ratatui-ui"]

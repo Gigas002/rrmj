@@ -118,7 +118,4 @@ pub enum Error {
 
     #[error("recording validation failed: {detail}")]
     InvalidRecording { detail: String },
-
-    #[error("recording I/O error: {0}")]
-    RecordingIo(#[from] std::io::Error),
 }

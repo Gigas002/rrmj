@@ -6,6 +6,8 @@ use thiserror::Error;
 pub enum AppError {
     #[error("engine: {0}")]
     Engine(#[from] rrmj_core::Error),
+    #[error(transparent)]
+    App(#[from] rrmj_app::Error),
     #[error("terminal: {0}")]
     Terminal(#[from] std::io::Error),
     #[error("keybinds at {path}: {detail}")]

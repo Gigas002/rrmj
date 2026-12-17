@@ -1,0 +1,33 @@
+# rrmj-app
+
+rrmj's use cases: everything a frontend does with the engine apart from drawing it and
+reading input, shared by `rrmj-ratatui` and any later frontend, so none of them copies that
+logic. It owns the IO the engine needs, on paths and values it is given (never a command
+line, never a config file), the recordings' JSON format, and the **ports** frontends inject:
+what a test can't use for real sits behind a small trait with a real implementation and a
+hand-written fake (docs/ARCHITECTURE.md §7.7).
+
+May depend on: `rrmj-core` ([crates/README.md](../README.md)).
+
+- [`clock`](src/clock/mod.rs): the `Clock` port, `SystemClock` and `ManualClock` (the fake
+  tests drive).
+- [`recordings`](src/recordings/mod.rs): the JSON format ([docs/REPLAY.md](../../docs/REPLAY.md))
+  with its migrations; reading and writing a recording (atomically, or in the background);
+  the `Library` of saves and replays in a directory.
+- [`scenarios`](src/scenarios/mod.rs): scenario packs in a directory: listing, tags,
+  loading from a path, importing.
+- [`text`](src/text/mod.rs): wording every frontend shows about a match.
+- [`error`](src/error/mod.rs): `Error`, naming the file each failure concerns.
+
+```rust,no_run
+use rrmj_app::Library;
+use rrmj_core::replay::GameStatus;
+
+let library = Library::new("/home/me/.local/share/rrmj/recordings".into());
+for save in library.list(GameStatus::InProgress)? {
+    println!("{}: {}", save.label, save.detail);
+}
+# Ok::<(), rrmj_app::Error>(())
+```
+
+License: GPL-3.0-only ([LICENSE](../../LICENSE)).

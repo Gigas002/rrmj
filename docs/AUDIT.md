@@ -593,7 +593,7 @@ scenario pack, save or config file (scenario packs are meant to be shared).
   checked. Add `advisories` and `bans` to CI. (Since the restructure's
   R.2, CI and `scripts/gates.sh` run the full `cargo deny check`; `cargo
   audit` is still open.)
-- [ ] **8.2** Recording input (`MatchRecording::from_json` / `validate` /
+- [ ] **8.2** Recording input (`rrmj_app::recordings::from_json` / `validate` /
   `restore`): try hostile files and check each gives an error, never a
   panic or hang:
   - seat indices ≥ 4, wrong number of players/hands, negative or huge

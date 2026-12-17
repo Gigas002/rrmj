@@ -25,7 +25,7 @@ fn scenarios_menu_active(app: &App) -> bool {
 
 fn recording_list_lines(
     app: &App,
-    entries: &[crate::save::RecordingEntry],
+    entries: &[rrmj_app::RecordingEntry],
     empty_message: &str,
     theme: &Theme,
 ) -> Vec<Line<'static>> {

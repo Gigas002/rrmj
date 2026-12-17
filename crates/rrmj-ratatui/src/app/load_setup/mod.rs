@@ -1,8 +1,8 @@
 use rrmj_core::ai::GameSetup;
 use rrmj_core::replay::GameRecording;
 
-use crate::save::RecordingEntry;
-use crate::scenarios::ScenarioEntry;
+use rrmj_app::RecordingEntry;
+use rrmj_app::ScenarioEntry;
 
 #[cfg(test)]
 mod tests;

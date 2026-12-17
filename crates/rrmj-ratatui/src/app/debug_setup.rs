@@ -3,7 +3,7 @@
 use rrmj_core::ai::GameSetup;
 use rrmj_core::replay::GameRecording;
 
-use crate::scenarios::ScenarioEntry;
+use rrmj_app::ScenarioEntry;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DebugSetupField {

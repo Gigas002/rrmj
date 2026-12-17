@@ -4,7 +4,7 @@ use super::path_input::{PathInputAction, PathInputDialog};
 use super::{App, LoadGameSetup, LoadSetupField, MainMenuMode, ResumeSetupKind, Screen, TableMode};
 use crate::error::AppError;
 use crate::input::BindAction;
-use crate::scenarios::{self, ScenarioEntry};
+use rrmj_app::scenarios::{self, ScenarioEntry};
 
 pub const SCENARIOS_MENU_INDEX: usize = 3;
 
@@ -33,7 +33,7 @@ impl App {
 
     pub(super) fn open_scenarios_menu(&mut self) -> Result<(), AppError> {
         let dir = self.settings.resolved_scenarios_dir();
-        self.scenario_entries = scenarios::list_scenarios(&dir)?;
+        self.scenario_entries = scenarios::list(&dir)?;
         self.scenario_filter_tag = None;
         self.main_menu_mode = MainMenuMode::Scenarios;
         self.menu_index = 0;
@@ -68,7 +68,7 @@ impl App {
         let dir = match target {
             ImportScenarioTarget::Player => self.settings.resolved_scenarios_dir(),
             #[cfg(feature = "debug-menu")]
-            ImportScenarioTarget::Debug => scenarios::bundled_debug_scenarios_dir(),
+            ImportScenarioTarget::Debug => crate::paths::bundled_debug_scenarios_dir(),
         };
         dir.join("import.rrmj.json")
     }
@@ -95,7 +95,7 @@ impl App {
                     self.status = "Enter a scenario file path".into();
                     return Ok(());
                 }
-                match scenarios::load_scenario_from_path(&path) {
+                match scenarios::load(&crate::paths::resolve_user_path(path.trim())) {
                     Ok((entry, recording)) => {
                         let setup = LoadGameSetup::from_scenario(
                             entry,
@@ -109,10 +109,10 @@ impl App {
                             ImportScenarioTarget::Player => {
                                 let dir = self.settings.resolved_scenarios_dir();
                                 let mut setup = setup;
-                                match scenarios::import_into(&dir, &setup.entry.path) {
+                                match scenarios::import(&dir, &setup.entry.path) {
                                     Ok(copied) => {
                                         setup.entry.path = copied;
-                                        self.scenario_entries = scenarios::list_scenarios(&dir)?;
+                                        self.scenario_entries = scenarios::list(&dir)?;
                                     }
                                     Err(err) => {
                                         self.status = format!("Import failed: {err}");
@@ -203,7 +203,7 @@ impl App {
                     path: self.settings.config_path.clone(),
                     detail: "no scenario selected".into(),
                 })?;
-        let recording = scenarios::read_scenario(&entry.path)?;
+        let recording = rrmj_app::recordings::read(&entry.path)?;
         recording.validate().map_err(AppError::Engine)?;
         self.scenario_setup = Some(LoadGameSetup::from_scenario(
             entry,

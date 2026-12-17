@@ -111,7 +111,7 @@ Example:
 }
 ```
 
-Versions 1–2 placed these fields at the top level; `from_json` migrates them into `assertions` on read.
+Versions 1–2 placed these fields at the top level; `rrmj_app::recordings::from_json` migrates them into `assertions` on read.
 
 ## `HandSnapshot`
 
@@ -139,14 +139,23 @@ Tile conservation (136 tiles) is validated on load.
 
 `ai` is present when `slot` is `cpu`.
 
-## API (`rrmj-core`, feature `serde`)
+## API
+
+The data model is `rrmj-core`'s (feature `serde`); the JSON text and the files are
+`rrmj-app`'s.
 
 ```rust
-MatchRecording::capture(&match, &match_setup, human_seat, cpu_step_delay_ms, turn_timer_ms, response_timer_ms, meta);
-recording.restore()?;           // lossless Match
+// rrmj-core
+GameRecording::capture(&game, &game_setup, human_seat, cpu_step_delay_ms, turn_timer_ms, response_timer_ms, meta);
+recording.restore()?;           // lossless Game
 recording.apply_until(index)?;  // replay events for regression
-recording.to_json() / from_json();
-recording.to_writer(&mut w) / from_reader(&mut r);
+
+// rrmj-app
+recordings::from_json(text, origin)? / recordings::to_json(&recording)?;
+recordings::read(path)? / recordings::write(path, &recording)?;   // atomic write
+recordings::write_in_background(path, &recording)?;              // a JoinHandle
+Library::new(recordings_dir).list(GameStatus::Finished)?;        // saves or replays
+scenarios::list(dir)? / scenarios::load(path)? / scenarios::import(dir, path)?;
 
 // Observe-only stepped playback (replay mode)
 let mut player = RecordingPlayer::new(recording)?;
@@ -156,7 +165,7 @@ player.play_to_index(12)?;      // seek
 player.seek_hand(1)?;           // jump to second hand
 ```
 
-`from_json` normalizes legacy v1/v2 files (top-level assertion fields, older `format_version`) before deserialize.
+`rrmj_app::recordings::from_json` normalizes legacy v1/v2 files (top-level assertion fields, older `format_version`) before deserialize; renamed keys (`match_status` and the like) are aliases in the engine's types.
 
 ## Client conventions (`rrmj-ratatui`)
 
@@ -187,7 +196,7 @@ One directory holds both in-progress saves and finished replays; menus filter by
 2. If present, move `expected_legal_actions` and `expected_yaku` into an `assertions` object and remove the top-level keys.
 3. No engine-state changes required — `hand`, `events`, and `event_index` are unchanged.
 
-`MatchRecording::from_json` performs steps 1–2 automatically for v1/v2 files. Re-save to persist v3 on disk.
+`rrmj_app::recordings::from_json` performs steps 1–2 automatically for v1/v2 files. Re-save to persist v3 on disk.
 
 ## Fixtures
 

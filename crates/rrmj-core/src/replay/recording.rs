@@ -1,5 +1,3 @@
-use std::io::{Read, Write};
-
 use crate::action::Action;
 use crate::agent::PlayerSlot;
 use crate::ai::{AiConfig, GameSetup};
@@ -251,82 +249,5 @@ impl GameRecording {
         let mut game = Game::new(self.rules_config.clone(), self.seed)?;
         apply_events(&mut game, &replay.events, Some(index))?;
         Ok(game)
-    }
-
-    pub fn to_json(&self) -> Result<String, Error> {
-        serde_json::to_string_pretty(self).map_err(|err| Error::InvalidRecording {
-            detail: err.to_string(),
-        })
-    }
-
-    pub fn from_json(text: &str) -> Result<Self, Error> {
-        let mut value: serde_json::Value =
-            serde_json::from_str(text).map_err(|err| Error::InvalidRecording {
-                detail: err.to_string(),
-            })?;
-        Self::migrate_wire_value(&mut value);
-        serde_json::from_value(value).map_err(|err| Error::InvalidRecording {
-            detail: err.to_string(),
-        })
-    }
-
-    /// Normalize legacy top-level assertion fields and bump `format_version` on read.
-    fn migrate_wire_value(value: &mut serde_json::Value) {
-        let Some(object) = value.as_object_mut() else {
-            return;
-        };
-
-        if object.get("assertions").is_none() {
-            let legal = object.remove("expected_legal_actions");
-            let yaku = object.remove("expected_yaku");
-            if legal.is_some() || yaku.is_some() {
-                let mut assertions = serde_json::Map::new();
-                if let Some(legal) = legal {
-                    assertions.insert("expected_legal_actions".into(), legal);
-                }
-                if let Some(yaku) = yaku {
-                    assertions.insert("expected_yaku".into(), yaku);
-                }
-                object.insert("assertions".into(), serde_json::Value::Object(assertions));
-            }
-        }
-
-        if object.get("game_status").is_none()
-            && let Some(status) = object.remove("match_status")
-        {
-            object.insert("game_status".into(), status);
-        }
-        if object.get("game_phase").is_none()
-            && let Some(phase) = object.remove("match_phase")
-        {
-            object.insert("game_phase".into(), phase);
-        }
-
-        if let Some(rules) = object
-            .get_mut("rules_config")
-            .and_then(|v| v.as_object_mut())
-            && rules.get("game_length").is_none()
-            && let Some(length) = rules.remove("match_length")
-        {
-            rules.insert("game_length".into(), length);
-        }
-
-        if let Some(version) = object.get("format_version").and_then(|v| v.as_u64())
-            && version < FORMAT_VERSION as u64
-        {
-            object.insert("format_version".into(), serde_json::json!(FORMAT_VERSION));
-        }
-    }
-
-    pub fn to_writer(&self, writer: &mut impl Write) -> Result<(), Error> {
-        let json = self.to_json()?;
-        writer.write_all(json.as_bytes())?;
-        Ok(())
-    }
-
-    pub fn from_reader(reader: &mut impl Read) -> Result<Self, Error> {
-        let mut text = String::new();
-        reader.read_to_string(&mut text)?;
-        Self::from_json(&text)
     }
 }

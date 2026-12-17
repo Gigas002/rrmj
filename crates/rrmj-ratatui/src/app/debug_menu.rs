@@ -6,7 +6,7 @@ use super::scenario_menu::{ImportScenarioTarget, SCENARIOS_MENU_INDEX, SETTINGS_
 use super::{App, DebugScenarioSetup, DebugSetupField, MainMenuMode, Screen, TableMode};
 use crate::error::AppError;
 use crate::input::BindAction;
-use crate::scenarios::{self, ScenarioEntry};
+use rrmj_app::scenarios::{self, ScenarioEntry};
 
 pub const DEBUG_MENU_INDEX: usize = 4;
 
@@ -108,8 +108,8 @@ impl App {
     }
 
     fn open_debug_menu(&mut self) -> Result<(), AppError> {
-        let dir = scenarios::bundled_debug_scenarios_dir();
-        self.debug_entries = scenarios::list_scenarios(&dir)?;
+        let dir = crate::paths::bundled_debug_scenarios_dir();
+        self.debug_entries = scenarios::list(&dir)?;
         self.debug_filter_tag = None;
         self.main_menu_mode = MainMenuMode::Debug;
         self.menu_index = 0;
@@ -171,7 +171,7 @@ impl App {
                 path: self.settings.config_path.clone(),
                 detail: "no scenario selected".into(),
             })?;
-        let recording = scenarios::read_scenario(&entry.path)?;
+        let recording = rrmj_app::recordings::read(&entry.path)?;
         recording.validate().map_err(AppError::Engine)?;
         self.debug_setup = Some(DebugScenarioSetup::new(
             entry,

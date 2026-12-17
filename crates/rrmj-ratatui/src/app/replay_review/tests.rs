@@ -1,12 +1,12 @@
-use rrmj_core::replay::{GameRecording, RecordingPlayer};
+use rrmj_core::replay::RecordingPlayer;
 
 use super::ReplayReview;
-use crate::save::RecordingEntry;
+use rrmj_app::RecordingEntry;
 
 #[test]
 fn replay_player_matches_apply_until() {
     let text = include_str!("../../../../../examples/scenarios/dealer_tsumo.json");
-    let recording = GameRecording::from_json(text).unwrap();
+    let recording = rrmj_app::recordings::from_json(text, "<test>").unwrap();
     let entry = RecordingEntry {
         path: "dealer_tsumo.json".into(),
         recording_id: "dealer_tsumo".into(),
