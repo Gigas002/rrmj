@@ -140,35 +140,52 @@ impl Settings {
         &self.log_level
     }
 
+    /// Writes the settings the Settings screen changes, and the data directories, to the
+    /// config file: every key [`FileConfig`] reads.
     pub fn save_config(&self) -> Result<(), AppError> {
         if let Some(parent) = self.config_path.parent() {
             fs::create_dir_all(parent).map_err(AppError::Terminal)?;
         }
-        let body = self.to_toml();
+        let body = self.to_toml().map_err(|err| AppError::Config {
+            path: self.config_path.clone(),
+            detail: err.to_string(),
+        })?;
         fs::write(&self.config_path, body).map_err(AppError::Terminal)
     }
 
-    fn to_toml(&self) -> String {
-        format!(
-            r#"# rrmj TUI settings — see README for details.
-
-theme = "{theme}"
-rules_profile = "{rules_profile}"
-default_difficulty = "{difficulty}"
-human_seat = {human_seat}
-cpu_step_delay_ms = {cpu_step_delay_ms}
-turn_timer_ms = {turn_timer_ms}
-response_timer_ms = {response_timer_ms}
-log_level = "{log_level}"
-"#,
-            theme = self.theme,
-            rules_profile = self.rules_profile.as_str(),
-            difficulty = difficulty_name(self.default_difficulty),
-            human_seat = self.human_seat,
-            cpu_step_delay_ms = self.cpu_step_delay_ms,
-            turn_timer_ms = self.turn_timer_ms,
-            response_timer_ms = self.response_timer_ms,
-            log_level = self.log_level,
-        )
+    fn to_toml(&self) -> Result<String, toml::ser::Error> {
+        let saved = SavedConfig {
+            theme: &self.theme,
+            rules_profile: self.rules_profile.as_str(),
+            default_difficulty: difficulty_name(self.default_difficulty),
+            human_seat: self.human_seat,
+            cpu_step_delay_ms: self.cpu_step_delay_ms,
+            turn_timer_ms: self.turn_timer_ms,
+            response_timer_ms: self.response_timer_ms,
+            recordings_dir: self.recordings_dir.as_deref(),
+            scenarios_dir: self.scenarios_dir.as_deref(),
+            log_level: &self.log_level,
+        };
+        Ok(format!(
+            "# rrmj-ratatui settings: see examples/config.toml for every key.\n\n{}",
+            toml::to_string(&saved)?
+        ))
     }
+}
+
+/// The keys the config file is written with; unset directories are left out.
+#[derive(serde::Serialize)]
+struct SavedConfig<'a> {
+    theme: &'a str,
+    rules_profile: &'a str,
+    default_difficulty: &'a str,
+    human_seat: usize,
+    cpu_step_delay_ms: u64,
+    turn_timer_ms: u64,
+    response_timer_ms: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    recordings_dir: Option<&'a Path>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    scenarios_dir: Option<&'a Path>,
+    log_level: &'a str,
 }

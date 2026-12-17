@@ -84,3 +84,20 @@ fn invalid_difficulty_errors() {
     let err = parse_difficulty("insane").unwrap_err();
     assert!(err.contains("unknown difficulty"));
 }
+
+#[test]
+fn saving_keeps_the_data_directories() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.toml");
+    let settings = Settings {
+        config_path: path.clone(),
+        recordings_dir: Some(dir.path().join("my \"recordings\"")),
+        scenarios_dir: Some(dir.path().join("packs")),
+        ..Settings::default()
+    };
+    settings.save_config().unwrap();
+    let loaded = FileConfig::from_file(&path).unwrap();
+    assert_eq!(loaded.recordings_dir, settings.recordings_dir);
+    assert_eq!(loaded.scenarios_dir, settings.scenarios_dir);
+    assert_eq!(loaded.theme.as_deref(), Some("default"));
+}

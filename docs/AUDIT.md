@@ -557,7 +557,11 @@ Measure with release builds; record machine, median of five runs.
 - [ ] **7.8** Settings screen: every option changes what it says, is
   written back on `Esc`, survives a restart, and keeps comments or
   unrelated keys in the user's `config.toml` (check what write-back does
-  to a hand-edited file).
+  to a hand-edited file). Lead (from the restructure, R.9; found and fixed
+  then, test `settings::tests::saving_keeps_the_data_directories`): leaving
+  the Settings screen rewrote `config.toml` without `recordings_dir` and
+  `scenarios_dir`, so custom directories were lost; a path with a `"` also
+  broke the file, since it was written with `format!`.
 - [ ] **7.9** Leads from §1:
   - The new-game setup always shows `> Start match`, selected or not, and
     the field list wraps, so it's easy to press Enter on another row.

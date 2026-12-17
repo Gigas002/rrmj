@@ -19,3 +19,8 @@ All notable changes to this project will be documented in this file.
 - The terminal client's binary is now `rrmj-ratatui`, and the rules engine crate is
   `rrmj-core` (they were `rrmj` and `librrmj`). Config and data stay where they were, in
   `~/.config/rrmj/` and `~/.local/share/rrmj/`.
+
+### Fixed
+
+- Leaving the Settings screen no longer drops `recordings_dir` and `scenarios_dir` from
+  `config.toml`, and a path containing a quote no longer makes the file unreadable.

@@ -1326,6 +1326,7 @@ dependencies = [
  "rrmj-app",
  "rrmj-core",
  "rrmj-ratatui-ui",
+ "serde",
  "tempfile",
  "thiserror 2.0.21",
  "toml",

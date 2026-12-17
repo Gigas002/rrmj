@@ -22,6 +22,7 @@ clap.workspace = true
 rrmj-app.workspace = true
 rrmj-core = { workspace = true, features = ["ai", "serde"] }
 rrmj-ratatui-ui.workspace = true
+serde.workspace = true
 ratatui.workspace = true
 thiserror.workspace = true
 toml.workspace = true
