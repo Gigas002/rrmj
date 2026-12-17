@@ -267,7 +267,7 @@ done before the restructure.
   `rrmj-app` is in the workspace and `[rrmj-core]` is out of EXCEPTIONS.toml.
 - [x] R.5 `rrmj-app`: `prefs/`, `setup/`, `resume/`, `decision/`, `text/` from the frontend's
   `utils/` and `app/`; tests move with them.
-- [ ] R.6 `rrmj-app`: `session/` (`Match`) from the frontend's `App`: CPU steps, decision
+- [x] R.6 `rrmj-app`: `session/` (`Match`) from the frontend's `App`: CPU steps, decision
   timers on the clock, forced and timed-out actions, saving, unsaved progress, the
   finished replay; tests on `ManualClock`; done when `App` holds no `Game`.
 - [ ] R.7 `rrmj-app`: `playback/` from `ReplayReview`, autoplay on the clock.
@@ -344,3 +344,4 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
 - [x] R.3 This plan.
 - [x] R.4 `rrmj-app`: clock, recordings (the JSON format out of the engine), scenarios.
 - [x] R.5 `rrmj-app`: pacing presets, match and resume setups, a seat's decision, the wording.
+- [x] R.6 `rrmj-app`: the match in play (`Match`) on an injected clock; `App` holds no `Game`.

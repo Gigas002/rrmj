@@ -223,23 +223,11 @@ impl App {
         let setup = self.debug_setup.take().expect("debug setup present");
         let human = setup.selected_seat;
         let title = setup.entry.title.clone();
-        let game_setup = setup.game_setup_for_launch();
-        let seed = setup.recording.seed;
-        let agents = game_setup.build_agents(seed);
-        let game = setup.recording.restore()?;
-        self.setup_meta = Some(game_setup);
-        self.agents = Some(agents);
-        self.saved_event_count = Some(game.events().len());
-        self.active_game = Some(game);
-        self.human_seat_active = human;
-        self.cpu_step_delay_ms = self.settings.cpu_step_delay_ms;
-        self.turn_timer_ms = self.settings.turn_timer_ms;
-        self.response_timer_ms = self.settings.response_timer_ms;
-        self.cpu_step_wait_until = None;
-        self.action_timer.reset();
-        self.active_recording_id = None;
-        self.active_recording_meta = None;
-        self.active_save_path = None;
+        self.session = Some(rrmj_app::Match::from_recording(
+            &setup.recording,
+            human,
+            self.settings.timers(),
+        )?);
         self.table_mode = TableMode::Normal;
         self.tile_index = 0;
         self.hand_result = None;

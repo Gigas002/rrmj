@@ -23,6 +23,9 @@ May depend on: `rrmj-core` ([crates/README.md](../README.md)).
   start a scenario with.
 - [`decision`](src/decision/mod.rs): a seat's decision: `ActionMenu` (its legal actions,
   grouped), the action taken when it has no choice or its time runs out, `SeatTimer`.
+- [`session`](src/session/mod.rs): `Match`, a match in play: the CPU seats paced and the
+  decision timers run on the clock it is given, the actions taken, saving, the replay
+  written when it ends.
 - [`text`](src/text/mod.rs): wording every frontend shows about a match: seat, difficulty
   and timer labels, an event in one line, a hand's outcome, a recording's label.
 - [`error`](src/error/mod.rs): `Error`, naming the file each failure concerns.

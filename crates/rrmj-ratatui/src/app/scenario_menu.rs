@@ -253,30 +253,8 @@ impl App {
             .take()
             .expect("scenario setup present")
             .resume;
-        let human = setup.selected_seat;
         let title = setup.entry.label.clone();
-        let game_setup = setup.game_setup();
-        let seed = setup.recording.seed;
-        let agents = game_setup.build_agents(seed);
-        let game = setup.recording.restore()?;
-        self.setup_meta = Some(game_setup);
-        self.agents = Some(agents);
-        self.saved_event_count = Some(game.events().len());
-        self.active_game = Some(game);
-        self.human_seat_active = human;
-        self.cpu_step_delay_ms = setup.timers.cpu_step_delay_ms;
-        self.turn_timer_ms = setup.timers.turn_timer_ms;
-        self.response_timer_ms = setup.timers.response_timer_ms;
-        self.cpu_step_wait_until = None;
-        self.action_timer.reset();
-        self.active_recording_id = setup
-            .recording
-            .meta
-            .recording_id
-            .clone()
-            .or_else(|| Some(format!("scenario-{}", seed)));
-        self.active_recording_meta = Some(setup.recording.meta);
-        self.active_save_path = None;
+        self.session = Some(rrmj_app::Match::start_scenario(setup)?);
         self.table_mode = TableMode::Normal;
         self.tile_index = 0;
         self.hand_result = None;

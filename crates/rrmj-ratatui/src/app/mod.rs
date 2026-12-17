@@ -9,7 +9,6 @@ mod replay_review;
 mod scenario_menu;
 mod settings;
 mod setup;
-mod timers;
 
 #[cfg(feature = "debug-menu")]
 pub use debug_setup::{DebugScenarioSetup, DebugSetupField};
@@ -24,7 +23,7 @@ pub use setup::{NewGameSetup, SetupField};
 
 use std::io;
 use std::path::PathBuf;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use ratatui::Terminal;
 use ratatui::backend::CrosstermBackend;
@@ -34,10 +33,8 @@ use ratatui::crossterm::terminal::{
     EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
 };
 use rrmj_core::action::{Action, KanIntent};
-use rrmj_core::agent::{PlayerSlot, PlayerView};
-use rrmj_core::ai::{GameSetup, SeatAgent};
+use rrmj_core::agent::PlayerView;
 use rrmj_core::event::Event as GameEvent;
-use rrmj_core::game::Game;
 use rrmj_core::rules::Recommendation;
 use rrmj_core::state::HandPhase;
 
@@ -52,12 +49,10 @@ use self::path_input::PathInputAction;
 use crate::theme::Theme;
 use crate::ui;
 use rrmj_app::TimerKind;
-use rrmj_app::decision::{forced_action, timeout_action};
 use rrmj_app::text::{self, describe_event, format_decision_timer};
+use rrmj_app::{Clock, Match, SystemClock};
 use rrmj_core::game::GamePhase;
-use rrmj_core::replay::{GameRecording, GameStatus, RecordingMeta, RecordingPlayer};
-
-use self::timers::ActionTimerState;
+use rrmj_core::replay::{GameStatus, RecordingPlayer};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
@@ -108,22 +103,14 @@ pub struct App {
     debug_entries: Vec<rrmj_app::ScenarioEntry>,
     #[cfg(feature = "debug-menu")]
     debug_filter_tag: Option<String>,
-    active_recording_id: Option<String>,
-    active_recording_meta: Option<RecordingMeta>,
-    active_save_path: Option<PathBuf>,
     setup: Option<NewGameSetup>,
     load_setup: Option<LoadGameSetup>,
     #[cfg(feature = "debug-menu")]
     debug_setup: Option<DebugScenarioSetup>,
-    active_game: Option<Game>,
-    agents: Option<[SeatAgent; 4]>,
-    setup_meta: Option<GameSetup>,
-    human_seat_active: usize,
-    cpu_step_delay_ms: u64,
-    turn_timer_ms: u64,
-    response_timer_ms: u64,
-    cpu_step_wait_until: Option<Instant>,
-    action_timer: ActionTimerState,
+    /// The match in play.
+    session: Option<Match>,
+    /// The time the match runs on.
+    clock: SystemClock,
     table_mode: TableMode,
     tile_index: usize,
     chi_index: usize,
@@ -142,8 +129,6 @@ pub struct App {
     rules_scroll: usize,
     status: String,
     quit: bool,
-    /// Events in the match when it was last saved or loaded (unsaved progress check).
-    saved_event_count: Option<usize>,
     /// Leave request waiting for its confirming second press.
     leave_armed: Option<Leave>,
     /// `leave_armed` as it was before the key being handled.
@@ -159,9 +144,6 @@ enum Leave {
 
 impl App {
     pub fn new(settings: Settings) -> Self {
-        let cpu_step_delay_ms = settings.cpu_step_delay_ms;
-        let turn_timer_ms = settings.turn_timer_ms;
-        let response_timer_ms = settings.response_timer_ms;
         Self {
             screen: Screen::MainMenu,
             settings,
@@ -180,22 +162,12 @@ impl App {
             debug_entries: Vec::new(),
             #[cfg(feature = "debug-menu")]
             debug_filter_tag: None,
-            active_recording_id: None,
-            active_recording_meta: None,
-            active_save_path: None,
             setup: None,
             load_setup: None,
             #[cfg(feature = "debug-menu")]
             debug_setup: None,
-            active_game: None,
-            agents: None,
-            setup_meta: None,
-            human_seat_active: 0,
-            cpu_step_delay_ms,
-            turn_timer_ms,
-            response_timer_ms,
-            cpu_step_wait_until: None,
-            action_timer: ActionTimerState::default(),
+            session: None,
+            clock: SystemClock::start(),
             table_mode: TableMode::Normal,
             tile_index: 0,
             chi_index: 0,
@@ -214,7 +186,6 @@ impl App {
             rules_scroll: 0,
             status: String::new(),
             quit: false,
-            saved_event_count: None,
             leave_armed: None,
             leave_armed_before_key: None,
         }
@@ -282,52 +253,17 @@ impl App {
         {
             return Ok(());
         }
-        if let Some(until) = self.cpu_step_wait_until {
-            if Instant::now() < until {
-                return Ok(());
-            }
-            self.cpu_step_wait_until = None;
-        }
-        while let Some(seat) = self
-            .active_game
-            .as_ref()
-            .and_then(|game| game.pending_seat())
-        {
-            let is_cpu = self
-                .setup_meta
-                .as_ref()
-                .is_some_and(|setup| setup.slots[seat] == PlayerSlot::Cpu);
-            if !is_cpu {
-                break;
-            }
-
-            let events = {
-                let game = self.active_game.as_mut().expect("match present");
-                let agents = self.agents.as_mut().expect("agents present");
-                match game.step(agents)? {
-                    Some(step) => step.events,
-                    None => break,
-                }
-            };
-            let ended = self
-                .active_game
-                .as_ref()
-                .is_some_and(|game| game.is_ended());
-            self.on_game_events(&events);
-            if self.hand_result.is_some() || ended {
-                break;
-            }
-            if self.cpu_step_delay_ms > 0 {
-                self.cpu_step_wait_until =
-                    Some(Instant::now() + Duration::from_millis(self.cpu_step_delay_ms));
-                break;
-            }
-        }
+        let now = self.clock.now();
+        let Some(session) = self.session.as_mut() else {
+            return Ok(());
+        };
+        let events = session.step_cpus(now)?;
+        self.on_game_events(&events);
         Ok(())
     }
 
     fn tick_action_timers(&mut self) -> Result<(), AppError> {
-        if self.screen != Screen::Table
+        let covered = self.screen != Screen::Table
             || self.pause_open
             || self.export_save.is_some()
             || self.scores_open
@@ -335,93 +271,29 @@ impl App {
             || self.help_open
             || self.rules_open
             || self.hand_result.is_some()
-            || self.game_summary.is_some()
-        {
-            self.action_timer.reset();
-            return Ok(());
-        }
-
-        let Some(game) = self.active_game.as_ref() else {
-            self.action_timer.reset();
+            || self.game_summary.is_some();
+        let now = self.clock.now();
+        let Some(session) = self.session.as_mut() else {
             return Ok(());
         };
-        let Some(seat) = game.pending_seat() else {
-            self.action_timer.reset();
-            return Ok(());
-        };
-        let phase = game.hand().phase();
-        let legal = game.hand().legal_actions_for(seat);
-        let menu = ActionMenu::from_legal(&legal);
-
-        // Nothing to decide (draw, pass-only reaction, the human's riichi
-        // tsumogiri): act at once, no timer. CPU discards keep their pacing.
-        if let Some(action) = forced_action(&legal, phase, &menu)
-            && (phase != HandPhase::Discard || self.is_human_turn())
-        {
-            return self.apply_action_for_seat(seat, action);
-        }
-
-        self.action_timer
-            .sync(seat, phase, self.turn_timer_ms, self.response_timer_ms);
-
-        if !self.action_timer.is_expired() {
+        if covered {
+            session.hold();
             return Ok(());
         }
-
-        self.force_pending_action()
-    }
-
-    fn force_pending_action(&mut self) -> Result<(), AppError> {
-        let game = self.active_game.as_ref().expect("match present");
-        let seat = game.pending_seat().expect("pending seat");
-        let phase = game.hand().phase();
-        let legal = game.hand().legal_actions_for(seat);
-        let menu = ActionMenu::from_legal(&legal);
-        let drawn = game.hand().last_drawn_tile();
-        let Some(action) = timeout_action(&legal, phase, &menu, drawn) else {
-            return Ok(());
-        };
-
-        if self.is_human_turn() {
-            self.apply_action_for_seat(seat, action)?;
-        } else {
-            self.cpu_step_wait_until = None;
-            if let Some(agents) = self.agents.as_mut() {
-                let step = self
-                    .active_game
-                    .as_mut()
-                    .expect("match present")
-                    .step(agents)?;
-                if let Some(result) = step {
-                    self.on_game_events(&result.events);
-                    self.action_timer.reset();
-                    return Ok(());
-                }
-            }
-            self.apply_action_for_seat(seat, action)?;
+        let events = session.run_decision(now)?;
+        if !events.is_empty() {
+            self.table_mode = TableMode::Normal;
         }
-        Ok(())
-    }
-
-    fn apply_action_for_seat(&mut self, seat: usize, action: Action) -> Result<(), AppError> {
-        let events = self
-            .active_game
-            .as_mut()
-            .expect("match present")
-            .apply_action(seat, action)?;
         self.on_game_events(&events);
-        self.table_mode = TableMode::Normal;
-        self.action_timer.reset();
         Ok(())
     }
 
     fn apply_human_action(&mut self, action: Action) -> Result<(), AppError> {
-        let seat = self
-            .active_game
-            .as_ref()
-            .and_then(|g| g.pending_seat())
-            .expect("human action without pending seat");
-        self.apply_action_for_seat(seat, action)
+        let session = self.session.as_mut().expect("human action without a match");
+        let events = session.act_pending(action)?;
+        self.on_game_events(&events);
+        self.table_mode = TableMode::Normal;
+        Ok(())
     }
 
     fn open_pause_menu(&mut self) {
@@ -429,7 +301,9 @@ impl App {
         self.recommendations_open = false;
         self.pause_open = true;
         self.pause_index = PauseItem::Resume;
-        self.action_timer.reset();
+        if let Some(session) = self.session.as_mut() {
+            session.hold();
+        }
     }
 
     fn close_pause_menu(&mut self) {
@@ -439,21 +313,13 @@ impl App {
     }
 
     fn return_to_main_menu(&mut self) {
-        self.active_game = None;
-        self.agents = None;
-        self.setup_meta = None;
+        self.session = None;
         self.hand_result = None;
         self.game_summary = None;
-        self.active_recording_id = None;
-        self.active_recording_meta = None;
-        self.active_save_path = None;
-        self.saved_event_count = None;
         self.screen = Screen::MainMenu;
         self.main_menu_mode = MainMenuMode::Root;
         self.menu_index = 0;
         self.table_mode = TableMode::Normal;
-        self.cpu_step_wait_until = None;
-        self.action_timer.reset();
         self.scores_open = false;
         self.recommendations_open = false;
         self.recommendations_cache.clear();
@@ -471,9 +337,9 @@ impl App {
 
     /// True while a match is running with progress not yet in a save file.
     fn has_unsaved_match(&self) -> bool {
-        self.active_game.as_ref().is_some_and(|game| {
-            !game.is_ended() && Some(game.events().len()) != self.saved_event_count
-        })
+        self.session
+            .as_ref()
+            .is_some_and(Match::has_unsaved_progress)
     }
 
     /// Leave the match (main menu or quit). With unsaved progress the first
@@ -501,15 +367,11 @@ impl App {
     }
 
     fn default_export_path(&self) -> PathBuf {
-        if let Some(path) = &self.active_save_path {
-            return path.clone();
-        }
-        let seed = self
-            .active_game
+        let library = self.library();
+        self.session
             .as_ref()
-            .map(|game| game.seed())
-            .unwrap_or(0);
-        self.library().path_for(&format!("match-{seed}"))
+            .map(|session| session.default_save_path(&library))
+            .unwrap_or_else(|| library.path_for("match-0"))
     }
 
     fn open_export_save(&mut self) {
@@ -520,40 +382,8 @@ impl App {
         self.export_save = None;
     }
 
-    fn persist_recording_meta(&self) -> RecordingMeta {
-        let id = self.active_recording_id.clone().unwrap_or_else(|| {
-            format!(
-                "match-{}",
-                self.active_game.as_ref().map(|g| g.seed()).unwrap_or(0)
-            )
-        });
-        let mut meta = self.active_recording_meta.clone().unwrap_or_default();
-        meta.recording_id = Some(id);
-        meta.updated_at = Some(unix_timestamp_string());
-        meta.client_version = Some(format!("rrmj {}", rrmj_core::VERSION));
-        if meta.created_at.is_none() {
-            meta.created_at = Some(unix_timestamp_string());
-        }
-        meta
-    }
-
-    fn capture_current_recording(&self) -> Option<GameRecording> {
-        let game = self.active_game.as_ref()?;
-        let setup = self.setup_meta.as_ref()?;
-        let meta = self.persist_recording_meta();
-        Some(GameRecording::capture(
-            game,
-            setup,
-            self.human_seat_active,
-            self.cpu_step_delay_ms,
-            self.turn_timer_ms,
-            self.response_timer_ms,
-            meta,
-        ))
-    }
-
     fn handle_export_save_key(&mut self, key: KeyEvent) -> Result<(), AppError> {
-        let Some(recording) = self.capture_current_recording() else {
+        if self.session.is_none() {
             self.close_export_save();
             self.status = "No match to save".into();
             return Ok(());
@@ -570,17 +400,9 @@ impl App {
                     return Ok(());
                 }
                 let path = recordings::with_extension(crate::paths::resolve_user_path(&path));
-                match recordings::write(&path, &recording) {
+                let session = self.session.as_mut().expect("match present");
+                match session.save(&path, &unix_timestamp_string()) {
                     Ok(()) => {
-                        self.active_save_path = Some(path.clone());
-                        self.saved_event_count =
-                            self.active_game.as_ref().map(|game| game.events().len());
-                        self.active_recording_id =
-                            recording.meta.recording_id.clone().or_else(|| {
-                                path.file_stem()
-                                    .map(|stem| stem.to_string_lossy().into_owned())
-                            });
-                        self.active_recording_meta = Some(recording.meta);
                         self.status = format!("Saved to {}", path.display());
                         self.close_export_save();
                     }
@@ -641,39 +463,11 @@ impl App {
     }
 
     fn finalize_finished_match(&mut self) {
-        let (Some(game), Some(setup)) = (&self.active_game, &self.setup_meta) else {
-            return;
-        };
-        if !game.is_ended() {
-            return;
+        let library = self.library();
+        if let Some(session) = self.session.as_mut() {
+            // The handle is dropped: a failure is logged by the writer.
+            let _ = session.write_replay(&library, &unix_timestamp_string());
         }
-        let meta = self.persist_recording_meta();
-        // Same file path; `capture` sets `game_status = finished` when the game ended.
-        let recording = GameRecording::capture(
-            game,
-            setup,
-            self.human_seat_active,
-            self.cpu_step_delay_ms,
-            self.turn_timer_ms,
-            self.response_timer_ms,
-            meta,
-        );
-        let fallback_id = recording
-            .meta
-            .recording_id
-            .clone()
-            .unwrap_or_else(|| format!("match-{}", game.seed()));
-        let path = self
-            .active_save_path
-            .clone()
-            .unwrap_or_else(|| self.library().path_for(&fallback_id));
-        // The handle is dropped: a failure is logged by the writer.
-        if let Err(err) = recordings::write_in_background(path, &recording) {
-            tracing::warn!("{err}");
-        }
-        self.active_recording_id = None;
-        self.active_recording_meta = None;
-        self.active_save_path = None;
     }
 
     fn handle_key(&mut self, key: KeyEvent) -> Result<(), AppError> {
@@ -782,9 +576,9 @@ impl App {
 
     fn refresh_recommendations(&mut self) {
         self.recommendations_cache = self
-            .active_game
+            .session
             .as_ref()
-            .map(|game| game.recommendations(self.human_seat_active, 8))
+            .map(|session| session.game().recommendations(session.human_seat(), 8))
             .unwrap_or_default();
     }
 
@@ -1199,9 +993,6 @@ impl App {
                 text::seat_name(saved_human_seat)
             )
         };
-        let setup = load.game_setup();
-        let seed = load.recording.seed;
-        let agents = setup.build_agents(seed);
         if load.recording.game_status != GameStatus::InProgress {
             self.status = "Only in-progress saves can be loaded".into();
             return Ok(());
@@ -1210,20 +1001,7 @@ impl App {
             self.status = "Save is already finished".into();
             return Ok(());
         }
-        let game = load.recording.restore()?;
-        self.setup_meta = Some(setup);
-        self.agents = Some(agents);
-        self.saved_event_count = Some(game.events().len());
-        self.active_game = Some(game);
-        self.human_seat_active = human;
-        self.cpu_step_delay_ms = load.timers.cpu_step_delay_ms;
-        self.turn_timer_ms = load.timers.turn_timer_ms;
-        self.response_timer_ms = load.timers.response_timer_ms;
-        self.cpu_step_wait_until = None;
-        self.action_timer.reset();
-        self.active_recording_id = Some(load.entry.recording_id);
-        self.active_recording_meta = Some(load.recording.meta);
-        self.active_save_path = Some(load.entry.path);
+        self.session = Some(Match::resume_save(load)?);
         self.table_mode = TableMode::Normal;
         self.tile_index = 0;
         self.hand_result = None;
@@ -1237,17 +1015,16 @@ impl App {
     /// (scenario fixtures) or the whole match did. Show that result and move
     /// the match on, so the table never waits on nothing.
     fn settle_loaded_game(&mut self) -> Result<(), AppError> {
-        let Some(game) = self.active_game.as_mut() else {
+        let Some(session) = self.session.as_mut() else {
             return Ok(());
         };
-        if game.is_ended() {
-            self.game_summary = Some(*game.scores());
+        if session.game().is_ended() {
+            self.game_summary = Some(*session.game().scores());
             return Ok(());
         }
-        let Some(reason) = game.hand().end_reason().filter(|_| game.hand().is_ended()) else {
+        let Some((reason, events)) = session.settle()? else {
             return Ok(());
         };
-        let events = game.finish_restored_hand()?;
         self.on_game_events(&events);
         self.hand_result = Some(text::summary_from_end_reason(&reason));
         Ok(())
@@ -1352,22 +1129,7 @@ impl App {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs())
             .unwrap_or(1);
-        let game_setup = setup.to_game_setup(seed);
-        let agents = game_setup.build_agents(seed);
-        let game = Game::new(self.settings.rules_config(), seed)?;
-        self.human_seat_active = setup.human_seat;
-        self.cpu_step_delay_ms = setup.timers.cpu_step_delay_ms;
-        self.turn_timer_ms = setup.timers.turn_timer_ms;
-        self.response_timer_ms = setup.timers.response_timer_ms;
-        self.cpu_step_wait_until = None;
-        self.action_timer.reset();
-        self.setup_meta = Some(game_setup);
-        self.agents = Some(agents);
-        self.saved_event_count = None;
-        self.active_game = Some(game);
-        self.active_recording_id = Some(format!("match-{seed}"));
-        self.active_recording_meta = None;
-        self.active_save_path = None;
+        self.session = Some(Match::new(&setup, self.settings.rules_config(), seed)?);
         self.table_mode = TableMode::Normal;
         self.tile_index = 0;
         self.hand_result = None;
@@ -1609,25 +1371,14 @@ impl App {
     }
 
     fn is_human_turn(&self) -> bool {
-        let Some(game) = self.active_game.as_ref() else {
-            return false;
-        };
-        let Some(seat) = game.pending_seat() else {
-            return false;
-        };
-        self.setup_meta
-            .as_ref()
-            .is_some_and(|s| s.slots[seat] == PlayerSlot::Human)
+        self.session.as_ref().is_some_and(Match::is_human_turn)
     }
 
     fn current_action_menu(&self) -> ActionMenu {
-        let Some(game) = self.active_game.as_ref() else {
-            return ActionMenu::default();
-        };
-        let Some(seat) = game.pending_seat() else {
-            return ActionMenu::default();
-        };
-        ActionMenu::from_legal(&game.hand().legal_actions_for(seat))
+        self.session
+            .as_ref()
+            .map(Match::action_menu)
+            .unwrap_or_default()
     }
 
     // --- accessors for UI ---
@@ -1696,8 +1447,8 @@ impl App {
         cfg!(feature = "debug-menu")
     }
 
-    pub const fn human_seat_active(&self) -> usize {
-        self.human_seat_active
+    pub fn human_seat_active(&self) -> usize {
+        self.session.as_ref().map_or(0, Match::human_seat)
     }
 
     pub const fn table_mode(&self) -> TableMode {
@@ -1773,8 +1524,8 @@ impl App {
     }
 
     pub fn player_view(&self) -> Option<PlayerView> {
-        let game = self.active_game.as_ref()?;
-        Some(PlayerView::from_game(game, self.human_seat_active))
+        let session = self.session.as_ref()?;
+        Some(PlayerView::from_game(session.game(), session.human_seat()))
     }
 
     pub fn action_menu(&self) -> ActionMenu {
@@ -1786,13 +1537,12 @@ impl App {
     }
 
     pub fn wall_remaining(&self) -> Option<usize> {
-        Some(self.active_game.as_ref()?.hand().wall().live_remaining())
+        Some(self.session.as_ref()?.game().hand().wall().live_remaining())
     }
 
     /// Whose turn it is on the table (discarder until reaction window closes).
     pub fn turn_highlight_seat(&self) -> Option<usize> {
-        let game = self.active_game.as_ref()?;
-        let hand = game.hand();
+        let hand = self.session.as_ref()?.game().hand();
         match hand.phase() {
             HandPhase::Reaction => hand.pending_call().map(|call| call.discarder),
             HandPhase::Draw | HandPhase::Discard => Some(hand.current_actor()),
@@ -1805,7 +1555,8 @@ impl App {
         if !self.is_human_pending() {
             return None;
         }
-        let phase = self.active_game.as_ref()?.hand().phase();
+        let session = self.session.as_ref()?;
+        let phase = session.game().hand().phase();
         if phase == HandPhase::Reaction && self.action_menu().is_pass_only() {
             return None;
         }
@@ -1815,8 +1566,8 @@ impl App {
             HandPhase::Reaction => TimerKind::Response,
             HandPhase::Ended => return None,
         };
-        self.action_timer
-            .seat_timer(kind)
+        session
+            .decision_timer(kind, self.clock.now())
             .map(format_decision_timer)
     }
 }

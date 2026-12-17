@@ -135,7 +135,7 @@ fn a_scenario_saved_after_its_hand_ended_moves_on() {
 
     press(&mut app, KeyCode::Enter);
     assert!(app.hand_result.is_none());
-    let game = app.active_game.as_ref().unwrap();
+    let game = app.session.as_ref().unwrap().game();
     assert!(
         game.pending_seat().is_some(),
         "the next hand is dealt and someone must act"

@@ -1,6 +1,5 @@
 #![cfg(feature = "debug-menu")]
 
-use rrmj_core::ai::GameSetup;
 use rrmj_core::replay::GameRecording;
 
 use rrmj_app::ScenarioEntry;
@@ -57,11 +56,5 @@ impl DebugScenarioSetup {
 
     pub fn cycle_seat(&mut self) {
         self.selected_seat = (self.selected_seat + 1) % 4;
-    }
-
-    pub fn game_setup_for_launch(&self) -> GameSetup {
-        self.recording
-            .game_setup()
-            .with_human_seat(self.selected_seat)
     }
 }
