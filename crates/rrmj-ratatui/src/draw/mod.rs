@@ -1,5 +1,4 @@
 mod help;
-mod replay_review;
 mod rules;
 mod rules_content;
 pub use rules::rules_line_count;
@@ -14,7 +13,7 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) {
     match app.screen() {
         Screen::MainMenu => draw_main_menu_screen(frame, app, theme),
         Screen::Table => draw_table_screen(frame, app, theme),
-        Screen::ReplayReview => replay_review::draw_replay_review(frame, area, app, theme),
+        Screen::Replay => app.draw_replay(frame, theme),
     }
 
     if app.help_open() {

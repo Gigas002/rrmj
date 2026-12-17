@@ -135,18 +135,6 @@ impl Keybinds {
         self.reverse.get(&chord).copied()
     }
 
-    /// Whether `event` matches the chord bound to `action` (forward lookup).
-    ///
-    /// Prefer this over `action_for` when several actions share the same key
-    /// (e.g. Enter → select, confirm, and continue).
-    pub fn is_bound(
-        &self,
-        event: &ratatui::crossterm::event::KeyEvent,
-        action: BindAction,
-    ) -> bool {
-        self.chord(action) == KeyChord::new(event.code, event.modifiers)
-    }
-
     pub fn entries(&self) -> Vec<(BindAction, KeyChord)> {
         let mut entries: Vec<_> = self.bindings.iter().map(|(a, c)| (*a, *c)).collect();
         entries.sort_by_key(|(action, _)| action_label(*action));

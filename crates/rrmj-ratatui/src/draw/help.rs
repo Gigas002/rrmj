@@ -89,7 +89,7 @@ pub fn draw_help_popup(frame: &mut ratatui::Frame, area: Rect, app: &App, theme:
         ));
     }
 
-    if app.screen() == Screen::ReplayReview {
+    if app.screen() == Screen::Replay {
         lines.push(Line::from(""));
         lines.push(Line::from(Span::styled(
             "Replay (observe only)",

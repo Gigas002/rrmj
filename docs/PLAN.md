@@ -296,7 +296,7 @@ done before the restructure.
   `action_bar`.
 - [x] R.14 Overlays `pause`, `path_prompt`, `scores`, `recommendations`, `hand_result`,
   `match_over`.
-- [ ] R.15 Screen `replay`.
+- [x] R.15 Screen `replay`.
 - [ ] R.16 Overlays `help` and `rules`; the old `app/` and `ui/` modules are gone.
 - [ ] R.17 Integration tests of the binary (no terminal, a bad config, `--help`).
 - [ ] R.18 Every public item of `rrmj-core` documented; its `missing_docs` allowance goes.
@@ -382,3 +382,6 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
   hand's result) in place of eleven fields, and the import prompt is a `Dialog` over the
   scenarios screen's `Source`; the old `app/pause`, `app/path_input` and their `draw/`
   modules are gone.
+- [x] R.15 Screen `replay` (the playback, the seat shown and the log's scroll; `update`
+  brings it to the clock, its keys step and seek), its view model reading the board through
+  `playfield`; the old `app/replay_review` and `draw/replay_review` are gone.

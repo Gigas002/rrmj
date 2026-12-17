@@ -54,9 +54,10 @@ fn enter_binds_multiple_activate_actions() {
     let binds = Keybinds::default_map();
     let enter = KeyEvent::new(KeyCode::Enter, KeyModifiers::empty());
     assert!(binds.action_for(&enter).is_some());
-    assert!(binds.is_bound(&enter, BindAction::MenuSelect));
-    assert!(binds.is_bound(&enter, BindAction::Confirm));
-    assert!(binds.is_bound(&enter, BindAction::Continue));
+    let enter = KeyChord::new(enter.code, enter.modifiers);
+    assert!(binds.pressed(enter, BindAction::MenuSelect));
+    assert!(binds.pressed(enter, BindAction::Confirm));
+    assert!(binds.pressed(enter, BindAction::Continue));
 }
 
 #[test]

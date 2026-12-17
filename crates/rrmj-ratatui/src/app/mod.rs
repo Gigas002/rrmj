@@ -1,9 +1,7 @@
 #[cfg(feature = "debug-menu")]
 mod debug_menu;
-mod replay_review;
 mod scenario_menu;
 
-pub use replay_review::ReplayReview;
 pub use rrmj_app::ActionMenu;
 
 use std::io;
@@ -33,6 +31,7 @@ use crate::screens::path_prompt::{self, PathPrompt, Purpose};
 use crate::screens::pause::{self, Pause};
 use crate::screens::recommendations::{self, Recommendations};
 use crate::screens::recordings::{self as recordings_screen, Kind as RecordingsKind, Recordings};
+use crate::screens::replay::{self, Replay};
 use crate::screens::resume::{self, Kind as ResumeKind, Resume};
 use crate::screens::scenarios::{self as scenarios_screen, Scenarios, Source};
 use crate::screens::scores::{self, Scores};
@@ -78,7 +77,7 @@ pub fn run(settings: Settings) -> Result<(), AppError> {
 pub enum Screen {
     MainMenu,
     Table,
-    ReplayReview,
+    Replay,
 }
 
 /// A form open over the menu.
@@ -140,7 +139,8 @@ pub struct App {
     menu: Menu,
     /// The form open over the menu, if any.
     dialog: Option<Dialog>,
-    replay_review: Option<ReplayReview>,
+    /// The replay being watched.
+    replay: Option<Replay>,
     /// The match in play.
     session: Option<Match>,
     /// The clock time the app was last brought up to, by the loop.
@@ -176,7 +176,7 @@ impl App {
             settings,
             menu: Menu::Main(MainMenu::default()),
             dialog: None,
-            replay_review: None,
+            replay: None,
             session: None,
             now: Duration::ZERO,
             table: Table::default(),
@@ -493,7 +493,7 @@ impl App {
         match self.screen {
             Screen::MainMenu => self.handle_menu(key),
             Screen::Table => self.handle_table(&key),
-            Screen::ReplayReview => self.handle_replay_review_key(&key, action),
+            Screen::Replay => self.handle_replay(key),
         }
     }
 
@@ -562,7 +562,7 @@ impl App {
                     }
                     recordings_screen::Outcome::Open(entry) => match kind {
                         RecordingsKind::Saves => self.open_load_seat_picker(entry),
-                        RecordingsKind::Replays => self.open_replay_review(entry),
+                        RecordingsKind::Replays => self.open_replay(entry),
                     },
                     recordings_screen::Outcome::Quit => {
                         self.leave_match(Leave::Quit);
@@ -671,90 +671,45 @@ impl App {
         }
     }
 
-    fn open_replay_review(&mut self, entry: RecordingEntry) -> Result<(), AppError> {
+    fn open_replay(&mut self, entry: RecordingEntry) -> Result<(), AppError> {
         let recording = recordings::read(&entry.path)?;
-        let title = recording
-            .meta
-            .title
-            .clone()
-            .unwrap_or_else(|| entry.label.clone());
         let step_delay_ms = rrmj_app::prefs::normalize_cpu(
             recording
                 .cpu_step_delay_ms
                 .unwrap_or(self.settings.cpu_step_delay_ms),
         );
-        let playback = rrmj_app::Playback::new(recording, step_delay_ms)?;
-        self.replay_review = Some(ReplayReview::new(entry, playback));
-        self.screen = Screen::ReplayReview;
-        self.status = format!("Replay: {title}");
+        let replay = Replay::new(entry, rrmj_app::Playback::new(recording, step_delay_ms)?);
+        self.status = format!("Replay: {}", replay.title());
+        self.replay = Some(replay);
+        self.screen = Screen::Replay;
         Ok(())
-    }
-
-    fn close_replay_review(&mut self) {
-        self.replay_review = None;
-        self.screen = Screen::MainMenu;
     }
 
     fn tick_replay(&mut self) -> Result<(), AppError> {
-        if self.screen != Screen::ReplayReview {
+        if self.screen != Screen::Replay {
             return Ok(());
         }
-        let visible = 12usize;
-        let now = self.now;
-        if let Some(review) = self.replay_review.as_mut() {
-            review.playback.tick(now)?;
-            review.sync_event_scroll_to_cursor(visible);
-            self.status = review.status();
+        if let Some(replay) = self.replay.as_mut() {
+            replay.update(self.now)?;
+            self.status = replay.status();
         }
         Ok(())
     }
 
-    fn handle_replay_review_key(
-        &mut self,
-        key: &KeyEvent,
-        action: Option<BindAction>,
-    ) -> Result<(), AppError> {
-        if self.settings.keybinds.is_bound(key, BindAction::Back) {
-            self.close_replay_review();
-            return Ok(());
-        }
-        if matches!(action, Some(BindAction::Quit)) {
-            self.leave_match(Leave::Quit);
-            return Ok(());
-        }
-        let page = 8isize;
-        let visible = 12usize;
-        let Some(review) = self.replay_review.as_mut() else {
+    /// Hands `key` to the replay and acts on what it asks for.
+    fn handle_replay(&mut self, key: KeyEvent) -> Result<(), AppError> {
+        let Some(replay) = self.replay.as_mut() else {
             return Ok(());
         };
-
-        if key.code == KeyCode::Char(' ') {
-            review.playback.toggle(self.now);
-            return Ok(());
+        let key = Key::new(key.code, key.modifiers);
+        match replay.key(key, &self.settings.keybinds, self.now)? {
+            replay::Outcome::Stay => self.status = replay.status(),
+            replay::Outcome::Back => {
+                self.replay = None;
+                self.screen = Screen::MainMenu;
+            }
+            replay::Outcome::Quit => self.leave_match(Leave::Quit),
         }
-        if let KeyCode::Char(seat @ ('1'..='4')) = key.code {
-            review.set_view_seat((seat as u8 - b'1') as usize);
-            return Ok(());
-        }
-
-        match action {
-            Some(BindAction::TilePrev) => review.playback.step_back()?,
-            Some(BindAction::TileNext) => review.playback.step_forward()?,
-            Some(BindAction::MenuCycle) => review.cycle_view_seat(),
-            Some(BindAction::MenuUp) => review.scroll_events(-1, visible),
-            Some(BindAction::MenuDown) => review.scroll_events(1, visible),
-            _ => match key.code {
-                KeyCode::Home => review.playback.seek_start()?,
-                KeyCode::End => review.playback.seek_end()?,
-                KeyCode::Char('n') => review.playback.seek_next_hand()?,
-                KeyCode::Char('b') => review.playback.seek_prev_hand()?,
-                KeyCode::PageUp => review.scroll_events(-page, visible),
-                KeyCode::PageDown => review.scroll_events(page, visible),
-                _ => {}
-            },
-        }
-        review.sync_event_scroll_to_cursor(visible);
-        self.status = review.status();
         Ok(())
     }
 
@@ -1062,8 +1017,11 @@ impl App {
         Theme::named(&self.settings.theme)
     }
 
-    pub fn replay_review(&self) -> Option<&ReplayReview> {
-        self.replay_review.as_ref()
+    /// Draws the replay being watched.
+    pub fn draw_replay(&self, frame: &mut ratatui::Frame, theme: &Theme) {
+        if let Some(replay) = self.replay.as_ref() {
+            replay.draw(&self.settings.keybinds, theme, frame);
+        }
     }
 
     pub const fn help_open(&self) -> bool {

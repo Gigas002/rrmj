@@ -10,6 +10,7 @@
 //! - [`resume`]: the seat picker before playing on from a save or scenario.
 //! - [`settings`]: the preferences.
 //! - [`table`]: the match in play.
+//! - [`replay`]: a finished match played back.
 //! - [`pause`]: the pause menu over the table.
 //! - [`path_prompt`]: a file path typed in a dialog (save a match, import a scenario).
 //! - [`scores`]: the standings over the table.
@@ -25,6 +26,7 @@ pub mod path_prompt;
 pub mod pause;
 pub mod recommendations;
 pub mod recordings;
+pub mod replay;
 pub mod resume;
 pub mod scenarios;
 pub mod scores;

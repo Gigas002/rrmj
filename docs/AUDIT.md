@@ -552,6 +552,9 @@ Measure with release builds; record machine, median of five runs.
   nothing clipped that matters (hand, melds, rivers of all four seats,
   dora, scores, timers, actions bar), nothing overlapping. Screenshots
   attached to findings.
+  Lead (from R.15): the replay keeps its cursor within the log's first 12
+  lines shown, whatever the log's height: on a short terminal the cursor
+  scrolls out of sight, on a tall one the log scrolls before it must.
 - [ ] **7.2** Information shown matches the engine for one full match:
   scores, round/wind/honba/riichi sticks, dora indicators, wall count,
   each seat's wind, riichi markers in rivers, called-tile direction in
@@ -574,6 +577,9 @@ Measure with release builds; record machine, median of five runs.
   Lead (from R.14): the recommendations overlay scrolls on the arrow and
   page keys whatever `keybinds.toml` binds (the rules overlay too); its
   hint says `↑↓ scroll` whatever is bound.
+  Lead (from R.15): the replay plays on Space, seeks on Home, End, `n` and
+  `b`, picks a seat on `1`-`4` and pages the log on PageUp/PageDown: none
+  of them can be rebound, and its info panel names them as fixed keys.
 - [ ] **7.6** First-time player walk-through: start with no config, play
   a hand without reading the docs. Note every point of confusion (how to
   discard, how to call, how to see the score, how to leave).
