@@ -1,4 +1,4 @@
-name: fmt and clippy
+name: fmt, crates and clippy
 
 on:
   push:
@@ -21,15 +21,24 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all -- --check
 
+  crates:
+    # The crate rules of crates/README.md (scripts/check_crates.py).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check the crate rules
+        run: python3 scripts/check_crates.py
+
   clippy:
     strategy:
       fail-fast: false
       matrix:
-        args:
+        features:
+          - --workspace
           - --workspace --all-features
           - --workspace --no-default-features
-          # Workspace builds unify rrmj-core's features with rrmj-ratatui's (ai, serde),
-          # so the minimal library is only checked on its own.
+          # The engine alone: a workspace build turns its features on for the frontends.
           - -p rrmj-core --no-default-features
 
     runs-on: ubuntu-latest
@@ -43,6 +52,6 @@ jobs:
       - name: Build cache
         uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.args }}
-      - name: Clippy (${{ matrix.args }})
-        run: cargo clippy --all-targets ${{ matrix.args }} -- -D warnings
+          key: ${{ matrix.features }}
+      - name: Clippy (${{ matrix.features }})
+        run: cargo clippy --all-targets ${{ matrix.features }} -- -D warnings

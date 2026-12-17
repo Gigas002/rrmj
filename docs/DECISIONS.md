@@ -1,0 +1,248 @@
+# Decisions
+
+Why the project is the way it is. One entry per decision: dependencies above all
+(ARCHITECTURE.md §10.2), but also layouts, formats and trade-offs a newcomer would
+question. Newest last. When a decision is reversed, add a new entry and point the old one
+to it; don't delete history.
+
+Format:
+
+```markdown
+## <YYYY-MM-DD> <short title>
+
+**Decision**: <what>. **Why**: <the reason, the constraint>. **Alternatives**: <what else
+was considered, and why not>. **Cost**: <weight, binary size, lock-in>, if any.
+```
+
+---
+
+## Template defaults
+
+These came with the template; revisit any that doesn't fit the project.
+
+### Workspace: a library and a binary
+
+(Superseded by "Layered crates in `crates/`" below.)
+
+**Decision**: domain logic in `lib<name>`, the program in `<name>`. **Why**: the library
+can be tested without a process, reused, and published on its own; the boundary keeps
+CLI and config concerns out of the logic (ARCHITECTURE.md §14). **Alternatives**: a single
+binary crate; fine for a small tool, but splitting later is harder than starting split.
+
+### Quality gates in one script
+
+**Decision**: `scripts/gates.sh` runs locally the commands the lint, typos, deny, test and
+doc workflows run in CI. **Why**: one command before committing instead of nine, with a
+PASS/FAIL summary. When a workflow's command changes, change the script too.
+**Alternatives**: `just` or `cargo xtask` (one more tool, or a crate to build first).
+
+### Python for measurements
+
+**Decision**: `scripts/measure.py` (Python 3 standard library). **Why**: peak memory needs
+`wait4`, which a shell can't reach portably and `/usr/bin/time` isn't always installed.
+**Alternatives**: `hyperfine` (no memory numbers; not always installed).
+
+### Layered crates in `crates/`
+
+**Decision**: every crate lives in `crates/`, in layers with dependencies pointing down
+only: `<name>-core` (domain, no IO), `<name>-app` (use cases and ports), the frontends
+(`<name>`, the command line; `<name>-tui`), and a design system per UI toolkit
+(`<name>-tui-ui`). `scripts/init.sh --ui none` drops the UI crates. **Why**: a frontend
+that holds loading, saving or a session's logic has to be copied for the next frontend or
+tool; a design system that can see the domain grows domain logic. Separate crates make the
+compiler enforce both. **Alternatives**: a library and a binary (the earlier default: no
+place for use cases shared by two frontends, and UI code mixed into the binary), one
+library with features (a frontend's code still reaches everything). **Cost**: more
+manifests; a tiny tool may merge the core and the use cases until it needs them apart.
+
+### The crate rules are one table, checked by a gate
+
+**Decision**: `crates/README.md` holds the graph, a table of what each crate may depend on
+(workspace crates, those its tests add, and the restricted libraries: those that decide a
+terminal, a toolkit, a command line or a file format) and who owns what.
+`scripts/check_crates.py` (the `crates` gate, and a CI job) fails on any manifest that
+breaks it and on a diagram that disagrees with the table. **Why**: prose rules drift;
+a table that a gate reads can't. **Alternatives**: rules only in prose (checked by people
+and audits), a Rust test (needs a host crate outside the graph). **Cost**: a table edit
+for each new crate, edge or restricted library; Python 3 for the gates.
+
+### UI: design system, screens as state + view model + view
+
+**Decision**: a UI is a design system crate (`tokens/`, `atoms/`, `molecules/`, each built
+from the levels below it; plain values only, no domain) and a frontend crate whose screens
+are three parts: `mod.rs` (state and what keys do), `view_model/` (a pure function from the
+state to a plain struct) and `view/` (a pure function from that struct to the frame), with
+domain-aware widgets as `Props`, a pure `props(...)` and `render`. The loop takes its clock
+and key source as ports. **Why**: what a screen says is tested without a terminal, how
+it's laid out from a view model built by hand, and the loop without waiting; the look is
+set in one place; a second frontend reuses the same reading of the use cases.
+**Alternatives**: draw functions that read state directly (every test goes through the
+terminal), one `ui/` module with a file per element (look and domain mixed), a fourth
+"organisms" level (anything that big knows the domain, so it's a frontend widget).
+
+### A GUI's display protocol in a platform crate
+
+**Decision**: a GUI drawn on a display protocol (Wayland, X11) keeps the protocol in a
+library crate of its own (`<name>-wayland`): the connection, surfaces, buffers, outputs and
+input as plain events. The headless library never sees it, and neither does the frontend's
+screen code, which reaches it through ports; the design system draws on a canvas it is
+given. **Why**: the protocol plumbing and the look change for different reasons and are
+tested differently (a compositor versus an in-memory canvas); in the headless library it
+would make the domain need a display, and in the frontend it would mix with screens.
+**Alternatives**: the protocol in the headless library (not headless any more), or in the
+frontend binary (protocol, look and screens in one crate, testable only with a
+compositor).
+
+### Fakes at ports, no mock library
+
+**Decision**: what tests can't use for real (time, input, a terminal, a network) sits
+behind a port, and tests give it a hand-written fake (`ManualClock`, scripted keys,
+`TestBackend`). **Why**: expectations on calls pin how code works inside, so refactors
+break mock-based tests while behaviour is unchanged; fakes are asserted on results and
+state. **Alternatives**: `mockall` (the above).
+
+### Questions go through the QA selector, up front
+
+**Decision**: agents ask every open question before a job starts, in the question
+selector: one decision per question, options with the recommended one first, each
+explaining its pros and cons, a preview where designs are compared (AGENTS.md rule 9).
+A point enters the docs only once agreed there (rule 12). **Why**: the user decides
+everything that matters once, with the trade-offs in front of them, instead of finding a
+guess built into the code. **Alternatives**: questions in prose (easy to miss, no
+trade-offs), deciding and reporting afterwards (rework when the guess was wrong).
+
+### `ratatui` for terminal UIs
+
+**Decision**: `ratatui` (with its `crossterm` backend, re-exported as
+`ratatui::crossterm`), only in the TUI design system and frontend. **Why**: the maintained
+standard for Rust TUIs, with a `TestBackend` for layout tests. **Alternatives**: `cursive`
+(retained-mode, harder to test as pure functions), raw `crossterm` (every widget by hand).
+**Cost**: about 40 crates in the build of the TUI crates; none in the headless ones.
+
+### `thiserror` and `tempfile`
+
+**Decision**: `thiserror` for error enums (ARCHITECTURE.md §6); `tempfile` for tests'
+directories (§7.3). **Why**: the standard ways to write both, small and maintained.
+**Alternatives**: hand-written `Display` and `Error` impls (boilerplate), fixed paths
+under `/tmp` (shared between tests, not cleaned).
+
+### Dependabot: one grouped pull request
+
+**Decision**: dependabot groups every Cargo update, majors included, into one weekly pull
+request, and every GitHub Actions update into another. **Why**: one pull request a week to
+review and merge, and the lockfile moves as a whole instead of in conflicting single-crate
+pull requests. **Alternatives**: majors in pull requests of their own (a breaking major
+never holds back the rest, at the cost of more pull requests). **Cost**: a major that
+breaks the build holds the whole group until it's fixed in that pull request.
+
+### Issue forms and pull request template
+
+**Decision**: YAML issue forms in `.github/ISSUE_TEMPLATE/` (bug report and feature
+request, with GitHub's default `bug` and `enhancement` labels and `blank_issues_enabled: true`
+in `config.yml`), plus a concise `.github/PULL_REQUEST_TEMPLATE.md` covering summary,
+verification and a short checklist tied to `scripts/gates.sh`, tests, and docs/CHANGELOG.
+**Why**: structured forms prompt for reproduction steps, version, and context without
+reporters breaking Markdown headings, while keeping blank issues open avoids friction for
+chores or questions; the PR template reinforces the repository's own gates without
+boilerplate. **Alternatives**: Markdown issue templates (no required fields or structure),
+disabling blank issues (friction when GitHub Discussions isn't enabled), a checklist-free
+or heavyweight PR template. **Cost**: YAML forms only render as interactive forms on
+GitHub's web UI (CLI falls back to plain text), and default labels are ignored if deleted.
+
+---
+
+## This repository
+
+### 2026-12-17 Crates named `rrmj-<layer>`, frontends after their toolkit
+
+**Decision**: the template's layers, named without a `lib` prefix as in the way- projects:
+`rrmj-core` (the rules engine, formerly `librrmj`), `rrmj-app` (use cases), and per UI
+toolkit a design system and a frontend named after it: `rrmj-ratatui-ui` and
+`rrmj-ratatui` (formerly the binary `rrmj`); later `rrmj-bevy-ui` and `rrmj-bevy`. Agreed
+with the user. **Why**: a GUI frontend is planned, and it must reuse the session, saving
+and loading code instead of copying it out of the terminal client; one naming scheme for
+every crate. **Alternatives**: keep `librrmj` (the template allows it; one name would break
+the scheme), name the terminal frontend `rrmj-tui` (the toolkit name tells the two
+frontends apart better). **Cost**: the crates.io name `librrmj` is left behind; users of
+the library switch to `rrmj-core`.
+
+### 2026-12-17 Every frontend shares the config and data directories
+
+**Decision**: every frontend reads `~/.config/rrmj/` and keeps its recordings and scenarios
+in `~/.local/share/rrmj/` (or the XDG directories). Agreed with the user. **Why**: a match
+saved in the terminal opens in the GUI, and existing users keep their files.
+**Alternatives**: a directory per frontend (independent, but saves don't travel and
+existing files are lost). **Cost**: the frontends agree on `config.toml`'s shared keys; a
+toolkit's own settings (keybinds, theme) get their own file or section.
+
+### 2026-12-17 The recordings' JSON format belongs to `rrmj-app`
+
+**Decision**: `rrmj-core` owns the recording's data model (snapshots, validation, restore,
+playback) with `serde` derives behind its `serde` feature; reading and writing the JSON
+text, its migrations, and the files are `rrmj-app`'s. **Why**: the domain holds no file
+formats (ARCHITECTURE.md §1.1); a frontend never needs the format, only the use cases that
+load and save. **Alternatives**: the format in the engine (where it was: the engine then
+depends on `serde_json` and does IO on readers and writers). **Cost**: the engine's own
+fixture tests parse the JSON with `serde_json` as a dev-dependency.
+
+### 2026-12-17 Wording every frontend shows lives in `rrmj-app`
+
+**Decision**: the text that reports what happened in a match (an event's description, a
+hand's outcome, seat, difficulty and timer labels) is built in `rrmj-app`'s `text` module;
+the wording of a screen (titles, hints, what a key does) is its view model's. **Why**: the
+terminal and the GUI must say the same thing about the same match; a second frontend
+reuses, never copies (ARCHITECTURE.md §1.1). **Alternatives**: all wording in each
+frontend's view models (copied per frontend), or in the engine (the engine already labels
+yaku and scores, but reports are a use of the engine, not a rule).
+
+### 2026-12-17 Only the engine is published
+
+**Decision**: `rrmj-core` is published to crates.io; `rrmj-app`, the design systems and the
+frontends have `publish = false`, and releases ship the frontends as binaries. **Why**: as
+before the restructure: the engine is the reusable library; the use cases and the look are
+this game's. **Alternatives**: publish every crate (each needs its dependencies published
+first, for no user yet).
+
+### 2026-12-17 A fourth gate level: the engine alone, minimal
+
+**Decision**: the gates and CI also run clippy and the tests with
+`-p rrmj-core --no-default-features` (`core-minimal`). **Why**: Cargo unifies a crate's
+features across the workspace, and the frontends turn on the engine's `ai` and `serde`, so
+`--workspace --no-default-features` never compiles the minimal engine; an audit found dead
+code only that level shows (AUDIT.md §1). **Alternatives**: none that check it.
+
+### 2026-12-17 `missing_docs` waits for the engine's API to settle
+
+**Decision**: the workspace warns on `missing_docs` (ARCHITECTURE.md §12), and `rrmj-core`
+allows it, with the reason in the attribute, until the documentation step of the
+restructure (PLAN.md). **Why**: 618 public items predate the rule, and the restructure
+moves or removes some of them; documenting them first would be done twice.
+**Alternatives**: document everything before the restructure (wasted on items that move).
+
+### 2026-12-17 The audit in progress keeps its plan
+
+**Decision**: the audit begun before the restructure (`docs/AUDIT.md`, parts 1 to 3 done)
+continues with its own parts after the restructure, with paths updated; its final report
+takes the template's form (docs/templates/AUDIT.md). Agreed with the user. **Why**: its
+rules and AI parts have no place in the template's generic areas, and the findings so far
+stay valid. **Alternatives**: restart it under docs/agents/AUDIT.md (a new baseline, the
+mahjong parts added back as areas).
+
+### `rand` for the wall and the AI
+
+**Decision**: `rand` shuffles the wall and drives the AI's choices, from a seed the match
+records. **Why**: a recorded seed replays the same match; the standard RNG crate.
+**Alternatives**: `fastrand` (no seedable `StdRng` with the same stability), a hand-written
+generator.
+
+### `serde` and `serde_json` for recordings
+
+**Decision**: recordings (saves, replays, scenarios) are JSON through `serde`
+(docs/REPLAY.md). **Why**: readable and hand-editable for scenario authors; the standard
+pair. **Alternatives**: TOML (poor for long event logs), a binary format (not editable).
+
+### `clap`, `toml`, `tracing` and `tracing-subscriber` in the frontends
+
+**Decision**: `clap` (derive) parses the command line, `toml` reads the config and
+keybinds, `tracing` with `tracing-subscriber` logs (ARCHITECTURE.md §3, §5). **Why**: the
+template's defaults for a frontend. **Alternatives**: hand-written argument parsing, `log`.

@@ -6,6 +6,7 @@ license.workspace = true
 description = "Riichi mahjong in a terminal"
 keywords.workspace = true
 repository.workspace = true
+publish = false
 
 [[bin]]
 name = "rrmj-ratatui"

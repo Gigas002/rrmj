@@ -1,32 +1,59 @@
 # rrmj
 
-Rust riichi mahjong: **`rrmj-core`** (rules engine) and **`rrmj-ratatui`** (terminal client).
+Riichi mahjong in Rust: a rules engine, and a terminal game against CPU opponents with
+saves, replays, scenarios, hand recommendations and a rules cheatsheet.
 
 ![](examples/preview.png)
 
-## Configuration
+| Crate | What |
+| ----- | ---- |
+| [`rrmj-core`](crates/rrmj-core/README.md) | The rules engine, without IO ([the rules](docs/RULES.md)) |
+| [`rrmj-ratatui`](crates/rrmj-ratatui/README.md) | The terminal game |
 
-Defaults live in `$XDG_CONFIG_HOME/rrmj` (usually `~/.config/rrmj`). Override paths at launch:
+How the crates fit together: [crates/README.md](crates/README.md).
+
+## Install
 
 ```bash
-rrmj-ratatui --config /path/to/config.toml --keybinds /path/to/keybinds.toml
+cargo install --path crates/rrmj-ratatui
 ```
+
+## Usage
+
+```bash
+rrmj-ratatui [--config PATH] [--keybinds PATH]
+```
+
+`h` lists the keys in the game, and `?` opens the rules cheatsheet.
+
+## Configuration
+
+Defaults live in `$XDG_CONFIG_HOME/rrmj` (usually `~/.config/rrmj`); `--config` and
+`--keybinds` name other files.
 
 | File            | Purpose                                                                       |
 | --------------- | ----------------------------------------------------------------------------- |
 | `config.toml`   | Theme, rules profile, CPU difficulty, seat, timers, optional data directories |
 | `keybinds.toml` | Hotkey map (`global`, `menu`, `table`, `overlay` sections)                    |
 
-Annotated examples: [examples/config.toml](examples/config.toml), [examples/keybinds.toml](examples/keybinds.toml). [examples/theme.toml](examples/theme.toml) documents palette tokens for the built-in themes; custom theme files are not loaded yet.
+Annotated examples: [examples/config.toml](examples/config.toml),
+[examples/keybinds.toml](examples/keybinds.toml). [examples/theme.toml](examples/theme.toml)
+documents palette tokens for the built-in themes; custom theme files are not loaded yet.
 
-**Data directories** (defaults under `$XDG_DATA_HOME/rrmj/`):
+**Data directories** (defaults under `$XDG_DATA_HOME/rrmj/`, usually `~/.local/share/rrmj/`):
 
 | Directory     | Purpose                                                                               |
 | ------------- | ------------------------------------------------------------------------------------- |
 | `recordings/` | In-progress saves and finished replays (`match_status` filters which menu lists them) |
 | `scenarios/`  | User scenario packs (import from the Scenarios menu or copy JSON here)                |
 
-Repo fixtures for CI and debug builds: [examples/scenarios/](examples/scenarios/).
+Every rrmj frontend shares these directories. The file format: [docs/REPLAY.md](docs/REPLAY.md).
+Repository fixtures for CI and debug builds: [examples/scenarios/](examples/scenarios/).
+
+## Exit codes
+
+`0` on quitting (Ctrl-C included); `1` when the config or keybinds file is invalid, or the
+terminal fails.
 
 ## 3rd-party contents
 

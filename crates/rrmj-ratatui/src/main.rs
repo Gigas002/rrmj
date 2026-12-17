@@ -1,3 +1,5 @@
+//! `rrmj-ratatui`: riichi mahjong in a terminal.
+
 mod app;
 mod cli;
 mod config;
