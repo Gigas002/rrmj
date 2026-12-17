@@ -38,5 +38,7 @@ All notable changes to this project will be documented in this file.
   `config.toml`, and a path containing a quote no longer makes the file unreadable.
 - An unknown action in `keybinds.toml` is reported with the file's path (it said
   `<keybinds>`).
+- A leading `~` in `recordings_dir`, `scenarios_dir` and `log_file` is the home directory,
+  as the example config shows (it made a directory named `~` in the working directory).
 - The log no longer prints over the game: it went to the terminal the game draws on, so a
   failed replay write, or any line at `RUST_LOG=debug`, garbled the screen.

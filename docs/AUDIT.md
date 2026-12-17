@@ -726,6 +726,9 @@ Read each doc as a new user (README, `examples/`) or a new contributor
   - The response-timer comment (see 3.5).
   - `examples/theme.toml` documents tokens for custom themes that aren't
     loaded; say so at its top, as the README does.
+  - (from R.9; found and fixed then, test `settings::tests::a_tilde_in_a_*`)
+    The example `recordings_dir = "~/rrmj/recordings"` wasn't expanded: saves
+    went to a directory named `~` under the working directory.
 - [ ] **10.7** `cargo doc`: public items of `rrmj-core` documented; no
   broken intra-doc links (`RUSTDOCFLAGS="-D warnings"`); a crate-level
   example that plays one hand.

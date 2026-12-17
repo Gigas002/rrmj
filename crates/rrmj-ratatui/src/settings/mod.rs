@@ -15,6 +15,7 @@ use crate::cli::Cli;
 use crate::config::{self, FileConfig, Locations, difficulty_name};
 use crate::error::AppError;
 use crate::input::Keybinds;
+use crate::paths::expand_home;
 
 #[cfg(test)]
 mod tests;
@@ -36,8 +37,8 @@ pub struct Settings {
     pub turn_timer_ms: u64,
     /// The time to answer a discard; 0 is off.
     pub response_timer_ms: u64,
-    /// `recordings_dir` as configured; [`Settings::resolved_recordings_dir`] falls back to
-    /// the default location.
+    /// `recordings_dir` as configured, saved back as written;
+    /// [`Settings::resolved_recordings_dir`] is where recordings are.
     pub recordings_dir: Option<PathBuf>,
     /// `scenarios_dir` as configured.
     pub scenarios_dir: Option<PathBuf>,
@@ -143,7 +144,10 @@ impl Settings {
             recordings_dir: file.recordings_dir.clone(),
             scenarios_dir: file.scenarios_dir.clone(),
             log_level: file.log_level.unwrap_or(defaults.log_level),
-            log_file: cli.log_file.clone().or_else(|| file.log_file.clone()),
+            log_file: cli.log_file.clone().or_else(|| {
+                let home = sources.locations.home.as_deref();
+                file.log_file.as_deref().map(|path| expand_home(path, home))
+            }),
             configured_log_file: file.log_file.clone(),
             config_path: sources.config_path,
             keybinds_path: sources.keybinds_path,
@@ -161,18 +165,23 @@ impl Settings {
         )
     }
 
-    /// Where recordings are: `recordings_dir`, or the default location.
+    /// Where recordings are: `recordings_dir` (a leading `~` the home directory), or the
+    /// default location.
     pub fn resolved_recordings_dir(&self) -> PathBuf {
-        self.recordings_dir
-            .clone()
-            .unwrap_or_else(|| self.locations.recordings.clone())
+        self.configured_dir(self.recordings_dir.as_deref(), &self.locations.recordings)
     }
 
-    /// Where scenario packs are: `scenarios_dir`, or the default location.
+    /// Where scenario packs are: `scenarios_dir` (a leading `~` the home directory), or the
+    /// default location.
     pub fn resolved_scenarios_dir(&self) -> PathBuf {
-        self.scenarios_dir
-            .clone()
-            .unwrap_or_else(|| self.locations.scenarios.clone())
+        self.configured_dir(self.scenarios_dir.as_deref(), &self.locations.scenarios)
+    }
+
+    fn configured_dir(&self, configured: Option<&Path>, default: &Path) -> PathBuf {
+        configured.map_or_else(
+            || default.to_path_buf(),
+            |dir| expand_home(dir, self.locations.home.as_deref()),
+        )
     }
 
     pub fn rules_config(&self) -> RulesConfig {

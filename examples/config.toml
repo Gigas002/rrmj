@@ -90,6 +90,7 @@ response_timer_ms = 5000
 # Replays lists match_status = finished.
 #
 # Legacy alias when reading config: saves_dir
+# A leading ~ in this and the other paths below is your home directory.
 # recordings_dir = "~/rrmj/recordings"
 
 # ---------------------------------------------------------------------------

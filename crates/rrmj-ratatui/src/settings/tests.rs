@@ -222,3 +222,27 @@ fn the_log_file_flag_overrides_its_key_and_is_never_saved() {
     );
     assert_eq!(saved.log_level, Some(tracing::Level::INFO));
 }
+
+#[test]
+fn a_tilde_in_a_configured_path_is_the_home_directory_and_saved_as_written() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.toml");
+    std::fs::write(
+        &path,
+        "recordings_dir = \"~/recs\"\nscenarios_dir = \"~/packs\"\nlog_file = \"~/rrmj.log\"\n",
+    )
+    .unwrap();
+    let home = dir.path().join("home");
+    let locations = Locations {
+        home: Some(home.clone()),
+        ..locations(dir.path())
+    };
+    let settings = Settings::load(&cli(&["--config", path.to_str().unwrap()]), locations).unwrap();
+    assert_eq!(settings.resolved_recordings_dir(), home.join("recs"));
+    assert_eq!(settings.resolved_scenarios_dir(), home.join("packs"));
+    assert_eq!(settings.log_file, Some(home.join("rrmj.log")));
+    settings.save_config().unwrap();
+    let saved = FileConfig::read_required(&path).unwrap();
+    assert_eq!(saved.recordings_dir.as_deref(), Some(Path::new("~/recs")));
+    assert_eq!(saved.log_file.as_deref(), Some(Path::new("~/rrmj.log")));
+}
