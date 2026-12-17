@@ -2,7 +2,6 @@
 ratatui = "ratatui"
 crossterm = "crossterm"
 rrmj = "rrmj"
-librrmj = "librrmj"
 kiriage = "kiriage"
 ukeire = "ukeire"
 kabe = "kabe"

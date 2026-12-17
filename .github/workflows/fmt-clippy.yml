@@ -28,9 +28,9 @@ jobs:
         args:
           - --workspace --all-features
           - --workspace --no-default-features
-          # Workspace builds unify librrmj's features with rrmj's (ai, serde),
+          # Workspace builds unify rrmj-core's features with rrmj-ratatui's (ai, serde),
           # so the minimal library is only checked on its own.
-          - -p librrmj --no-default-features
+          - -p rrmj-core --no-default-features
 
     runs-on: ubuntu-latest
 

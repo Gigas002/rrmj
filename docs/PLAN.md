@@ -1,6 +1,6 @@
 # rrmj — plan
 
-Library-first Rust riichi mahjong: **`librrmj`** (rules engine) + **`rrmj`** (terminal client).
+Library-first Rust riichi mahjong: **`rrmj-core`** (rules engine) + **`rrmj-ratatui`** (terminal client).
 
 **#1 priority:** **Phase 16** — TUI polish (display modes, layout, animations, theming).
 
@@ -14,17 +14,17 @@ Phases 11 + 12 (full standard rules) and **Phase 14** (recordings, saves, replay
 
 ### 1.1 Goals
 
-- **Correct riichi rules engine** in `librrmj` — wall, turns, calls, riichi, dora, wins, scoring, match flow.
-- **Play vs CPU**: `rrmj` drives a local 4-player match against 3 AI opponents.
+- **Correct riichi rules engine** in `rrmj-core` — wall, turns, calls, riichi, dora, wins, scoring, match flow.
+- **Play vs CPU**: `rrmj-ratatui` drives a local 4-player match against 3 AI opponents.
 - **Online-ready core**: event-sourced, deterministic (`seed` + `Action`/`Event` log); no transport in v0.
-- **Thin clients**: all legality and scoring in `librrmj`.
+- **Thin clients**: all legality and scoring in `rrmj-core`.
 - **Extensible rulesets**: `RulesProfile` boundary; v0 ships **`standard`** only.
 
 ### 1.2 Discipline
 
 - Library-first crate split; quality gates in §8.
 - Directory modules + sibling `tests.rs` (no tests in logic files).
-- `librrmj` has no ratatui/crossterm/clap/toml/bevy.
+- `rrmj-core` has no ratatui/crossterm/clap/toml/bevy.
 - Scoring spec: **`docs/RULES.md`** — no licensed third-party reference sheets in repo.
 
 ### 1.3 What “done” means for the engine
@@ -45,17 +45,17 @@ Phases 15+ (hand-planning overlays, TUI polish, online, Bevy) are **out of scope
 
 ```text
 rrmj/
-  librrmj/src/
+  crates/rrmj-core/src/
     tile/  wall/  hand/  action/  event/  state/
     rules/standard/     # yaku, fu, score, cheatsheet.rs, win_combinations/
     scoring/  game/  agent/  replay/  ai/  rng/
-  rrmj/src/
+  crates/rrmj-ratatui/src/
     app/  ui/  input/  config/  theme/  cli/
   docs/   PLAN.md  RULES.md  REPLAY.md  DEBUG_SCENARIOS.md
   examples/scenarios/*.json
 ```
 
-**Crate rules:** `rrmj` builds `Game` from config and calls `apply_action` — never duplicates rule checks.
+**Crate rules:** `rrmj-ratatui` builds `Game` from config and calls `apply_action` — never duplicates rule checks.
 
 ---
 
@@ -103,7 +103,7 @@ Yaku, fu, payments, abortives live in `rules/<profile>/`. State machine calls pr
 
 ## 5. AI (shipped — Phase 7–8)
 
-`librrmj/ai/` behind `ai` feature: Easy (random + obvious wins), Medium (shanten), Hard (efficiency + defense).
+`rrmj-core/ai/` behind `ai` feature: Easy (random + obvious wins), Medium (shanten), Hard (efficiency + defense).
 
 ---
 
@@ -128,14 +128,14 @@ Authoritative server replays same `Event` log; wire `Action` + `Event` only. See
 cargo fmt --check && typos && cargo deny check licenses
 cargo clippy --workspace --all-targets --no-default-features -- -D warnings
 cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo clippy -p librrmj --all-targets --no-default-features -- -D warnings
+cargo clippy -p rrmj-core --all-targets --no-default-features -- -D warnings
 cargo test --workspace --no-default-features
 cargo test --workspace --all-features
-cargo test -p librrmj --no-default-features
+cargo test -p rrmj-core --no-default-features
 cargo doc --workspace --no-deps
 ```
 
-**Test discipline:** one `tests.rs` per directory module; integration tests in `librrmj/tests/`.
+**Test discipline:** one `tests.rs` per directory module; integration tests in `crates/rrmj-core/tests/`.
 
 ---
 
@@ -145,7 +145,7 @@ cargo doc --workspace --no-deps
 
 ### Phase 0 — Workspace skeleton ✅
 
-- [x] Workspace `librrmj` + `rrmj`; CI, `deny.toml`, tracing in TUI.
+- [x] Workspace `rrmj-core` + `rrmj-ratatui`; CI, `deny.toml`, tracing in TUI.
 
 ### Phase 1 — Tiles, hand, wall ✅
 
@@ -212,9 +212,9 @@ cargo doc --workspace --no-deps
 
 ## 10. Active phases (roadmap)
 
-### Phase 11 — `librrmj` full standard rules **(do this first)**
+### Phase 11 — `rrmj-core` full standard rules **(do this first)**
 
-> **Goal:** Complete standard Japanese riichi scoring in `librrmj`. Every `cheatsheet.rs` row, correct fu, correct limits. **This should have been Phase 4; it is the urgent core work now.**
+> **Goal:** Complete standard Japanese riichi scoring in `rrmj-core`. Every `cheatsheet.rs` row, correct fu, correct limits. **This should have been Phase 4; it is the urgent core work now.**
 >
 > **No TUI work** except Phase 12.3 (overlay text sync after `RULES.md`).
 
@@ -223,7 +223,7 @@ cargo doc --workspace --no-deps
 - [x] Merge `replay/recording_tests.rs` → `replay/tests.rs`
 - [x] Remove `#[cfg(test)] mod tests` from `ai/*/mod.rs`
 - [x] Move `game/mod.rs` test helpers → `game/tests.rs`
-- [x] Shared fixtures → `librrmj/src/test_util/fixtures.rs` + `librrmj/tests/common/fixtures.rs`
+- [x] Shared fixtures → `crates/rrmj-core/src/test_util/fixtures.rs` + `crates/rrmj-core/tests/common/fixtures.rs`
 - [x] `win_combinations.rs` → `win_combinations/mod.rs` + `tests.rs`
 
 **Verify:** §8 gates green; no extra test modules in logic files.
@@ -333,9 +333,9 @@ See `docs/DEBUG_SCENARIOS.md`. Minimum still needed:
 - [x] Draws: mixed tenpai/noten; abortives (four winds/kongs/riichis)
 - [x] Match flow: `match_status = finished` snapshot
 
-Validate: `cargo test -p librrmj --features serde --test scenarios`
+Validate: `cargo test -p rrmj-core --features serde --test scenarios`
 
-**Verify:** `librrmj/tests/scenarios.rs` green; one scenario per catalog row above.
+**Verify:** `crates/rrmj-core/tests/scenarios.rs` green; one scenario per catalog row above.
 
 #### Phase 12.2 — `docs/RULES.md`
 
@@ -348,7 +348,7 @@ Validate: `cargo test -p librrmj --features serde --test scenarios`
 
 #### Phase 12.3 — TUI rules overlay content
 
-- [x] `rrmj/src/ui/rules_content.rs` mirrors `RULES.md` (presentation only)
+- [x] `crates/rrmj-ratatui/src/ui/rules_content.rs` mirrors `RULES.md` (presentation only)
 
 **Verify (Phase 12 complete):** RULES.md authoritative; scenarios cover §12.1 table; overlay synced.
 
@@ -369,7 +369,7 @@ Validate: `cargo test -p librrmj --features serde --test scenarios`
 
 #### Phase 13.3 — Gameplay bugs
 
-- [x] Triage TUI ↔ `librrmj` integration issues; track in `docs/TUI_BUGS.md`
+- [x] Triage TUI ↔ `rrmj-core` integration issues; track in `docs/TUI_BUGS.md`
 
 #### Phase 13.4 — Save export
 
@@ -385,20 +385,20 @@ Validate: `cargo test -p librrmj --features serde --test scenarios`
 
 #### Phase 13.7 — Recommendations overlay + full win report
 
-> **Goal:** Help the human player plan hands in-match and see a complete scoring breakdown after a win. All yaku / fu / payment logic stays in `librrmj`; TUI is presentation only.
+> **Goal:** Help the human player plan hands in-match and see a complete scoring breakdown after a win. All yaku / fu / payment logic stays in `rrmj-core`; TUI is presentation only.
 
-**Engine (`librrmj`)**
+**Engine (`rrmj-core`)**
 
 - [x] `RulesProfile` hook: enumerate **candidate win paths** for a seat’s current visible hand (concealed + melds, known dora indicators, riichi state) — several closest combinations, each with yaku set, estimated han/fu, and **shanten / tiles-to-tenpai** (or “complete” if winning now).
 - [x] Sort API: primary key **expected score** (profile `score_win` estimate at current honba / dealer context); secondary key **closeness** (lower shanten, fewer unique waits).
 - [x] Win event surface: attach or emit full `ScoringResult` (yaku names, dora/ura/aka han, fu, per-seat payments, deltas) — not only `Event::Won { han, fu }` totals.
 
-**TUI (`rrmj`)**
+**TUI (`rrmj-ratatui`)**
 
 - [x] **Recommendations overlay** — open during a match (human seat) on your turn; list top N candidate combinations from the engine hook, scrollable. Default hotkey **`e`** (`overlay.recommendations` in `keybinds.toml`) — **`r` stays Ron** in reaction phase.
 - [x] **Full hand result popup** — after a win, show complete report: winner, win type (tsumo/ron), yaku list with han, dora breakdown, fu, limit band, payment table, score deltas (replaces BUG-101 stub).
 
-**Verify:** recommendations match engine yaku detection on fixture hands; win popup matches `score_win` for every `win_combinations` `WinCase` row used in CI; no yaku/fu tables in `rrmj`.
+**Verify:** recommendations match engine yaku detection on fixture hands; win popup matches `score_win` for every `win_combinations` `WinCase` row used in CI; no yaku/fu tables in `rrmj-ratatui`.
 
 **Verify (Phase 13):** TUI still drives `legal_actions()` only; no duplicated rule logic.
 
@@ -406,7 +406,7 @@ Validate: `cargo test -p librrmj --features serde --test scenarios`
 
 ### Phase 14 — Recordings, saves, scenarios ✅
 
-> **Goal (shipped):** Four clear **usage modes**, one **parse-only** wire format, no programmatic scenario builders in `librrmj`. Committed JSON under `examples/scenarios/` is the source of truth; CI and TUI load via `MatchRecording::from_json` only.
+> **Goal (shipped):** Four clear **usage modes**, one **parse-only** wire format, no programmatic scenario builders in `rrmj-core`. Committed JSON under `examples/scenarios/` is the source of truth; CI and TUI load via `MatchRecording::from_json` only.
 
 #### Phase 14.0 — Terminology (four modes, one document)
 
@@ -419,7 +419,7 @@ Validate: `cargo test -p librrmj --features serde --test scenarios`
 
 **Replay vs saved game on disk:** same schema. Primary discriminator: `match_status` (`finished` vs `in_progress`). When a saved game is played to completion, the client flips to `finished` (rewrite in place or move to replays list — TUI policy). **TUI flow** differs: replay steps events with no `apply_action` from the user; saved game restores and continues the agent loop.
 
-**Scenario vs debug scenario:** same schema for table state + events. Debug files may add an optional **`assertions`** object (`expected_legal_actions`, `expected_yaku`) consumed only by `librrmj` tests — not required for player scenarios.
+**Scenario vs debug scenario:** same schema for table state + events. Debug files may add an optional **`assertions`** object (`expected_legal_actions`, `expected_yaku`) consumed only by `rrmj-core` tests — not required for player scenarios.
 
 ```mermaid
 flowchart LR
@@ -443,11 +443,11 @@ flowchart LR
 - [x] Bump `format_version`; migration note for existing files in `recordings_dir`
 - [x] **Authoring rule:** scenarios are edited as JSON (hand, wall, rivers, events, metadata). No Rust builder is the source of truth.
 
-#### Phase 14.2 — `librrmj`: parse, validate, restore — no builders
+#### Phase 14.2 — `rrmj-core`: parse, validate, restore — no builders
 
 **Delete (done):**
 
-- [x] Programmatic scenario builder module in `librrmj` (Rust-generated fixtures)
+- [x] Programmatic scenario builder module in `rrmj-core` (Rust-generated fixtures)
 - [x] Regenerate-from-Rust workflow and doc references
 
 **Keep / add:**
@@ -456,7 +456,7 @@ flowchart LR
 - [x] `MatchRecording::capture` — TUI only: manual export + finalize on match end
 - [x] `RecordingPlayer` (step, seek, play-to-index) for replay mode — engine-side event cursor over `events[]` + derived `Game` snapshots
 
-**Verify:** `librrmj/tests/scenarios.rs` loads **only** `examples/scenarios/*.json`; no Rust code path constructs scenario state except test helpers used *inside* unit tests (not for committed fixtures).
+**Verify:** `crates/rrmj-core/tests/scenarios.rs` loads **only** `examples/scenarios/*.json`; no Rust code path constructs scenario state except test helpers used *inside* unit tests (not for committed fixtures).
 
 #### Phase 14.3 — TUI: remove autosave
 
@@ -493,7 +493,7 @@ Removed per-step `persist_match` / async autosaves.
 #### Phase 14.7 — Debug scenarios (repo, CI, dev build only)
 
 - [x] `examples/scenarios/*.json` — hand-maintained JSON only (50+ files today)
-- [x] `librrmj/tests/scenarios.rs` — restore + optional assertion fields
+- [x] `crates/rrmj-core/tests/scenarios.rs` — restore + optional assertion fields
 - [x] TUI `debug-menu` feature: list/load same directory for manual UI regression — **not compiled into default release binary**
 - [x] `docs/DEBUG_SCENARIOS.md` — catalog + “how to add a scenario” (edit JSON, run CI); **remove** “regenerate from Rust builders”
 
@@ -505,30 +505,30 @@ Removed per-step `persist_match` / async autosaves.
 - [x] `REPLAY.md` and `PLAN.md` agree on terminology
 - [x] §8 gates green
 
-**Verify (Phase 14):** No scenario state is constructed in `librrmj` for committed fixtures. Autosave gone. Replay cannot submit actions. Saved game → finished replay promotion works once. Debug scenarios run in CI without `debug-menu` feature.
+**Verify (Phase 14):** No scenario state is constructed in `rrmj-core` for committed fixtures. Autosave gone. Replay cannot submit actions. Saved game → finished replay promotion works once. Debug scenarios run in CI without `debug-menu` feature.
 
 ---
 
 ### Phase 15 — Hand planning & rules reference ✅
 
-> **Goal:** Make recommendations and the `?` overlay teach hand shape — not just yaku names and wait counts. All decomposition logic stays in `librrmj`; TUI renders tiles only.
+> **Goal:** Make recommendations and the `?` overlay teach hand shape — not just yaku names and wait counts. All decomposition logic stays in `rrmj-core`; TUI renders tiles only.
 
 #### Phase 15.1 — Recommendations: full closest combination
 
 Today the overlay shows shanten, yaku list, han/fu/points, and at most one `Wait: {tile}` — not how the hand groups or which tiles are still missing.
 
-**Engine (`librrmj`)**
+**Engine (`rrmj-core`)**
 
 - [x] Extend `WinPathCandidate` (or companion struct) with a **concrete decomposition** for the path: melds / pair / headless tiles from the current visible hand, plus **missing tile(s)** for tenpai or complete.
 - [x] For 1-shanten rows, include the **suggested discard** that reaches tenpai (already simulated in `recommendations.rs`; surface it in the API).
 - [x] Stable, deterministic formatting helper (tile labels / grouped spans) — no scoring logic in TUI.
 
-**TUI (`rrmj`)**
+**TUI (`rrmj-ratatui`)**
 
 - [x] Recommendations overlay: each row shows the **exact combination** (hand tiles grouped + missing tiles marked), then yaku / han / fu / points — not name + wait count alone.
 - [x] Scroll line count updated for multi-line paths.
 
-**Verify:** fixture hands in `win_combinations` — top candidate decomposition matches `score_win` yaku for that path; overlay renders without calling yaku/fu tables in `rrmj`.
+**Verify:** fixture hands in `win_combinations` — top candidate decomposition matches `score_win` yaku for that path; overlay renders without calling yaku/fu tables in `rrmj-ratatui`.
 
 #### Phase 15.2 — Rules overlay (`?`): combination examples
 
@@ -550,7 +550,7 @@ Today the overlay shows shanten, yaku list, han/fu/points, and at most one `Wait
 
 **Verify:** manual check on `aka_dora_on` / dora scenario fixtures; dora tiles visually distinct at table with multiple indicators.
 
-**Verify (Phase 15):** TUI still presentation-only; no duplicated rule logic in `rrmj`.
+**Verify (Phase 15):** TUI still presentation-only; no duplicated rule logic in `rrmj-ratatui`.
 
 ---
 
@@ -578,7 +578,7 @@ Today the overlay shows shanten, yaku list, han/fu/points, and at most one `Wait
 
 - [ ] Richer rules reference than overlay (tabs/search if scope allows)
 
-**Verify:** §8 gates; cosmetic changes do not touch `librrmj`.
+**Verify:** §8 gates; cosmetic changes do not touch `rrmj-core`.
 
 ---
 
@@ -609,9 +609,9 @@ Today the overlay shows shanten, yaku list, han/fu/points, and at most one `Wait
 ## 11. Dependency policy
 
 - Edition 2024; lockfile committed.
-- `librrmj`: `thiserror`, `tracing`, `rand`/`rand_chacha`; optional `serde`, `ai`, `proptest`.
-- `rrmj`: `ratatui`, `crossterm`, `clap`, `toml`, `tracing-subscriber`.
-- Banned in `librrmj`: ratatui, crossterm, bevy, tokio, network stacks.
+- `rrmj-core`: `thiserror`, `tracing`, `rand`/`rand_chacha`; optional `serde`, `ai`, `proptest`.
+- `rrmj-ratatui`: `ratatui`, `crossterm`, `clap`, `toml`, `tracing-subscriber`.
+- Banned in `rrmj-core`: ratatui, crossterm, bevy, tokio, network stacks.
 
 ---
 

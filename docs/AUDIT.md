@@ -1,18 +1,18 @@
 # Audit
 
-The pre-release audit: a hardcore test-and-fix pass over `librrmj` and `rrmj`
+The pre-release audit: a hardcore test-and-fix pass over `rrmj-core` and `rrmj-ratatui`
 before the first tagged release. It has ten parts, run in the order below,
 then a wrap-up (§11):
 
 | §  | Part                           | Main target                         |
 | -- | ------------------------------ | ----------------------------------- |
 | 1  | Baseline                       | the whole workspace                 |
-| 2  | Ruleset correctness            | `librrmj/src/rules/`, `state/`      |
-| 3  | Gameplay and match flow        | `state/`, `game/`, `rrmj/src/app/`  |
-| 4  | AI behavior                    | `librrmj/src/ai/`                   |
+| 2  | Ruleset correctness            | `crates/rrmj-core/src/rules/`, `state/`      |
+| 3  | Gameplay and match flow        | `state/`, `game/`, `crates/rrmj-ratatui/src/app/`  |
+| 4  | AI behavior                    | `crates/rrmj-core/src/ai/`                   |
 | 5  | Bugs and robustness            | everything; panics, edge states     |
 | 6  | Performance                    | AI, recommendations, render loop    |
-| 7  | UI correctness and usability   | `rrmj/src/ui/`, `input/`, `app/`    |
+| 7  | UI correctness and usability   | `crates/rrmj-ratatui/src/ui/`, `input/`, `app/`    |
 | 8  | Security                       | file input, config, deps            |
 | 9  | Features against the plan      | `docs/PLAN.md` against the code     |
 | 10 | Docs                           | `README.md`, `docs/`, `examples/`   |
@@ -47,7 +47,7 @@ Working rules:
 - Every **fixed** finding gets a regression test: a unit test in the
   module's `tests.rs`, or a scenario JSON under `examples/scenarios/` with
   `assertions` (see `docs/DEBUG_SCENARIOS.md`).
-- No rules logic moves into `rrmj` to fix a UI bug (PLAN §1.2, §3.4).
+- No rules logic moves into `rrmj-ratatui` to fix a UI bug (PLAN §1.2, §3.4).
 - Rerun the §8 gates of `docs/PLAN.md` at the end of each part.
 
 ---
@@ -60,7 +60,7 @@ already broken build.
 - [x] **1.1** Run every PLAN §8 gate on a clean checkout and record the
   result. Also run plain `cargo test --workspace` (default features), since
   CI runs that too.
-- [x] **1.2** Build `rrmj` three ways and confirm each starts and reaches
+- [x] **1.2** Build `rrmj-ratatui` three ways and confirm each starts and reaches
   the main menu: default features, `--no-default-features` (no `ai`: what
   happens when a seat is set to CPU?), and `--features debug-menu`.
 - [x] **1.3** Record sizes and counts for later comparison: release binary
@@ -69,8 +69,8 @@ already broken build.
   `unreachable!`, slice indexing on input-derived indices). Classify each:
   invariant (fine, document why), or reachable from outside data or
   player input (finding for §5/§8). Hotspots seen when writing this:
-  `rrmj/src/app/mod.rs` (11), `librrmj/src/ai/strategy.rs` (7),
-  `librrmj/src/state/hand_state.rs` (6).
+  `crates/rrmj-ratatui/src/app/mod.rs` (11), `crates/rrmj-core/src/ai/strategy.rs` (7),
+  `crates/rrmj-core/src/state/hand_state.rs` (6).
 - [x] **1.5** Confirm there is no `unsafe` (none found when writing this).
 
 Done 2026-11-09 at `64e6323`, rustc 1.99.1, Linux, 32 cores.
@@ -79,14 +79,14 @@ Done 2026-11-09 at `64e6323`, rustc 1.99.1, Linux, 32 cores.
 `deny check licenses`, clippy (workspace, no-default and all features),
 tests (default, no-default, all features), `cargo doc` with
 `RUSTDOCFLAGS="-D warnings"`. But the workspace gates never built the
-minimal `librrmj`: see the first finding.
+minimal `rrmj-core`: see the first finding.
 
 **1.2 Builds.** Each release build was started in a pseudo-terminal with an
 empty `XDG_CONFIG_HOME`/`XDG_DATA_HOME` and quit with `q`. All three reach
 the main menu, create no files and restore the terminal (alternate screen
 left, cursor shown, exit 0). `debug-menu` adds the Debug item. The
 `--no-default-features` build starts a match with three CPU seats and the
-CPUs play, because the `ai` feature of `rrmj` doesn't remove anything
+CPUs play, because the `ai` feature of `rrmj-ratatui` doesn't remove anything
 (finding below).
 
 **1.3 Baseline numbers.**
@@ -94,12 +94,12 @@ CPUs play, because the `ai` feature of `rrmj` doesn't remove anything
 | What | Value |
 | ---- | ----- |
 | Clean `cargo build --release -p rrmj` | 4.8 s |
-| `rrmj` release binary | 4.5 MB (3.5 MB stripped); no `[profile.release]` settings |
+| `rrmj-ratatui` release binary | 4.5 MB (3.5 MB stripped); no `[profile.release]` settings |
 | `rrmj --help` | 0.65 ms (median of 5) |
-| Tests, `--all-features` | 189: `librrmj` unit 139, `tests/scenarios.rs` 5, `rrmj` 45, doctests 0 |
-| Tests, `librrmj` alone, no features | 109 |
+| Tests, `--all-features` | 189: `rrmj-core` unit 139, `tests/scenarios.rs` 5, `rrmj-ratatui` 45, doctests 0 |
+| Tests, `rrmj-core` alone, no features | 109 |
 | Scenario files | 50 (`examples/scenarios/`) |
-| `librrmj` unit tests, debug build | 73 s, of which `ai::tests::hard_beats_medium_in_short_benchmark` 73 s and `ai_vs_ai_smoke_completes_without_panic` 14 s (run in parallel); the rest are under 0.5 s. The whole `ai::tests` set takes 5.7 s in release. |
+| `rrmj-core` unit tests, debug build | 73 s, of which `ai::tests::hard_beats_medium_in_short_benchmark` 73 s and `ai_vs_ai_smoke_completes_without_panic` 14 s (run in parallel); the rest are under 0.5 s. The whole `ai::tests` set takes 5.7 s in release. |
 
 **1.4 Panic sites.** 51 outside tests. Invariants (fine): the UI `expect`s
 on state the current screen guarantees (`app/`), built-in key specs
@@ -115,13 +115,13 @@ CPU seat.
 
 | Finding | Severity | Status |
 | ------- | -------- | ------ |
-| The minimal `librrmj` didn't compile under clippy `-D warnings`: `MeldKind::parse_str` (used only by the serde impl) and `ReactionState::responses`/`from_responses` (no callers at all) were dead code without `serde`. No gate caught it, because `--workspace --no-default-features` still builds `librrmj` with `ai` and `serde` (Cargo unifies them with `rrmj`'s dependency features). `parse_str` is now gated on `serde`, the two unused methods are removed, and CI (clippy matrix, tests), PLAN §8 and ARCHITECTURE §8 now check `-p librrmj --no-default-features` too. All feature combinations of `librrmj` are clippy-clean. | medium | Fixed |
-| `rrmj`'s `ai` feature does nothing: `rrmj` depends on `librrmj` with `ai` and `serde` always on (and `librrmj`'s `serde` implies `ai`), so `--no-default-features` builds the same game. `librrmj`'s `test-util` feature gates no code. Decide per §9.5: drop them, or make them real. | low | Follow-up (§9.5) |
-| A crafted recording panics the engine: a pending `Kakan` reaction with `kakan_meld_index: null` panics at `state/hand_state.rs:753` once the last seat answers, and an index past the seat's melds panics at `hand_state.rs:606`. `restore` also accepts `discarder: 7`, `current_actor: 9` and `dealer: 5` without error. Shown with a throwaway probe test on `chankan_ron.json`. A shared scenario can crash `rrmj`. | medium | Follow-up (§8.2: validate every snapshot index on restore) |
-| `rrmj`'s logger (`tracing_subscriber::fmt()`, default writer) prints to stdout, the terminal the TUI draws on. At the default `info` level only save failures log, so a failed match-end replay write draws a line over the table and is otherwise never shown; `RUST_LOG=debug` garbles the screen. Log to a file under `$XDG_STATE_HOME/rrmj/` (or nowhere by default) and show save errors in the UI. | medium | Follow-up (§5.7) |
+| The minimal `rrmj-core` didn't compile under clippy `-D warnings`: `MeldKind::parse_str` (used only by the serde impl) and `ReactionState::responses`/`from_responses` (no callers at all) were dead code without `serde`. No gate caught it, because `--workspace --no-default-features` still builds `rrmj-core` with `ai` and `serde` (Cargo unifies them with `rrmj-ratatui`'s dependency features). `parse_str` is now gated on `serde`, the two unused methods are removed, and CI (clippy matrix, tests), PLAN §8 and ARCHITECTURE §8 now check `-p rrmj-core --no-default-features` too. All feature combinations of `rrmj-core` are clippy-clean. | medium | Fixed |
+| `rrmj-ratatui`'s `ai` feature does nothing: `rrmj-ratatui` depends on `rrmj-core` with `ai` and `serde` always on (and `rrmj-core`'s `serde` implies `ai`), so `--no-default-features` builds the same game. `rrmj-core`'s `test-util` feature gates no code. Decide per §9.5: drop them, or make them real. | low | Follow-up (§9.5) |
+| A crafted recording panics the engine: a pending `Kakan` reaction with `kakan_meld_index: null` panics at `state/hand_state.rs:753` once the last seat answers, and an index past the seat's melds panics at `hand_state.rs:606`. `restore` also accepts `discarder: 7`, `current_actor: 9` and `dealer: 5` without error. Shown with a throwaway probe test on `chankan_ron.json`. A shared scenario can crash `rrmj-ratatui`. | medium | Follow-up (§8.2: validate every snapshot index on restore) |
+| `rrmj-ratatui`'s logger (`tracing_subscriber::fmt()`, default writer) prints to stdout, the terminal the TUI draws on. At the default `info` level only save failures log, so a failed match-end replay write draws a line over the table and is otherwise never shown; `RUST_LOG=debug` garbles the screen. Log to a file under `$XDG_STATE_HOME/rrmj/` (or nowhere by default) and show save errors in the UI. | medium | Follow-up (§5.7) |
 | The match-end replay is written on a detached thread (`save::write_recording_async`). Quitting right after a match ends can exit before the write is done, losing the replay without a message. | medium | Follow-up (§5) |
 | `q` (and `m`) leave a match in progress at once, with no prompt and no save. Since Phase 14.3 removed autosave, one key loses the whole match. | high | Follow-up (§3.10) |
-| The two AI benchmark tests make every debug `cargo test` take 73 s. Hard's decisions are slow in debug builds; see §6.1. Options: `#[ignore]` them and run them in a release CI job, or set `opt-level` for `librrmj` in `[profile.test]`. | low | Follow-up (§6.1) |
+| The two AI benchmark tests make every debug `cargo test` take 73 s. Hard's decisions are slow in debug builds; see §6.1. Options: `#[ignore]` them and run them in a release CI job, or set `opt-level` for `rrmj-core` in `[profile.test]`. | low | Follow-up (§6.1) |
 
 ---
 
@@ -185,7 +185,7 @@ less, for the seat that must act.
 
 - [x] **2.3.1** One test per yaku in `RULES.md`'s table, open and closed
   where both exist, checked for han. The yaku catalog lives in
-  `librrmj/src/rules/standard/tests.rs` now (`WinCase`); PLAN still
+  `crates/rrmj-core/src/rules/standard/tests.rs` now (`WinCase`); PLAN still
   calls it `cheatsheet.rs` (see §10).
 - [x] **2.3.2** Decomposition choice: a hand with several readings scores
   the highest (e.g. ryanpeikou vs chiitoitsu, sanankou vs sequences,
@@ -246,7 +246,7 @@ less, for the seat that must act.
 
 ### 2.6 Results
 
-Tools added: `librrmj/tests/simulation.rs` plays seeded matches (six seat
+Tools added: `crates/rrmj-core/tests/simulation.rs` plays seeded matches (six seat
 mixes of Easy/Medium/Hard CPUs and uniform-random seats, four rule
 variants) and checks after every action: a legal action exists, the chosen
 action is legal and applies, the full 136-tile multiset is conserved
@@ -325,7 +325,7 @@ follows the engine.
   priority against CPU calls on the same tile.
 - [x] **3.4** Riichi flow: declaring, choosing the discard, the stick
   shown, auto-tsumogiri afterwards, tsumo/ron prompts while in riichi.
-- [x] **3.5** Timers (`rrmj/src/app/timers.rs`): turn timer expiry,
+- [x] **3.5** Timers (`crates/rrmj-ratatui/src/app/timers.rs`): turn timer expiry,
   response timer expiry, timers off (0), timers while an overlay is open,
   while paused, and across a reaction that the CPU resolves first.
   - Lead: on discard timeout the code discards `menu.discards.first()`;
@@ -415,7 +415,7 @@ commit; the regression tests below replace it.
 
 ## 4. AI behavior
 
-`librrmj/src/ai/`: Easy (random + obvious wins), Medium (shanten), Hard
+`crates/rrmj-core/src/ai/`: Easy (random + obvious wins), Medium (shanten), Hard
 (efficiency + defense). The bar for a release: legal, never stuck, sensible
 at each tier, and each tier clearly stronger than the one below.
 
@@ -598,7 +598,7 @@ scenario pack, save or config file (scenario packs are meant to be shared).
     (`read_to_string` is unbounded: add a size cap);
   - `rules_config` with nonsense values (`starting_points` ≤ 0,
     `target_score` already reached, `triple_ron` without `double_ron`).
-  Write each as a test in `librrmj/src/replay/tests.rs`.
+  Write each as a test in `crates/rrmj-core/src/replay/tests.rs`.
 - [ ] **8.3** Scenario listing reads every file in `scenarios_dir` and
   `recordings_dir`: one bad file must not break the list; symlinks, FIFOs
   (a read on a FIFO blocks the UI forever), directories named `*.json`,
@@ -649,7 +649,7 @@ from the docs).
   each builds alone, does what `ARCHITECTURE.md` §1.4 says, and the
   release build excludes `debug-menu`.
 
-| Feature | `librrmj` | `rrmj` | Gap |
+| Feature | `rrmj-core` | `rrmj-ratatui` | Gap |
 | ------- | :-------: | :----: | --- |
 |         |           |        |     |
 
@@ -670,7 +670,7 @@ Read each doc as a new user (README, `examples/`) or a new contributor
 - [ ] **10.2** `docs/RULES.md` against the engine (with §2): every rule
   the engine applies is written down, including the choices made in §2
   (kuikae, kan dora timing, karaten, bust, agari-yame, leftover sticks).
-- [ ] **10.3** `docs/REPLAY.md` against `librrmj/src/replay/`: every field,
+- [ ] **10.3** `docs/REPLAY.md` against `crates/rrmj-core/src/replay/`: every field,
   `format_version`, migration notes.
 - [ ] **10.4** `docs/DEBUG_SCENARIOS.md`: catalog equals the files
   (already enforced by a test), and the "how to add" steps work as written.
@@ -678,8 +678,8 @@ Read each doc as a new user (README, `examples/`) or a new contributor
   Leads:
   - PLAN names files and modules that don't exist:
     `rules/standard/cheatsheet.rs`, `win_combinations/`,
-    `librrmj/src/test_util/fixtures.rs`,
-    `librrmj/tests/common/fixtures.rs`, `docs/TUI_BUGS.md`, and `rng/` in
+    `crates/rrmj-core/src/test_util/fixtures.rs`,
+    `crates/rrmj-core/tests/common/fixtures.rs`, `docs/TUI_BUGS.md`, and `rng/` in
     the §2 layout.
   - PLAN §11 lists `rand_chacha` and `proptest`; neither is a dependency.
   - PLAN §1.3 says Phases 15+ are out of scope until Phase 14 is
@@ -695,7 +695,7 @@ Read each doc as a new user (README, `examples/`) or a new contributor
   - The response-timer comment (see 3.5).
   - `examples/theme.toml` documents tokens for custom themes that aren't
     loaded; say so at its top, as the README does.
-- [ ] **10.7** `cargo doc`: public items of `librrmj` documented; no
+- [ ] **10.7** `cargo doc`: public items of `rrmj-core` documented; no
   broken intra-doc links (`RUSTDOCFLAGS="-D warnings"`); a crate-level
   example that plays one hand.
 - [ ] **10.8** `CHANGELOG.md` ready for the first release entry.

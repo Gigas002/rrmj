@@ -1,6 +1,6 @@
 # Standard riichi rules
 
-This document describes the **standard** rules profile implemented in `librrmj/src/rules/standard/`. All yaku, fu, and payment logic lives under that module and is reached only through `RulesProfile` / `RulesRegistry`.
+This document describes the **standard** rules profile implemented in `crates/rrmj-core/src/rules/standard/`. All yaku, fu, and payment logic lives under that module and is reached only through `RulesProfile` / `RulesRegistry`.
 
 ## Profile
 

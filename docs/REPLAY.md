@@ -2,7 +2,7 @@
 
 Version **3** — one parse-only wire document for replays, saved games, scenarios, and debug scenarios.
 
-**Filesystem paths are client-owned** (`rrmj` chooses `recordings_dir` and `scenarios_dir`). `librrmj` only serializes to/from readers and writers; it does not synthesize scenario state in code.
+**Filesystem paths are client-owned** (`rrmj-ratatui` chooses `recordings_dir` and `scenarios_dir`). `rrmj-core` only serializes to/from readers and writers; it does not synthesize scenario state in code.
 
 ## Usage modes (one schema, four clients)
 
@@ -47,7 +47,7 @@ An optional `recording_kind` enum (`replay` | `save` | `scenario` | `debug`) is 
 
 **Committed scenarios are edited as JSON** — hand layout, wall, rivers, events, metadata. No Rust builder is the source of truth for `examples/scenarios/*.json`. CI loads files with `MatchRecording::from_json` only.
 
-To add or change a debug scenario: edit the JSON under `examples/scenarios/`, run `cargo test -p librrmj --features serde --test scenarios`.
+To add or change a debug scenario: edit the JSON under `examples/scenarios/`, run `cargo test -p rrmj-core --features serde --test scenarios`.
 
 ## Top-level fields
 
@@ -95,7 +95,7 @@ Omit them in hand-authored scenarios when irrelevant.
 
 ### `assertions` (CI / debug scenarios only)
 
-Optional object consumed by `librrmj/tests/scenarios.rs`. **Ignored by the TUI** and player-authored scenario packs.
+Optional object consumed by `crates/rrmj-core/tests/scenarios.rs`. **Ignored by the TUI** and player-authored scenario packs.
 
 | Field | Type | Purpose |
 | ----- | ---- | ------- |
@@ -139,7 +139,7 @@ Tile conservation (136 tiles) is validated on load.
 
 `ai` is present when `slot` is `cpu`.
 
-## API (`librrmj`, feature `serde`)
+## API (`rrmj-core`, feature `serde`)
 
 ```rust
 MatchRecording::capture(&match, &match_setup, human_seat, cpu_step_delay_ms, turn_timer_ms, response_timer_ms, meta);
@@ -158,16 +158,16 @@ player.seek_hand(1)?;           // jump to second hand
 
 `from_json` normalizes legacy v1/v2 files (top-level assertion fields, older `format_version`) before deserialize.
 
-## Client conventions (`rrmj`)
+## Client conventions (`rrmj-ratatui`)
 
 | Directory | Filter | Mode |
 | --------- | ------ | ---- |
 | `recordings_dir` | `match_status = finished` | **Replays** — observe, step events |
 | `recordings_dir` | `match_status = in_progress` | **Load game** — restore and resume |
 
-One directory holds both in-progress saves and finished replays; menus filter by `match_status`. Config key: `recordings_dir` (legacy alias when reading: `saves_dir`). Community scenario packs use a separate `scenarios_dir`; repo CI fixtures live in `examples/scenarios/` (debug menu / `librrmj` tests only).
+One directory holds both in-progress saves and finished replays; menus filter by `match_status`. Config key: `recordings_dir` (legacy alias when reading: `saves_dir`). Community scenario packs use a separate `scenarios_dir`; repo CI fixtures live in `examples/scenarios/` (debug menu / `rrmj-core` tests only).
 
-**Persistence policy (`rrmj`):**
+**Persistence policy (`rrmj-ratatui`):**
 
 - **In progress:** manual save only — pause menu → **Save game** writes `match_status = in_progress` to a user-chosen or default path under `recordings_dir`.
 - **Match end:** one automatic write with `match_status = finished` (same file as the last manual save when set, otherwise `recordings_dir/match-{seed}.rrmj.json`) → appears in **Replays**.
@@ -191,4 +191,4 @@ One directory holds both in-progress saves and finished replays; menus filter by
 
 ## Fixtures
 
-Committed debug scenarios: `examples/scenarios/*.json` — exercised by `librrmj/tests/scenarios.rs` and the TUI debug menu (`debug-menu` feature). See `docs/DEBUG_SCENARIOS.md`.
+Committed debug scenarios: `examples/scenarios/*.json` — exercised by `crates/rrmj-core/tests/scenarios.rs` and the TUI debug menu (`debug-menu` feature). See `docs/DEBUG_SCENARIOS.md`.

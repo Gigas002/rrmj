@@ -1,6 +1,6 @@
 # rrmj
 
-Rust riichi mahjong: **`librrmj`** (rules engine) and **`rrmj`** (terminal client).
+Rust riichi mahjong: **`rrmj-core`** (rules engine) and **`rrmj-ratatui`** (terminal client).
 
 ![](examples/preview.png)
 
@@ -9,7 +9,7 @@ Rust riichi mahjong: **`librrmj`** (rules engine) and **`rrmj`** (terminal clien
 Defaults live in `$XDG_CONFIG_HOME/rrmj` (usually `~/.config/rrmj`). Override paths at launch:
 
 ```bash
-rrmj --config /path/to/config.toml --keybinds /path/to/keybinds.toml
+rrmj-ratatui --config /path/to/config.toml --keybinds /path/to/keybinds.toml
 ```
 
 | File            | Purpose                                                                       |

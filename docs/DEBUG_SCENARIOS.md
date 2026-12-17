@@ -2,13 +2,13 @@
 
 Hand-maintained fixtures in `examples/scenarios/*.json` drive:
 
-- **CI** — `librrmj/tests/scenarios.rs` (no `debug-menu` feature required)
+- **CI** — `crates/rrmj-core/tests/scenarios.rs` (no `debug-menu` feature required)
 - **TUI dev UI** — Main menu → **Debug** when built with `debug-menu` (off in default release builds)
 
 **Source of truth:** JSON only. There is no Rust scenario builder; do not regenerate fixtures from code.
 
 ```bash
-cargo test -p librrmj --features serde --test scenarios
+cargo test -p rrmj-core --features serde --test scenarios
 ```
 
 ## How to add a scenario
@@ -19,7 +19,7 @@ cargo test -p librrmj --features serde --test scenarios
    - `assertions.expected_legal_actions` — each action must appear in `legal_actions()` after `restore()`
    - `assertions.expected_yaku` — each yaku must appear in `score_win` when the human seat can tsumo/ron
 4. Add a row to the table below.
-5. Run `cargo test -p librrmj --features serde --test scenarios`.
+5. Run `cargo test -p rrmj-core --features serde --test scenarios`.
 
 Wire format: `docs/REPLAY.md` (`format_version` 3).
 
@@ -27,10 +27,10 @@ Wire format: `docs/REPLAY.md` (`format_version` 3).
 
 | | **Scenarios** menu (14.6) | **Debug** menu (14.7) |
 | --- | --- | --- |
-| Build | Default `rrmj` | `--features debug-menu` only |
+| Build | Default `rrmj-ratatui` | `--features debug-menu` only |
 | Directory | `scenarios_dir` in config (user packs) | `examples/scenarios/` (repo) |
 | Assertions in UI | Ignored | Ignored |
-| CI | No | Yes (`librrmj/tests/scenarios.rs`) |
+| CI | No | Yes (`crates/rrmj-core/tests/scenarios.rs`) |
 
 ## Scenarios (50)
 
@@ -89,9 +89,9 @@ Wire format: `docs/REPLAY.md` (`format_version` 3).
 
 ## Winning-hand coverage
 
-Fixtures with `assertions.expected_yaku` are scored on restore in `librrmj/tests/scenarios.rs`. Full yaku coverage is additionally asserted in:
+Fixtures with `assertions.expected_yaku` are scored on restore in `crates/rrmj-core/tests/scenarios.rs`. Full yaku coverage is additionally asserted in:
 
-1. **Table-driven unit tests** — `librrmj/src/rules/standard/win_combinations/tests.rs`
+1. **Table-driven unit tests** — `crates/rrmj-core/src/rules/standard/win_combinations/tests.rs`
 2. **Catalog gate** — `every_implemented_cheatsheet_row_has_win_fixture` in `win_combinations/tests.rs`
 
 Representative scenario fixtures by category:
@@ -107,7 +107,7 @@ Tests deliberately cover **win types** (yaku combinations), not meld layout vari
 
 ## TUI debug menu (dev builds)
 
-Compile-time feature **`debug-menu`** — **not** enabled in default release builds (`rrmj` default features: `ai` only):
+Compile-time feature **`debug-menu`** — **not** enabled in default release builds (`rrmj-ratatui` default features: `ai` only):
 
 ```bash
 cargo run -p rrmj                              # no Debug menu

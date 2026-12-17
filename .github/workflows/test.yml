@@ -32,30 +32,30 @@ jobs:
         run: cargo test --workspace --all-features --verbose
       - name: Run tests (--no-default-features)
         run: cargo test --workspace --no-default-features --verbose
-      - name: Run tests (librrmj alone, --no-default-features)
-        run: cargo test -p librrmj --no-default-features --verbose
-      - name: Generate coverage report (librrmj)
+      - name: Run tests (rrmj-core alone, --no-default-features)
+        run: cargo test -p rrmj-core --no-default-features --verbose
+      - name: Generate coverage report (rrmj-core)
         run: |
-          cargo llvm-cov --all-features -p librrmj --lcov --output-path lcov-librrmj.info
-      - name: Generate coverage report (rrmj)
+          cargo llvm-cov --all-features -p rrmj-core --lcov --output-path lcov-rrmj-core.info
+      - name: Generate coverage report (rrmj-ratatui)
         run: |
-          cargo llvm-cov --all-features -p rrmj --lcov --output-path lcov-rrmj.info
-      - name: Upload librrmj coverage to Codecov
+          cargo llvm-cov --all-features -p rrmj-ratatui --lcov --output-path lcov-rrmj-ratatui.info
+      - name: Upload rrmj-core coverage to Codecov
         uses: codecov/codecov-action@v7
         with:
-          files: ./lcov-librrmj.info
-          flags: librrmj
-          name: librrmj
+          files: ./lcov-rrmj-core.info
+          flags: rrmj-core
+          name: rrmj-core
           fail_ci_if_error: false
           verbose: true
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-      - name: Upload rrmj coverage to Codecov
+      - name: Upload rrmj-ratatui coverage to Codecov
         uses: codecov/codecov-action@v7
         with:
-          files: ./lcov-rrmj.info
-          flags: rrmj
-          name: rrmj
+          files: ./lcov-rrmj-ratatui.info
+          flags: rrmj-ratatui
+          name: rrmj-ratatui
           fail_ci_if_error: false
           verbose: true
         env:

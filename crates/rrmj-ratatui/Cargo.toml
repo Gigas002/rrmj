@@ -1,0 +1,32 @@
+[package]
+name = "rrmj-ratatui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Riichi mahjong in a terminal"
+keywords.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "rrmj-ratatui"
+path = "src/main.rs"
+
+[features]
+default = ["ai"]
+ai = ["rrmj-core/ai"]
+debug-menu = []
+
+[dependencies]
+clap.workspace = true
+rrmj-core = { workspace = true, features = ["ai", "serde"] }
+ratatui.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
