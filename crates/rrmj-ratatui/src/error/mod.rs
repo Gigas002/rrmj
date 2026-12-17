@@ -4,6 +4,9 @@ use std::path::PathBuf;
 
 use thiserror::Error;
 
+#[cfg(test)]
+mod tests;
+
 /// What can go wrong.
 #[derive(Debug, Error)]
 pub enum AppError {
@@ -43,4 +46,18 @@ pub enum AppError {
     /// An action needed a selected entry and there was none.
     #[error("no {0} selected")]
     NothingSelected(&'static str),
+    /// Standard input or output isn't a terminal.
+    #[error("rrmj-ratatui needs a terminal")]
+    NoTerminal,
+}
+
+impl AppError {
+    /// The exit code: 2 for bad usage (a config or keybinds file that is wrong or can't be
+    /// read, no terminal), 1 for a failure.
+    pub fn exit_code(&self) -> u8 {
+        match self {
+            Self::Read { .. } | Self::Keybinds { .. } | Self::Config { .. } | Self::NoTerminal => 2,
+            Self::Engine(_) | Self::App(_) | Self::Terminal(_) | Self::NothingSelected(_) => 1,
+        }
+    }
 }

@@ -54,6 +54,26 @@ use rrmj_core::game::GamePhase;
 use rrmj_core::replay::GameStatus;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
+/// Runs the game until the player quits: checks for a terminal before anything is drawn,
+/// then runs [`App`] on it and restores it.
+///
+/// # Errors
+///
+/// [`AppError::NoTerminal`] when standard input or output isn't a terminal;
+/// [`AppError::Terminal`] when the terminal fails (an interrupted read is a quit).
+pub fn run(settings: Settings) -> Result<(), AppError> {
+    use std::io::IsTerminal;
+
+    tracing::debug!(rules = ?settings.rules_config(), "starting");
+    if !(io::stdin().is_terminal() && io::stdout().is_terminal()) {
+        return Err(AppError::NoTerminal);
+    }
+    match App::new(settings).run() {
+        Err(AppError::Terminal(err)) if err.kind() == io::ErrorKind::Interrupted => Ok(()),
+        outcome => outcome,
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
     MainMenu,

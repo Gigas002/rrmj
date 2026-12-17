@@ -54,8 +54,9 @@ Repository fixtures for CI and debug builds: [examples/scenarios/](examples/scen
 
 ## Exit codes
 
-`0` on quitting (Ctrl-C included); `1` when the config or keybinds file is invalid, or the
-terminal fails.
+`0` on quitting (Ctrl-C included); `1` when the terminal fails; `2` for bad usage: an
+unknown flag, a config or keybinds file that is wrong or can't be read, or no terminal
+(standard input and output must both be one). Errors print on one line, `error: ...`.
 
 ## 3rd-party contents
 

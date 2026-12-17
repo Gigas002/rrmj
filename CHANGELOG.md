@@ -24,6 +24,9 @@ All notable changes to this project will be documented in this file.
   `--keybinds` naming a missing file is an error (the defaults were used). The keys of
   older versions (`saves_dir`, `reaction_pass_delay_ms`) still read. New `--no-config`
   starts with the built-in defaults and saves nothing.
+- Exit code 2 (was 1) for a config or keybinds file that is wrong or can't be read, and
+  for running without a terminal, which is now checked before the screen is touched; errors
+  print as one line starting with `error: `.
 
 ### Fixed
 

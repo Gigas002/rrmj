@@ -1,4 +1,6 @@
-//! `rrmj-ratatui`: riichi mahjong in a terminal.
+//! `rrmj-ratatui`: riichi mahjong in a terminal. Parses the command line, resolves the
+//! settings, starts logging, hands over to [`app::run`] and turns the outcome into an exit
+//! code (docs/ARCHITECTURE.md §1.2); everything else is in modules.
 
 mod app;
 mod cli;
@@ -15,32 +17,25 @@ use std::process::ExitCode;
 
 use clap::Parser;
 
-use crate::app::App;
 use crate::cli::Cli;
+use crate::config::Locations;
 use crate::error::AppError;
+use crate::settings::Settings;
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    let settings = match settings::Settings::load(&cli, config::Locations::from_env()) {
-        Ok(settings) => settings,
-        Err(err) => {
-            eprintln!("error: {err}");
-            return ExitCode::from(1);
-        }
-    };
-
-    logger::init(&settings);
-    tracing::debug!(rules = ?settings.rules_config(), "initialized");
-
-    let mut app = App::new(settings);
-    match app.run() {
+    let outcome = Settings::load(&cli, Locations::from_env()).and_then(|settings| {
+        logger::init(&settings);
+        app::run(settings)
+    });
+    match outcome {
         Ok(()) => ExitCode::SUCCESS,
-        Err(AppError::Terminal(err)) if err.kind() == std::io::ErrorKind::Interrupted => {
-            ExitCode::SUCCESS
-        }
-        Err(err) => {
-            eprintln!("error: {err}");
-            ExitCode::from(1)
-        }
+        Err(err) => fail(&err),
     }
+}
+
+/// Prints `err` as one line and returns its exit code.
+fn fail(err: &AppError) -> ExitCode {
+    eprintln!("error: {err}");
+    err.exit_code().into()
 }
