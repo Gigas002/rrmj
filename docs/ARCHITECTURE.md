@@ -514,7 +514,8 @@ run the same commands in CI.
 Levels: `--workspace` with `--no-default-features`, none, `--all-features`; and
 `-p rrmj-core --no-default-features` (`core-minimal`), because a workspace build turns on the
 engine features its frontends use, so only this level compiles the minimal engine. One step
-at one level: `scripts/gates.sh clippy full`.
+at one level: `scripts/gates.sh clippy full`; formatting, clippy and tests at the default
+level only: `scripts/gates.sh quick`.
 
 Also, outside the gates:
 
