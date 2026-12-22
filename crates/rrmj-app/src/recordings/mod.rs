@@ -192,9 +192,42 @@ impl Library {
         &self.dir
     }
 
-    /// Where the recording with this id is saved.
+    /// Where the recording with this id is saved: in this directory whatever the id holds
+    /// (it comes from a file). Letters, digits, `-`, `_` and `.` are kept, any other
+    /// character becomes `_`, leading dots go, and an id with nothing left is `recording`.
     pub fn path_for(&self, recording_id: &str) -> PathBuf {
-        self.dir.join(format!("{recording_id}.{EXTENSION}"))
+        let name: String = recording_id
+            .chars()
+            .map(|c| {
+                if c.is_alphanumeric() || matches!(c, '-' | '_' | '.') {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .collect();
+        let name = name.trim_start_matches('.');
+        let name = if name.is_empty() { "recording" } else { name };
+        self.dir.join(format!("{name}.{EXTENSION}"))
+    }
+
+    /// [`Library::path_for`], or when a file is already there, the same name with `-2`,
+    /// `-3` ... added: where a new recording goes without replacing another.
+    pub fn unused_path_for(&self, recording_id: &str) -> PathBuf {
+        let first = self.path_for(recording_id);
+        if !first.exists() {
+            return first;
+        }
+        let stem = first
+            .file_name()
+            .and_then(|name| name.to_str())
+            .and_then(|name| name.strip_suffix(&format!(".{EXTENSION}")))
+            .unwrap_or("recording")
+            .to_owned();
+        (2_u32..)
+            .map(|n| self.dir.join(format!("{stem}-{n}.{EXTENSION}")))
+            .find(|path| !path.exists())
+            .unwrap_or(first)
     }
 
     /// The recordings with `status`, by title. A missing directory is an empty library; a

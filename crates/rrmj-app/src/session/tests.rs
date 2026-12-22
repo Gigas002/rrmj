@@ -230,3 +230,39 @@ fn a_hand_that_ended_before_the_save_is_settled() {
     );
     assert_eq!(game.settle().unwrap(), None);
 }
+
+/// A scenario's `recording_id` comes from its file. Joined into the library's directory as
+/// it was, `../escaped` or an absolute path wrote the replay outside the library, and the
+/// id of an existing save overwrote that save.
+#[test]
+fn a_scenarios_replay_stays_in_the_library_and_overwrites_nothing() {
+    let tmp = TempDir::new().unwrap();
+    let library = Library::new(tmp.path().join("recordings"));
+    let outside = tmp.path().join("outside");
+    let existing = library.path_for("my-save");
+    std::fs::create_dir_all(library.dir()).unwrap();
+    std::fs::write(&existing, "keep me").unwrap();
+    for id in [
+        "../escaped".to_owned(),
+        format!("{}", outside.display()),
+        "my-save".to_owned(),
+    ] {
+        let mut recording = fixture("match_finished");
+        recording.meta.recording_id = Some(id.clone());
+        let entry = crate::scenarios::ScenarioEntry::new("s.json".into(), &recording);
+        let resume = ResumeSetup::from_scenario(entry, recording, 0, Timers::default());
+        let mut game = Match::start_scenario(resume).unwrap();
+        let handle = game.write_replay(&library, "5").expect("written");
+        handle.join().unwrap().unwrap();
+        assert!(!tmp.path().join("escaped.rrmj.json").exists(), "{id}");
+        assert!(!outside.with_extension("rrmj.json").exists(), "{id}");
+    }
+    assert_eq!(std::fs::read_to_string(&existing).unwrap(), "keep me");
+    let replays = library.list(GameStatus::Finished).unwrap();
+    assert_eq!(replays.len(), 3);
+    assert!(
+        replays
+            .iter()
+            .all(|r| r.path.parent() == Some(library.dir()))
+    );
+}

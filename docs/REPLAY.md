@@ -54,7 +54,7 @@ To add or change a debug scenario: edit the JSON under `examples/scenarios/`, ru
 | Field | Type | Required | Notes |
 | ----- | ---- | -------- | ----- |
 | `format_version` | `u32` | yes | Must be `3` (see [Migration](#migration)) |
-| `recording_id` | string | no | Client-generated stable id |
+| `recording_id` | string | no | Client-generated stable id; a replay written without a save of its own is named after it, made a plain file name in `recordings_dir` (`../x` becomes `_x`) and never over another file |
 | `created_at` / `updated_at` | string (ISO-8601) | no | Client metadata |
 | `client_version` | string | no | e.g. `rrmj 0.1.0` |
 | `title` / `description` | string | no | UI labels |

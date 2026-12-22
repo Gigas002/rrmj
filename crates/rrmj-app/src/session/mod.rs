@@ -400,7 +400,8 @@ impl Match {
     }
 
     /// Once the match has ended: writes its replay in the background, over its save if it
-    /// has one, else as `<id>` in `library`, and forgets where it was saved. Returns the
+    /// has one, else as `<id>` in `library` under a name no file has yet, and forgets where
+    /// it was saved. Returns the
     /// write's handle; `None` before the end, or when serializing failed (logged).
     pub fn write_replay(
         &mut self,
@@ -420,7 +421,7 @@ impl Match {
             .identity
             .save_path
             .clone()
-            .unwrap_or_else(|| library.path_for(&id));
+            .unwrap_or_else(|| library.unused_path_for(&id));
         self.identity = Identity::default();
         match recordings::write_in_background(path, &recording) {
             Ok(handle) => Some(handle),

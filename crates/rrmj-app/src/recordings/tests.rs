@@ -197,3 +197,31 @@ fn path_for_names_a_recording_file() {
         PathBuf::from("/r/match-7.rrmj.json")
     );
 }
+
+#[test]
+fn path_for_keeps_any_id_inside_the_library() {
+    let library = Library::new("/data/recordings".into());
+    let name = |id: &str| library.path_for(id).file_name().unwrap().to_owned();
+    assert_eq!(library.path_for("../x").parent(), Some(library.dir()));
+    assert_eq!(name("../x"), "_x.rrmj.json");
+    assert_eq!(name("/etc/passwd"), "_etc_passwd.rrmj.json");
+    assert_eq!(name("..."), "recording.rrmj.json");
+    assert_eq!(name("match-7.v2"), "match-7.v2.rrmj.json");
+}
+
+#[test]
+fn unused_path_for_adds_a_number_when_the_name_is_taken() {
+    let tmp = TempDir::new().unwrap();
+    let library = Library::new(tmp.path().to_path_buf());
+    assert_eq!(library.unused_path_for("a"), library.path_for("a"));
+    fs::write(library.path_for("a"), "x").unwrap();
+    assert_eq!(
+        library.unused_path_for("a"),
+        tmp.path().join("a-2.rrmj.json")
+    );
+    fs::write(tmp.path().join("a-2.rrmj.json"), "x").unwrap();
+    assert_eq!(
+        library.unused_path_for("a"),
+        tmp.path().join("a-3.rrmj.json")
+    );
+}
