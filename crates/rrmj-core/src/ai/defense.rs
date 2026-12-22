@@ -9,8 +9,8 @@ pub const SAFETY_MAX: u16 = 100;
 /// Bonus applied when a numbered tile is suji-safe against a riichi opponent's discard.
 pub const SUJI_BONUS: u16 = 25;
 
-/// Bonus when all four copies of a tile identity are already visible (genbutsu).
-pub const GENBUTSU_BONUS: u16 = 40;
+/// Bonus when three copies of a tile are visible: few are left to wait on.
+pub const THREE_VISIBLE_BONUS: u16 = 40;
 
 pub fn any_opponent_riichi(view: &PlayerView) -> bool {
     view.seats
@@ -19,39 +19,50 @@ pub fn any_opponent_riichi(view: &PlayerView) -> bool {
         .any(|(seat, info)| seat != view.seat && info.riichi)
 }
 
-/// Higher is safer to discard under riichi pressure.
+/// Higher is safer to discard under riichi pressure: the least safe the tile is against
+/// any opponent in riichi.
 pub fn tile_safety(view: &PlayerView, tile: Tile) -> u16 {
     let identity = tile.identity();
     let visible = visible_identity_count(view, identity);
     if visible >= 4 {
         return SAFETY_MAX;
     }
+    view.seats
+        .iter()
+        .enumerate()
+        .filter(|(seat, info)| *seat != view.seat && info.riichi)
+        .map(|(_, info)| safety_against(&info.discards, tile, visible))
+        .min()
+        .unwrap_or_else(|| safety_against(&[], tile, visible))
+}
 
+/// How safe `tile` is against one player whose river is `discards`, with `visible` copies
+/// of it in sight. A tile in that river (genbutsu) can't deal in to them: furiten.
+fn safety_against(discards: &[Tile], tile: Tile, visible: u8) -> u16 {
+    let identity = tile.identity();
+    if discards.iter().any(|d| d.identity() == identity) {
+        return SAFETY_MAX;
+    }
     let mut score = u16::from(visible) * 10;
     if visible >= 3 {
-        score = score.saturating_add(GENBUTSU_BONUS);
+        score = score.saturating_add(THREE_VISIBLE_BONUS);
     }
-
-    if let Some(suit) = tile.suit() {
-        if let Some(rank) = tile.rank() {
-            for (seat, info) in view.seats.iter().enumerate() {
-                if seat == view.seat || !info.riichi {
-                    continue;
-                }
-                for discard in &info.discards {
-                    if discard.suit() == Some(suit)
-                        && let Some(d_rank) = discard.rank()
-                        && rank.abs_diff(d_rank) == 3
-                    {
-                        score = score.saturating_add(SUJI_BONUS);
-                    }
+    match (tile.suit(), tile.rank()) {
+        (Some(suit), Some(rank)) => {
+            for discard in discards {
+                if discard.suit() == Some(suit)
+                    && let Some(d_rank) = discard.rank()
+                    && rank.abs_diff(d_rank) == 3
+                {
+                    score = score.saturating_add(SUJI_BONUS);
                 }
             }
         }
-    } else if visible >= 2 {
-        // Honor tiles get safer as more copies appear in rivers and melds.
-        score = score.saturating_add(15);
+        _ if visible >= 2 => {
+            // Honor tiles get safer as more copies appear in rivers and melds.
+            score = score.saturating_add(15);
+        }
+        _ => {}
     }
-
-    score.min(SAFETY_MAX)
+    score.min(SAFETY_MAX - 1)
 }

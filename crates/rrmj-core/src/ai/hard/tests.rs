@@ -193,3 +193,45 @@ fn hand_fixture_builds() {
     let hand = Hand::new(Concealed::from_tiles(vec![Tile::man(1); 13]), vec![]).unwrap();
     assert_eq!(hand.total_tiles(), 13);
 }
+
+/// Seat 1 is in riichi and discarded 5p: our 5p is genbutsu and can't deal in to it. 2m
+/// has two copies in another river but may be seat 1's wait. Safety only counted visible
+/// copies, so 2m (three seen) scored 70 and 5p (two seen) 20: a folding agent threw 2m.
+#[test]
+fn a_folding_agent_throws_genbutsu_first() {
+    let concealed = vec![
+        Tile::man(2),
+        Tile::man(5),
+        Tile::man(9),
+        Tile::pin(5),
+        Tile::pin(1),
+        Tile::sou(3),
+        Tile::sou(7),
+        Tile::sou(9),
+        Tile::man(8),
+        Tile::pin(8),
+        Tile::sou(1),
+        Tile::man(1),
+        Tile::pin(9),
+        Tile::sou(5),
+    ];
+    let mut view = view_with_riichi_opponent(concealed.clone(), vec![Tile::pin(5)]);
+    view.seats[2].discards = vec![Tile::man(2), Tile::man(2)];
+    assert_eq!(tile_safety(&view, Tile::pin(5)), SAFETY_MAX);
+    assert!(tile_safety(&view, Tile::man(2)) < SAFETY_MAX);
+
+    let legal: Vec<Action> = concealed.iter().map(|t| Action::Discard(*t)).collect();
+    let mut agent = HardAgent::new(1);
+    assert_eq!(agent.decide(&view, &legal), Action::Discard(Tile::pin(5)));
+}
+
+/// Against two players in riichi, a tile is only as safe as it is against the more
+/// dangerous one: genbutsu to one of them isn't safe from the other.
+#[test]
+fn safety_is_the_worst_against_any_riichi_player() {
+    let mut view = view_with_riichi_opponent(vec![Tile::pin(5)], vec![Tile::pin(5)]);
+    assert_eq!(tile_safety(&view, Tile::pin(5)), SAFETY_MAX);
+    view.seats[3].riichi = true;
+    view.seats[3].discards = vec![Tile::sou(9)];
+    assert!(tile_safety(&view, Tile::pin(5)) < SAFETY_MAX);
+}
