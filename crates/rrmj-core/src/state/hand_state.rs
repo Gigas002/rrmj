@@ -524,7 +524,69 @@ impl HandState {
             kuikae_forbidden: snapshot.kuikae_forbidden,
         };
         state.validate_tile_conservation()?;
+        state.validate_seats()?;
         Ok(state)
+    }
+
+    /// Checks every seat and meld index a snapshot names, so a hand-edited or hostile file
+    /// is an error here rather than a panic later: the dealer, the seat to act, the
+    /// reaction's discarder and its kakan pon, and the winners.
+    #[cfg(feature = "serde")]
+    fn validate_seats(&self) -> Result<(), Error> {
+        let invalid = |detail: String| Err(Error::InvalidRecording { detail });
+        for (name, seat) in [
+            ("dealer", self.dealer),
+            ("current_actor", self.current_actor),
+        ] {
+            if seat >= SEAT_COUNT {
+                return invalid(format!("hand.{name} {seat} is not a seat (0-3)"));
+            }
+        }
+        if let Some(reaction) = &self.reaction {
+            let seat = reaction.discarder;
+            if seat >= SEAT_COUNT {
+                return invalid(format!(
+                    "hand.reaction.discarder {seat} is not a seat (0-3)"
+                ));
+            }
+            match (reaction.kind, reaction.kakan_meld_index) {
+                (ReactionKind::Kakan, Some(index)) => {
+                    let is_pon = self.hands[seat]
+                        .melds()
+                        .get(index)
+                        .is_some_and(|meld| meld.kind() == MeldKind::Pon);
+                    if !is_pon {
+                        return invalid(format!(
+                            "hand.reaction.kakan_meld_index {index} is not a pon of seat {seat}"
+                        ));
+                    }
+                }
+                (ReactionKind::Kakan, None) => {
+                    return invalid("hand.reaction of kind Kakan has no kakan_meld_index".into());
+                }
+                (ReactionKind::Discard, Some(_)) => {
+                    return invalid("hand.reaction of kind Discard has a kakan_meld_index".into());
+                }
+                (ReactionKind::Discard, None) => {}
+            }
+        }
+        if (self.phase == HandPhase::Reaction) != self.reaction.is_some() {
+            return invalid(format!(
+                "hand.phase {:?} does not match hand.reaction ({})",
+                self.phase,
+                if self.reaction.is_some() {
+                    "set"
+                } else {
+                    "none"
+                }
+            ));
+        }
+        if let Some(HandEndReason::Win { winners }) = &self.end_reason
+            && let Some(seat) = winners.iter().find(|&&seat| seat >= SEAT_COUNT)
+        {
+            return invalid(format!("hand.end_reason winner {seat} is not a seat (0-3)"));
+        }
+        Ok(())
     }
 
     #[cfg(test)]

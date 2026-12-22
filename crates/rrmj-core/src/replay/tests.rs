@@ -339,3 +339,47 @@ fn full_match_replays_hand_after_hand() {
     }
     panic!("seeds never covered all of {wanted:?}; saw {seen:?}");
 }
+
+/// Hand-edited or hostile recordings: each used to restore and then panic (an index out
+/// of range in `complete_kakan`, a seat past 3 in `next_seat`), or restore with a seat or
+/// round no match can have. Each is now an error naming the field.
+#[cfg(feature = "serde")]
+#[test]
+fn restore_rejects_seats_and_reactions_out_of_range() {
+    use serde_json::Value;
+    let base: Value = serde_json::from_str(include_str!(
+        "../../../../examples/scenarios/chankan_ron.json"
+    ))
+    .unwrap();
+    type Mutation = fn(&mut Value);
+    let cases: [(&str, Mutation); 9] = [
+        ("has no kakan_meld_index", |v| {
+            v["hand"]["reaction"]["kakan_meld_index"] = Value::Null;
+        }),
+        ("kakan_meld_index 9 is not a pon", |v| {
+            v["hand"]["reaction"]["kakan_meld_index"] = 9.into();
+        }),
+        ("discarder 7 is not a seat", |v| {
+            v["hand"]["reaction"]["discarder"] = 7.into();
+        }),
+        ("does not match hand.dealer 5", |v| {
+            v["hand"]["dealer"] = 5.into()
+        }),
+        ("current_actor 9 is not a seat", |v| {
+            v["hand"]["current_actor"] = 9.into();
+        }),
+        ("dealer 5 is not a seat", |v| v["dealer"] = 5.into()),
+        ("human_seat 7 is not a seat", |v| v["human_seat"] = 7.into()),
+        ("kyoku 200 is not 1-4", |v| v["kyoku"] = 200.into()),
+        ("does not match hand.reaction", |v| {
+            v["hand"]["phase"] = "Discard".into()
+        }),
+    ];
+    for (expected, mutate) in cases {
+        let mut value = base.clone();
+        mutate(&mut value);
+        let recording: crate::replay::GameRecording = serde_json::from_value(value).unwrap();
+        let err = recording.restore().map(|_| ()).unwrap_err().to_string();
+        assert!(err.contains(expected), "{expected}: got {err}");
+    }
+}

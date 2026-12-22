@@ -125,7 +125,7 @@ Contains everything needed to resume mid-hand, including mid-reaction:
 - `scores`, `riichi`, `table_riichi_sticks`, `honba` (hand-local copies)
 - `last_draw`, `first_discards`, `is_dealer_first_turn`, `end_reason`
 
-Tile conservation (136 tiles) is validated on load.
+Tile conservation (136 tiles) is validated on load, and so is every seat and index a file names: `dealer` (and `hand.dealer`, which must match), `human_seat`, `hand.current_actor`, `hand.reaction.discarder` and its `kakan_meld_index` (a pon of that seat, set exactly when `kind` is `Kakan`), the winners in `hand.end_reason`; `hand.reaction` is set exactly in the `Reaction` phase, and `kyoku` is 1-4.
 
 ## `PlayerSetup`
 

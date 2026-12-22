@@ -5,7 +5,7 @@ use crate::error::Error;
 use crate::event::Event;
 use crate::game::{Game, GamePhase, RoundWind};
 use crate::rules::{RulesConfig, RulesProfileId};
-use crate::state::HandState;
+use crate::state::{HandState, SEAT_COUNT};
 
 use super::Replay;
 use super::apply::apply_events;
@@ -267,6 +267,22 @@ impl GameRecording {
             return Err(Error::InvalidRecording {
                 detail: "rules_profile does not match rules_config.profile".into(),
             });
+        }
+        let invalid = |detail: String| Err(Error::InvalidRecording { detail });
+        if self.dealer >= SEAT_COUNT {
+            return invalid(format!("dealer {} is not a seat (0-3)", self.dealer));
+        }
+        if self.dealer != self.hand.dealer {
+            return invalid(format!(
+                "dealer {} does not match hand.dealer {}",
+                self.dealer, self.hand.dealer
+            ));
+        }
+        if let Some(seat) = self.human_seat.filter(|&seat| seat >= SEAT_COUNT) {
+            return invalid(format!("human_seat {seat} is not a seat (0-3)"));
+        }
+        if !(1..=4).contains(&self.kyoku) {
+            return invalid(format!("kyoku {} is not 1-4", self.kyoku));
         }
         self.hand.restore(self.rules_config.clone())?;
         Ok(())
