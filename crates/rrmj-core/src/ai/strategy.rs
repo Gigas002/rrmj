@@ -6,13 +6,11 @@ use crate::agent::PlayerView;
 use crate::hand::Hand;
 
 use super::common::{
-    hand_from_view, prefer_win, simulate_added_kan, simulate_call, simulate_closed_kan,
+    hand_from_view, hand_without_concealed_tile, prefer_win, simulate_added_kan, simulate_call,
+    simulate_closed_kan,
 };
 use super::defense::{any_opponent_riichi, tile_safety};
-use super::efficiency::weighted_waiting_count;
-use super::shanten::{
-    HandStrength, evaluate_hand, hand_without_concealed_tile, shanten_to_tenpai, waiting_count,
-};
+use super::shanten::{HandStrength, evaluate_hand, shanten_to_tenpai};
 
 /// How eagerly the agent calls tiles.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,7 +56,7 @@ pub fn choose_reaction(view: &PlayerView, legal: &[Action], policy: CallPolicy) 
     let Some(hand) = hand_from_view(view) else {
         return Action::Pass;
     };
-    let baseline = evaluate_hand(&hand, Some(view));
+    let baseline = evaluate_hand(&hand, view);
 
     let Some(pending) = view.turn.pending_call() else {
         return Action::Pass;
@@ -75,7 +73,7 @@ pub fn choose_reaction(view: &PlayerView, legal: &[Action], policy: CallPolicy) 
         let Some(after_hand) = simulate_call(&hand, *action, pending.tile) else {
             continue;
         };
-        let strength = evaluate_hand(&after_hand, Some(view));
+        let strength = evaluate_hand(&after_hand, view);
         if strength.improves_over(baseline, accept_equal_ukeire)
             && strength.is_better_than(best_strength)
         {
@@ -197,7 +195,7 @@ fn choose_kan(
     policy: DiscardPolicy,
 ) -> Option<Action> {
     let hand = hand_from_view(view)?;
-    let baseline = evaluate_hand(&hand, Some(view));
+    let baseline = evaluate_hand(&hand, view);
     let accept_equal_ukeire = policy.call_policy == CallPolicy::Aggressive;
 
     let mut best: Option<(Action, HandStrength)> = None;
@@ -207,7 +205,7 @@ fn choose_kan(
             Action::Kan(KanIntent::Added { meld_index }) => simulate_added_kan(&hand, *meld_index)?,
             _ => continue,
         };
-        let strength = evaluate_hand(&after, Some(view));
+        let strength = evaluate_hand(&after, view);
         if strength.improves_over(baseline, accept_equal_ukeire)
             && best
                 .as_ref()
@@ -231,7 +229,7 @@ fn choose_kan(
                 }
                 _ => continue,
             };
-            let strength = evaluate_hand(&after, Some(view));
+            let strength = evaluate_hand(&after, view);
             if strength.shanten <= baseline.shanten && strength.ukeire + 1 >= baseline.ukeire {
                 neutral.push(*action);
             }
@@ -252,15 +250,13 @@ fn score_discard(
         _ => return None,
     };
     let after = hand_without_concealed_tile(hand, tile)?;
-    let plain = waiting_count(&after);
-    if matches!(action, Action::Riichi { .. }) && plain < policy.min_ukeire_for_riichi {
-        return None;
-    }
-    let mut strength = evaluate_hand(&after, Some(view));
-    if matches!(action, Action::Riichi { .. }) && plain > 0 {
-        strength.weighted = strength
-            .weighted
-            .saturating_add(weighted_waiting_count(&after, view));
+    let mut strength = evaluate_hand(&after, view);
+    if matches!(action, Action::Riichi { .. }) {
+        if strength.waits() < policy.min_ukeire_for_riichi {
+            return None;
+        }
+        // Counted twice: a riichi beats the same discard without it.
+        strength.weighted = strength.weighted.saturating_mul(2);
     }
     let safety = if defending {
         tile_safety(view, tile)

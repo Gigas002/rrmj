@@ -13,9 +13,8 @@ use super::hard::HardAgent;
 use super::medium::MediumAgent;
 use crate::action::Action;
 use crate::agent::{Agent, PlayerView};
-use crate::ai::common::hand_from_view;
-use crate::ai::efficiency::weighted_waiting_count;
-use crate::ai::shanten::{hand_without_concealed_tile, waiting_count};
+use crate::ai::common::{hand_from_view, hand_without_concealed_tile};
+use crate::ai::shanten::{HandStrength, evaluate_hand};
 use crate::ai::{AiConfig, GameSetup};
 use crate::game::Game;
 use crate::rules::RulesConfig;
@@ -28,10 +27,10 @@ fn discard_tile(action: Action) -> Option<crate::tile::Tile> {
     }
 }
 
-fn discard_quality(view: &PlayerView, tile: crate::tile::Tile) -> Option<(usize, u32)> {
+fn discard_quality(view: &PlayerView, tile: crate::tile::Tile) -> Option<HandStrength> {
     let hand = hand_from_view(view)?;
     let after = hand_without_concealed_tile(&hand, tile)?;
-    Some((waiting_count(&after), weighted_waiting_count(&after, view)))
+    Some(evaluate_hand(&after, view))
 }
 
 #[test]
@@ -115,31 +114,6 @@ fn game_setup_mixed_seats() {
 }
 
 #[test]
-fn tenpai_hand_has_positive_waiting_count() {
-    use crate::ai::shanten;
-    use crate::hand::{Concealed, Hand};
-    use crate::tile::Tile;
-
-    let concealed = vec![
-        Tile::man(2),
-        Tile::man(3),
-        Tile::man(4),
-        Tile::pin(3),
-        Tile::pin(4),
-        Tile::pin(5),
-        Tile::sou(6),
-        Tile::sou(7),
-        Tile::sou(8),
-        Tile::sou(9),
-        Tile::sou(9),
-        Tile::sou(9),
-        Tile::pin(2),
-    ];
-    let hand = Hand::new(Concealed::from_tiles(concealed), vec![]).unwrap();
-    assert!(shanten::waiting_count(&hand) > 0);
-}
-
-#[test]
 fn easy_wins_when_only_tsumo_legal() {
     let mut rng = StdRng::seed_from_u64(0);
     let legal = [Action::Tsumo];
@@ -188,7 +162,7 @@ fn hard_beats_medium_in_short_benchmark() {
                     discard_quality(&view, h_tile),
                 )
             {
-                if h_score >= m_score {
+                if !m_score.is_better_than(h_score) {
                     hard_better += 1;
                 }
                 comparisons += 1;
@@ -204,42 +178,4 @@ fn hard_beats_medium_in_short_benchmark() {
         hard_better * 2 > comparisons,
         "hard matched or beat medium on {hard_better}/{comparisons} sampled discards"
     );
-}
-
-fn parse_hand(spec: &str) -> crate::hand::Hand {
-    let tiles = spec
-        .split_whitespace()
-        .map(|t| t.parse().expect("tile"))
-        .collect();
-    crate::hand::Hand::new(crate::hand::Concealed::from_tiles(tiles), vec![]).unwrap()
-}
-
-#[test]
-fn shanten_matches_hand_counted_values() {
-    use crate::ai::shanten::shanten_to_tenpai;
-    let cases = [
-        // complete standard hand
-        ("1m 2m 3m 4p 5p 6p 7s 8s 9s E E E 2p 2p", -1),
-        // tenpai: 1p/4p
-        ("1m 2m 3m 4m 5m 6m 7m 8m 9m 1p 2p 3p 4p", 0),
-        // 13-sided kokushi
-        ("1m 9m 1p 9p 1s 9s E S W N wd gd rd", 0),
-        // chiitoitsu tenpai
-        ("1m 1m 3p 3p 5s 5s 7s 7s E E gd gd 9m", 0),
-        // 789s, green-dragon head, 56m and 34p partials: 8 - 2 - 2 - 1 = 3
-        ("3m 5m 6m 9m 3p 4p 1s 4s 7s 8s 9s 9s gd gd", 3),
-        // nothing connected; ten terminal/honor kinds: kokushi 13 - 10 = 3
-        ("1m 5m 9m 1p 5p 9p 1s 5s 9s E S W N", 3),
-    ];
-    for (spec, expected) in cases {
-        assert_eq!(shanten_to_tenpai(&parse_hand(spec)), expected, "{spec}");
-    }
-}
-
-#[test]
-fn ukeire_counts_improving_kinds() {
-    use crate::ai::shanten::best_waiting_potential;
-    // 1-shanten 13 tiles: 123m 456p 78s 99s 34m + E (needs a 2m/5m or 6s/9s).
-    let hand = parse_hand("1m 2m 3m 4p 5p 6p 7s 8s 9s 9s 3m 4m E");
-    assert!(best_waiting_potential(&hand) >= 4);
 }

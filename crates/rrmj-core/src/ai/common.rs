@@ -1,9 +1,7 @@
 use crate::action::{Action, KanIntent};
 use crate::agent::PlayerView;
-use crate::hand::{Hand, Meld, MeldKind};
+use crate::hand::{Concealed, Hand, Meld, MeldKind};
 use crate::tile::Tile;
-
-use super::shanten::hand_from_parts;
 
 pub fn prefer_win(legal: &[Action]) -> Option<Action> {
     legal
@@ -13,7 +11,7 @@ pub fn prefer_win(legal: &[Action]) -> Option<Action> {
 }
 
 pub fn hand_from_view(view: &PlayerView) -> Option<Hand> {
-    super::shanten::hand_from_parts(
+    hand_from_parts(
         view.own_concealed.clone(),
         view.seats[view.seat].melds.clone(),
     )
@@ -81,4 +79,16 @@ fn remove_matching_identity(concealed: &mut Vec<Tile>, tile: Tile, count: usize)
         concealed.remove(pos);
     }
     Some(())
+}
+
+/// `hand` without one `tile`, red or not as given; `None` when it holds none.
+pub fn hand_without_concealed_tile(hand: &Hand, tile: Tile) -> Option<Hand> {
+    let mut concealed = hand.concealed().tiles().to_vec();
+    let pos = concealed.iter().position(|t| *t == tile)?;
+    concealed.remove(pos);
+    hand_from_parts(concealed, hand.melds().to_vec())
+}
+
+fn hand_from_parts(concealed: Vec<Tile>, melds: Vec<Meld>) -> Option<Hand> {
+    Hand::new(Concealed::from_tiles(concealed), melds).ok()
 }

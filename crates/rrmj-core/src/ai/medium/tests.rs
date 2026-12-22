@@ -58,19 +58,19 @@ fn prefers_discard_that_reduces_shanten() {
         .collect();
 
     let hand = Hand::new(crate::hand::Concealed::from_tiles(concealed), vec![]).unwrap();
-    let baseline = shanten::best_waiting_potential(&hand);
+    let baseline = shanten::evaluate_hand(&hand, &view).ukeire;
 
     let mut agent = MediumAgent::new(7);
     let choice = agent.decide(&view, &legal);
     let Action::Discard(tile) = choice else {
         panic!("expected discard, got {choice:?}");
     };
-    let after = shanten::hand_without_concealed_tile(&hand, tile).unwrap();
+    let after = crate::ai::common::hand_without_concealed_tile(&hand, tile).unwrap();
     assert_eq!(
         shanten::shanten_to_tenpai(&after),
         shanten::shanten_to_tenpai(&hand)
     );
-    assert!(shanten::best_waiting_potential(&after) >= baseline);
+    assert!(shanten::evaluate_hand(&after, &view).ukeire >= baseline);
 }
 
 #[test]
@@ -93,18 +93,16 @@ fn passes_when_pon_reduces_waiting_potential() {
     let hand = Hand::new(Concealed::from_tiles(concealed.clone()), vec![]).unwrap();
     let called = Tile::sou(5);
     let after = crate::ai::common::simulate_call(&hand, Action::Pon, called).unwrap();
+    let mut view = empty_view(concealed, HandPhase::Reaction);
     let strength = |h: &Hand| {
-        (
-            -shanten::shanten_to_tenpai(h),
-            shanten::best_waiting_potential(h),
-        )
+        let strength = shanten::evaluate_hand(h, &view);
+        (-strength.shanten, strength.ukeire)
     };
     assert!(
         strength(&after) < strength(&hand),
         "fixture should worsen after pon"
     );
 
-    let mut view = empty_view(concealed, HandPhase::Reaction);
     view.turn = crate::agent::TurnContext::reaction(crate::agent::PendingCall {
         discarder: 1,
         tile: called,

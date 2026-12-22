@@ -1,66 +1,34 @@
 use crate::agent::PlayerView;
-use crate::hand::Hand;
-use crate::rules::standard::is_winning_hand;
-use crate::tile::{Dragon, Suit, Tile, TileIdentity, Wind};
+use crate::tile::{Tile, TileIdentity};
 
-/// Ukeire weighted by how many copies of each wait remain unseen.
-pub fn weighted_waiting_count(hand: &Hand, view: &PlayerView) -> u32 {
-    let concealed_len = hand.concealed().len();
-    if concealed_len % 3 == 2 {
-        return u32::from(is_winning_hand(hand, None)) * 4;
-    }
-    if concealed_len % 3 != 1 {
-        return 0;
-    }
+use super::shanten::kind_index;
 
-    candidate_tiles()
-        .into_iter()
-        .filter(|tile| is_winning_hand(hand, Some(*tile)))
-        .map(|tile| u32::from(remaining_copies(view, tile)))
-        .sum()
+/// How many tile kinds there are ([`kind_index`]).
+pub(crate) const KINDS: usize = 34;
+
+/// Every tile `view` shows: its own hand, every river, every meld.
+fn visible_tiles(view: &PlayerView) -> impl Iterator<Item = Tile> + '_ {
+    let table = view.seats.iter().flat_map(|seat| {
+        let melds = seat.melds.iter().flat_map(|meld| meld.tiles());
+        seat.discards.iter().chain(melds)
+    });
+    view.own_concealed.iter().chain(table).copied()
 }
 
-/// Copies of `tile` not yet visible on the table or in the concealed hand.
-pub fn remaining_copies(view: &PlayerView, tile: Tile) -> u8 {
-    4u8.saturating_sub(visible_identity_count(view, tile.identity()))
+/// Copies of each kind not yet visible on the table or in the concealed hand.
+pub(crate) fn remaining_by_kind(view: &PlayerView) -> [u8; KINDS] {
+    let mut remaining = [4u8; KINDS];
+    for tile in visible_tiles(view) {
+        let left = &mut remaining[kind_index(tile)];
+        *left = left.saturating_sub(1);
+    }
+    remaining
 }
 
+/// How many copies of `identity` `view` shows.
 pub fn visible_identity_count(view: &PlayerView, identity: TileIdentity) -> u8 {
-    let mut count = 0u8;
-    for tile in view.own_concealed.iter().copied() {
-        if tile.identity() == identity {
-            count = count.saturating_add(1);
-        }
-    }
-    for seat in &view.seats {
-        for tile in &seat.discards {
-            if tile.identity() == identity {
-                count = count.saturating_add(1);
-            }
-        }
-        for meld in &seat.melds {
-            for tile in meld.tiles() {
-                if tile.identity() == identity {
-                    count = count.saturating_add(1);
-                }
-            }
-        }
-    }
-    count
-}
-
-fn candidate_tiles() -> Vec<Tile> {
-    let mut tiles = Vec::new();
-    for suit in Suit::ALL {
-        for rank in 1..=9 {
-            tiles.push(Tile::numbered(suit, rank));
-        }
-    }
-    for wind in Wind::ALL {
-        tiles.push(Tile::wind(wind));
-    }
-    for dragon in Dragon::ALL {
-        tiles.push(Tile::dragon(dragon));
-    }
-    tiles
+    let count = visible_tiles(view)
+        .filter(|tile| tile.identity() == identity)
+        .count();
+    u8::try_from(count).unwrap_or(u8::MAX)
 }
