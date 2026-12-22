@@ -123,3 +123,66 @@ fn hand_helpers_build_valid_hands() {
 fn view_has_four_seats() {
     assert_eq!(SEAT_COUNT, 4);
 }
+
+/// Chi-ing 4m makes this hand tenpai, but open, with terminals in three suits and no value
+/// tile: no yaku, so it could never win. Calls were judged on shanten alone, so the agent
+/// took it, and the CPUs reached tenpai on hands they could not finish.
+#[test]
+fn a_call_that_leaves_no_yaku_is_passed() {
+    let concealed = vec![
+        Tile::man(2),
+        Tile::man(3),
+        Tile::man(5),
+        Tile::man(6),
+        Tile::man(7),
+        Tile::pin(1),
+        Tile::pin(2),
+        Tile::pin(3),
+        Tile::pin(9),
+        Tile::sou(9),
+        Tile::sou(9),
+        Tile::sou(1),
+        Tile::sou(1),
+    ];
+    let mut view = empty_view(concealed, HandPhase::Reaction);
+    view.turn = crate::agent::TurnContext::reaction(crate::agent::PendingCall {
+        discarder: 3,
+        tile: Tile::man(4),
+    });
+    let chi = Action::Chi {
+        tiles: [Tile::man(2), Tile::man(3), Tile::man(4)],
+    };
+    let mut agent = MediumAgent::new(11);
+    assert_eq!(agent.decide(&view, &[Action::Pass, chi]), Action::Pass);
+}
+
+#[test]
+fn a_value_pon_keeps_a_yaku() {
+    use crate::tile::Dragon;
+    let red = Tile::dragon(Dragon::Red);
+    let concealed = vec![
+        red,
+        red,
+        Tile::man(1),
+        Tile::man(2),
+        Tile::man(3),
+        Tile::pin(1),
+        Tile::pin(2),
+        Tile::pin(3),
+        Tile::sou(9),
+        Tile::sou(9),
+        Tile::sou(1),
+        Tile::sou(2),
+        Tile::man(9),
+    ];
+    let mut view = empty_view(concealed, HandPhase::Reaction);
+    view.turn = crate::agent::TurnContext::reaction(crate::agent::PendingCall {
+        discarder: 2,
+        tile: red,
+    });
+    let mut agent = MediumAgent::new(11);
+    assert_eq!(
+        agent.decide(&view, &[Action::Pass, Action::Pon]),
+        Action::Pon
+    );
+}

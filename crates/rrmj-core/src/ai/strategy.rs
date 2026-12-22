@@ -11,6 +11,7 @@ use super::common::{
 };
 use super::defense::{any_opponent_riichi, tile_safety};
 use super::shanten::{HandStrength, evaluate_hand, shanten_to_tenpai};
+use super::yaku_path::has_yaku_path;
 
 /// How eagerly the agent calls tiles.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,6 +74,9 @@ pub fn choose_reaction(view: &PlayerView, legal: &[Action], policy: CallPolicy) 
         let Some(after_hand) = simulate_call(&hand, *action, pending.tile) else {
             continue;
         };
+        if !has_yaku_path(&after_hand, view) {
+            continue;
+        }
         let strength = evaluate_hand(&after_hand, view);
         if strength.improves_over(baseline, accept_equal_ukeire)
             && strength.is_better_than(best_strength)

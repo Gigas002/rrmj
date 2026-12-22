@@ -11,6 +11,7 @@ mod medium;
 mod setup;
 mod shanten;
 mod strategy;
+mod yaku_path;
 
 #[cfg(test)]
 mod tests;
