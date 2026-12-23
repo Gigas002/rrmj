@@ -1005,6 +1005,14 @@ impl HandState {
         Ok(())
     }
 
+    /// The tile a won-on kan would have added goes to its player's river, as a discard
+    /// would: out of the hand already, it would be nowhere.
+    fn leave_robbed_tile(&mut self, reaction: &ReactionState) {
+        if reaction.kind == ReactionKind::Kakan {
+            self.discards[reaction.discarder].push(reaction.tile);
+        }
+    }
+
     fn resolve_reaction(&mut self) -> Result<Vec<Event>, Error> {
         let reaction = self.reaction.take().expect("reaction state");
         let max_rons = self.config.max_rons();
@@ -1015,6 +1023,7 @@ impl HandState {
             // same), so the ended hand still holds all 136 tiles.
             let from = reaction.discarder;
             let win_tile = reaction.tile;
+            self.leave_robbed_tile(&reaction);
             return self.resolve_multi_ron(
                 ron_winners,
                 WinType::Ron { from },
@@ -1265,7 +1274,9 @@ impl HandState {
             }
             Event::Won { seat, .. } => {
                 self.phase = HandPhase::Ended;
-                self.reaction = None;
+                if let Some(reaction) = self.reaction.take() {
+                    self.leave_robbed_tile(&reaction);
+                }
                 if !matches!(self.end_reason, Some(HandEndReason::Win { .. })) {
                     self.end_reason = Some(HandEndReason::Win {
                         winners: vec![*seat],

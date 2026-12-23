@@ -414,3 +414,41 @@ fn forged_counts_and_deltas_do_not_overflow() {
     hand.apply_event(&Event::Drawn { seat: 1, tile }).unwrap();
     assert_eq!(hand.live_draws[1], u8::MAX);
 }
+
+/// The tile of a kan that is ronned (chankan) left the hand and went nowhere: 135 tiles, so
+/// the replay of a match that ended on one couldn't be opened.
+#[cfg(feature = "serde")]
+#[test]
+fn a_robbed_kan_keeps_its_tile_in_the_river() {
+    use crate::event::Event;
+    use crate::replay::GameRecording;
+    use crate::state::{HandPhase, HandState};
+
+    let text = include_str!("../../../../examples/scenarios/chankan_ron.json");
+    let recording = serde_json::from_str::<GameRecording>(text).unwrap();
+    let mut live =
+        HandState::from_snapshot(recording.hand.clone(), recording.rules_config.clone()).unwrap();
+    let mut replayed = live.clone();
+    let robbed = recording.hand.reaction.clone().expect("a kan to rob");
+    assert_eq!(robbed.kakan_meld_index, Some(0));
+
+    let mut events = Vec::new();
+    for seat in 0..4 {
+        let legal = live.legal_actions_for(seat);
+        if legal.is_empty() {
+            continue;
+        }
+        let ron = legal.contains(&Action::Ron);
+        let action = if ron { Action::Ron } else { Action::Pass };
+        events.extend(live.apply(seat, action).unwrap());
+    }
+    assert!(matches!(events[..], [Event::Won { .. }, ..]), "{events:?}");
+    for event in &events {
+        replayed.apply_event(event).unwrap();
+    }
+    for hand in [&live, &replayed] {
+        assert_eq!(hand.phase(), HandPhase::Ended);
+        assert_eq!(hand.discards(robbed.discarder).last(), Some(&robbed.tile));
+        hand.validate_tile_conservation().unwrap();
+    }
+}
