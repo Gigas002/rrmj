@@ -1,0 +1,24 @@
+[package]
+name = "rrmj-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Riichi mahjong rules engine: tiles, hands, rules, match flow and AI, without IO"
+keywords.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+ai = []
+serde = ["dep:serde", "ai"]
+
+[dependencies]
+rand.workspace = true
+serde = { workspace = true, optional = true }
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

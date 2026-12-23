@@ -1,32 +1,78 @@
 # rrmj
 
-Rust riichi mahjong: **`librrmj`** (rules engine) and **`rrmj`** (terminal client).
+Riichi mahjong in Rust: a rules engine, and a terminal game against CPU opponents with
+saves, replays, scenarios, hand recommendations and a rules cheatsheet.
 
 ![](examples/preview.png)
 
-## Configuration
+| Crate | What |
+| ----- | ---- |
+| [`rrmj-core`](crates/rrmj-core/README.md) | The rules engine, without IO ([the rules](docs/RULES.md)) |
+| [`rrmj-app`](crates/rrmj-app/README.md) | What every frontend does with the engine: a match in play, saves, replays, scenarios |
+| [`rrmj-i18n`](crates/rrmj-i18n/README.md) | The texts: Fluent, one language with English behind it |
+| [`rrmj-assets`](crates/rrmj-assets/README.md) | The assets folder: loading it, and the tool that checks and ships it |
+| [`rrmj-ratatui-ui`](crates/rrmj-ratatui-ui/README.md) | The terminal design system: the look and the reusable widgets |
+| [`rrmj-ratatui`](crates/rrmj-ratatui/README.md) | The terminal game |
 
-Defaults live in `$XDG_CONFIG_HOME/rrmj` (usually `~/.config/rrmj`). Override paths at launch:
+How the crates fit together: [crates/README.md](crates/README.md).
+
+## Install
+
+Unpack a [release](https://github.com/Gigas002/rrmj/releases): the program `rrmj-ratatui`
+and its `assets/` folder, which stay side by side. A package may put them apart and start
+the game with `--assets`.
+
+From source, naming the repository's assets:
 
 ```bash
-rrmj --config /path/to/config.toml --keybinds /path/to/keybinds.toml
+cargo run --release -p rrmj-ratatui -- --assets assets
 ```
 
-| File            | Purpose                                                                       |
-| --------------- | ----------------------------------------------------------------------------- |
-| `config.toml`   | Theme, rules profile, CPU difficulty, seat, timers, optional data directories |
-| `keybinds.toml` | Hotkey map (`global`, `menu`, `table`, `overlay` sections)                    |
+`cargo install` installs the program without its assets, so it too needs `--assets DIR`.
 
-Annotated examples: [examples/config.toml](examples/config.toml), [examples/keybinds.toml](examples/keybinds.toml). [examples/theme.toml](examples/theme.toml) documents palette tokens for the built-in themes; custom theme files are not loaded yet.
+## Usage
 
-**Data directories** (defaults under `$XDG_DATA_HOME/rrmj/`):
+```bash
+rrmj-ratatui [--config PATH | --no-config] [--keybinds PATH] [--assets DIR] [--log-file PATH]
+```
+
+`h` lists the keys in the game, and `?` opens the rules cheatsheet.
+
+## Configuration
+
+Defaults live in `$XDG_CONFIG_HOME/rrmj` (usually `~/.config/rrmj`) and are read when they
+exist; `--config` and `--keybinds` name other files, which must exist. `--no-config` uses the
+built-in defaults, and the Settings screen then saves nothing. A key the game doesn't know,
+or a value out of range, is an error that names the file, the line and the key.
+
+Nothing is logged unless `--log-file PATH` (or `log_file` in `config.toml`) names a file;
+the log is appended there at `log_level`, never shown on the terminal the game draws on.
+
+| File            | Purpose                                                                           |
+| --------------- | --------------------------------------------------------------------------------- |
+| `config.toml`   | Language, theme, rules profile, CPU difficulty, seat, timers, optional data directories     |
+| `keybinds.toml` | Hotkey map (`global`, `menu`, `table`, `overlay`, `replay`, `scenarios` sections) |
+
+Annotated examples: [examples/config.toml](examples/config.toml),
+[examples/keybinds.toml](examples/keybinds.toml). [examples/theme.toml](examples/theme.toml)
+documents palette tokens for the built-in themes; custom theme files are not loaded yet.
+
+**Data directories** (defaults under `$XDG_DATA_HOME/rrmj/`, usually `~/.local/share/rrmj/`):
 
 | Directory     | Purpose                                                                               |
 | ------------- | ------------------------------------------------------------------------------------- |
-| `recordings/` | In-progress saves and finished replays (`match_status` filters which menu lists them) |
+| `recordings/` | In-progress saves and finished replays (`game_status` filters which menu lists them) |
 | `scenarios/`  | User scenario packs (import from the Scenarios menu or copy JSON here)                |
 
-Repo fixtures for CI and debug builds: [examples/scenarios/](examples/scenarios/).
+Every rrmj frontend shares these directories. The file format: [docs/REPLAY.md](docs/REPLAY.md).
+Repository fixtures for CI and debug builds: [examples/scenarios/](examples/scenarios/).
+
+## Exit codes
+
+`0` on quitting (Ctrl-C included); `1` when the terminal fails or the
+last match's replay can't be written; `2` for bad usage: an unknown flag, a config or
+keybinds file that is wrong or can't be read, assets that are missing or wrong, or no terminal (standard input and output
+must both be one). Errors print on one line, `error: ...`.
 
 ## 3rd-party contents
 

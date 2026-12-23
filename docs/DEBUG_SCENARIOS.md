@@ -2,13 +2,13 @@
 
 Hand-maintained fixtures in `examples/scenarios/*.json` drive:
 
-- **CI** — `librrmj/tests/scenarios.rs` (no `debug-menu` feature required)
+- **CI** — `crates/rrmj-core/tests/scenarios.rs` (no `debug-menu` feature required)
 - **TUI dev UI** — Main menu → **Debug** when built with `debug-menu` (off in default release builds)
 
 **Source of truth:** JSON only. There is no Rust scenario builder; do not regenerate fixtures from code.
 
 ```bash
-cargo test -p librrmj --features serde --test scenarios
+cargo test -p rrmj-core --features serde --test scenarios
 ```
 
 ## How to add a scenario
@@ -19,7 +19,7 @@ cargo test -p librrmj --features serde --test scenarios
    - `assertions.expected_legal_actions` — each action must appear in `legal_actions()` after `restore()`
    - `assertions.expected_yaku` — each yaku must appear in `score_win` when the human seat can tsumo/ron
 4. Add a row to the table below.
-5. Run `cargo test -p librrmj --features serde --test scenarios`.
+5. Run `cargo test -p rrmj-core --features serde --test scenarios`.
 
 Wire format: `docs/REPLAY.md` (`format_version` 3).
 
@@ -27,10 +27,10 @@ Wire format: `docs/REPLAY.md` (`format_version` 3).
 
 | | **Scenarios** menu (14.6) | **Debug** menu (14.7) |
 | --- | --- | --- |
-| Build | Default `rrmj` | `--features debug-menu` only |
+| Build | Default `rrmj-ratatui` | `--features debug-menu` only |
 | Directory | `scenarios_dir` in config (user packs) | `examples/scenarios/` (repo) |
 | Assertions in UI | Ignored | Ignored |
-| CI | No | Yes (`librrmj/tests/scenarios.rs`) |
+| CI | No | Yes (`crates/rrmj-core/tests/scenarios.rs`) |
 
 ## Scenarios (50)
 
@@ -59,7 +59,7 @@ Wire format: `docs/REPLAY.md` (`format_version` 3).
 | `furiten_riichi` | furiten, riichi, ron, reaction | Riichi furiten persists after a draw |
 | `yakuhai_ron` | ron, scoring, yakuhai | East-wind yakuhai ron setup |
 | `yakuhai_red_ron` | ron, scoring, yakuhai | Red-dragon yakuhai ron |
-| `non_dealer_tsumo` | tsumo, scoring | South tsumo win (tanyao + menzen) |
+| `non_dealer_tsumo` | tsumo, scoring | South wins on its first draw: chiihou, non-dealer tsumo split |
 | `dealer_tsumo` | tsumo, scoring, hand-end | East tsumo on honba hand |
 | `pinfu_tsumo` | tsumo, scoring, pinfu | Menzen pinfu tsumo |
 | `pinfu_ron` | ron, scoring, pinfu | Menzen pinfu ron |
@@ -80,7 +80,7 @@ Wire format: `docs/REPLAY.md` (`format_version` 3).
 | `exhaustive_draw_mixed` | draw, hand-end, scoring | Mixed tenpai / noten at exhaustive draw |
 | `honba_carry` | match-flow, scoring | Honba stick after dealer win |
 | `south_round` | match-flow | South 1 after East round |
-| `match_finished` | match-flow | Recording with `match_status = finished` |
+| `match_finished` | match-flow | Recording with `game_status = finished` |
 | `nine_terminals` | abortive, draw | Nine-terminals abortive |
 | `four_winds_abortive` | abortive, draw | Four winds abortive draw |
 | `four_kongs_abortive` | abortive, draw, kan | Four kongs abortive draw |
@@ -89,17 +89,17 @@ Wire format: `docs/REPLAY.md` (`format_version` 3).
 
 ## Winning-hand coverage
 
-Fixtures with `assertions.expected_yaku` are scored on restore in `librrmj/tests/scenarios.rs`. Full yaku coverage is additionally asserted in:
+Fixtures with `assertions.expected_yaku` are scored on restore in `crates/rrmj-core/tests/scenarios.rs`. Full yaku coverage is additionally asserted in:
 
-1. **Table-driven unit tests** — `librrmj/src/rules/standard/win_combinations/tests.rs`
-2. **Catalog gate** — `every_implemented_cheatsheet_row_has_win_fixture` in `win_combinations/tests.rs`
+1. **Table-driven unit tests** — the `*_win_combinations_score_*` tests in `crates/rrmj-core/src/rules/standard/tests.rs`
+2. **Catalog gate** — `committed_scenarios_cover_baseline_yaku` in `crates/rrmj-core/tests/scenarios.rs`
 
 Representative scenario fixtures by category:
 
 | Category | Scenario fixtures |
 | --- | --- |
 | Baseline yaku | `riichi_tsumo`, `pinfu_tsumo`, `chiitoitsu_tsumo`, `yakuhai_red_ron`, … |
-| Pattern yaku | covered in unit matrix; honitsu/chinitsu etc. via `win_combinations` |
+| Pattern yaku | covered in unit matrix; honitsu/chinitsu etc. in the unit tests |
 | Timing yaku | `chankan_ron` (chankan); others in unit matrix |
 | Limit hands | `mangan_ron` (mangan band); yakuman in unit matrix |
 
@@ -107,11 +107,11 @@ Tests deliberately cover **win types** (yaku combinations), not meld layout vari
 
 ## TUI debug menu (dev builds)
 
-Compile-time feature **`debug-menu`** — **not** enabled in default release builds (`rrmj` default features: `ai` only):
+Compile-time feature **`debug-menu`** — **not** enabled in default release builds (`rrmj-ratatui` default features: `ai` only):
 
 ```bash
-cargo run -p rrmj                              # no Debug menu
-cargo run -p rrmj --features debug-menu      # Main menu → Debug
+cargo run -p rrmj-ratatui                            # no Debug menu
+cargo run -p rrmj-ratatui --features debug-menu      # Main menu → Debug
 ```
 
 - Lists **`examples/scenarios/*.json`** (repo fixtures; does not use `scenarios_dir`)

@@ -1,0 +1,23 @@
+[package]
+name = "rrmj-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "rrmj's use cases, shared by every frontend"
+keywords.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+rrmj-core = { workspace = true, features = ["serde"] }
+rrmj-i18n.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+rrmj-i18n = { workspace = true, features = ["repo-texts"] }
+tempfile.workspace = true
+
+[lints]
+workspace = true

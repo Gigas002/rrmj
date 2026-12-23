@@ -5,7 +5,7 @@
 #   ~/.config/rrmj/keybinds.toml
 #
 # Override path at launch:
-#   rrmj --keybinds /path/to/keybinds.toml
+#   rrmj-ratatui --keybinds /path/to/keybinds.toml
 #
 # If this file is missing, built-in defaults are used. Any action omitted here
 # is filled in from those defaults, so you can override only what you need.
@@ -13,14 +13,13 @@
 # Key spec syntax (case-insensitive):
 #   Single character     — a, d, ?, q
 #   Named keys           — enter, esc, space, tab, up, down, left, right,
-#                          pageup, pagedown, home, backspace
+#                          pageup, pagedown, home, end, backspace
 #   Chords (modifiers+)  — ctrl+q, alt+enter, shift+tab
 #
-# Each physical key maps to one action. Duplicate chords in one file: last
-# wins. Unknown action names cause a parse error at startup.
-#
-# Rules overlay: `y` also opens/closes the rules reference (hard-coded alternate
-# to overlay.rules); scrolling uses Up/Down while the overlay is open.
+# One key may do several things on different screens. Where two actions of the same
+# screen share a key, the same one always answers: help, rules, scores and
+# recommendations come before the table's own keys. Unknown action names cause a parse
+# error at startup. A capital letter is written with shift: shift+q.
 
 # ---------------------------------------------------------------------------
 # [global] — available on every screen (when no modal captures input)
@@ -44,9 +43,8 @@ up = "up"
 down = "down"
 # Activate highlighted item (also starts match on setup confirm row)
 select = "enter"
-# Toggle seat Human/CPU on setup screen
+# Change the selected value (settings, new game); both keys do
 toggle = "space"
-# Cycle CPU difficulty (settings default, or CPU seat on setup)
 cycle = "tab"
 
 # ---------------------------------------------------------------------------
@@ -66,7 +64,7 @@ tsumo = "t"
 riichi = "i"
 closed_kan = "g"
 discard = "d"
-# Dealer first-turn abortive draw (when legal)
+# Abortive draw on nine terminals (your first uninterrupted turn, when legal)
 abort_nine_terminals = "a"
 # Tile picker (discard / riichi / closed kan / chi variant)
 tile_prev = "left"
@@ -79,9 +77,40 @@ confirm = "enter"
 [overlay]
 # Continue after hand result or match summary
 continue = "enter"
-# Rules and yaku reference (also bound to y in the client)
+# Rules and yaku reference, and a second key for it
 rules = "?"
+rules_alternate = "y"
 # Current scores (in-match overlay)
 scores = "s"
 # Win path recommendations (human turn)
 recommendations = "e"
+# Scroll the help, the rules, the recommendations and the replay's event log
+scroll_up = "up"
+scroll_down = "down"
+page_up = "pageup"
+page_down = "pagedown"
+
+# ---------------------------------------------------------------------------
+# [replay] — watching a recording (table.tile_prev / tile_next step, menu.cycle
+# takes the next seat)
+# ---------------------------------------------------------------------------
+[replay]
+play_pause = "space"
+start = "home"
+end = "end"
+next_hand = "n"
+previous_hand = "b"
+# Look from a seat: 1 is the first dealer
+view_seat_1 = "1"
+view_seat_2 = "2"
+view_seat_3 = "3"
+view_seat_4 = "4"
+
+# ---------------------------------------------------------------------------
+# [scenarios] — the scenario lists
+# ---------------------------------------------------------------------------
+[scenarios]
+# Next tag filter
+filter = "f"
+# Import a scenario from a path
+import = "i"
