@@ -248,3 +248,72 @@ fn safety_is_the_worst_against_any_riichi_player() {
     view.seats[3].discards = vec![Tile::sou(9)];
     assert!(tile_safety(&view, Tile::pin(5)) < SAFETY_MAX);
 }
+
+fn tiles(text: &str) -> Vec<Tile> {
+    let mut tiles = Vec::new();
+    for group in text.split(' ') {
+        let (ranks, suit) = group.split_at(group.len() - 1);
+        for rank in ranks.bytes().map(|digit| digit - b'0') {
+            tiles.push(match suit {
+                "m" => Tile::man(rank),
+                "p" => Tile::pin(rank),
+                _ => Tile::sou(rank),
+            });
+        }
+    }
+    tiles
+}
+
+fn discards(view: &PlayerView) -> Vec<Action> {
+    let own = view.own_concealed.iter().copied();
+    own.map(Action::Discard).collect()
+}
+
+/// Either 1s or 9s can go, the hand as fast without either: the one that is dora stays.
+#[test]
+fn keeps_the_dora_of_two_equal_discards() {
+    let mut view = view_with_riichi_opponent(tiles("234m 456m 23p 78p 55s 19s"), Vec::new());
+    view.seats[1].riichi = false;
+    for (indicator, goes) in [(9, 9), (8, 1)] {
+        view.dora_indicators = vec![Tile::sou(indicator)];
+        for seed in 0..8 {
+            let choice = HardAgent::new(seed).decide(&view, &discards(&view));
+            assert_eq!(choice, Action::Discard(Tile::sou(goes)));
+        }
+    }
+}
+
+/// One tile from tenpai against a riichi: a cheap hand breaks up for the safe 5p, one with
+/// two dora goes on with the useless 1s.
+#[test]
+fn folds_a_cheap_hand_against_a_riichi_and_pushes_a_good_one() {
+    let mut view = view_with_riichi_opponent(tiles("234m 456m 45p 78p 55s 19s"), tiles("5p"));
+    let choice = HardAgent::new(3).decide(&view, &discards(&view));
+    assert_eq!(choice, Action::Discard(Tile::pin(5)));
+
+    view.dora_indicators = vec![Tile::sou(4)];
+    let choice = HardAgent::new(3).decide(&view, &discards(&view));
+    assert!(
+        matches!(choice, Action::Discard(tile) if [Tile::sou(1), Tile::sou(9)].contains(&tile)),
+        "{choice:?}"
+    );
+}
+
+/// An open hand can't fold: against a riichi a call must reach tenpai.
+#[test]
+fn calls_against_a_riichi_only_into_tenpai() {
+    let call = |concealed: &str, riichi: bool| {
+        let mut view = view_with_riichi_opponent(tiles(concealed), Vec::new());
+        view.seats[1].riichi = riichi;
+        view.phase = HandPhase::Reaction;
+        view.turn = crate::agent::TurnContext::reaction(crate::agent::PendingCall {
+            discarder: 3,
+            tile: Tile::man(5),
+        });
+        HardAgent::new(3).decide(&view, &[Action::Pass, Action::Pon])
+    };
+    let far = "55m 234p 46p 57s 33s 88s";
+    assert_eq!(call(far, false), Action::Pon);
+    assert_eq!(call(far, true), Action::Pass);
+    assert_eq!(call("55m 234p 567p 46s 333s", true), Action::Pon);
+}

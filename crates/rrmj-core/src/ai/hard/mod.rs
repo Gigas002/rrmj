@@ -9,7 +9,8 @@ use crate::state::HandPhase;
 use super::common::prefer_win;
 use super::strategy::{CallPolicy, DiscardPolicy, choose_discard, choose_reaction};
 
-/// Hard agent: aggressive calls/kan, riichi at tenpai, shanten-based efficiency, suji defense.
+/// Weighs speed against dora, calls and kans aggressively, and against a riichi folds
+/// unless its hand is worth the risk.
 #[derive(Debug)]
 pub struct HardAgent {
     rng: StdRng,

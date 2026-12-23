@@ -41,7 +41,7 @@ rules_profile = "standard"
 #
 #   easy   — random legal moves; takes obvious tsumo/ron
 #   medium — shanten-based discards; basic calls and defense
-#   hard   — better efficiency and defensive play vs riichi opponents
+#   hard   — also keeps dora, and folds cheap hands against a riichi
 #
 # Per-seat difficulty can still be changed on the new-game setup screen.
 default_difficulty = "medium"

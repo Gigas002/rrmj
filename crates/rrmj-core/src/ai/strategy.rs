@@ -4,6 +4,8 @@ use rand::seq::IndexedRandom;
 use crate::action::{Action, KanIntent};
 use crate::agent::PlayerView;
 use crate::hand::Hand;
+use crate::rules::standard::dora::dora_tile;
+use crate::tile::Tile;
 
 use super::common::{
     hand_from_view, hand_without_concealed_tile, prefer_win, simulate_added_kan, simulate_call,
@@ -18,7 +20,8 @@ use super::yaku_path::has_yaku_path;
 pub enum CallPolicy {
     /// Call only when shanten drops or ukeire strictly rises.
     Conservative,
-    /// Also call when shanten is unchanged but ukeire is at least as good.
+    /// Also call when shanten is unchanged but ukeire is at least as good; against a riichi,
+    /// only into tenpai.
     Aggressive,
 }
 
@@ -27,8 +30,13 @@ pub struct DiscardPolicy {
     pub call_policy: CallPolicy,
     pub min_ukeire_for_riichi: usize,
     pub min_points_for_riichi: i32,
+    /// Fold against a riichi this far from tenpai or further.
     pub defend_from_shanten: i8,
-    pub prefer_riichi_at_tenpai: bool,
+    /// Also fold one from tenpai, with fewer dora than this.
+    pub min_dora_to_push: u32,
+    /// How much a dora kept is worth next to the tiles that improve the hand, in tenths of
+    /// them; 0 ranks discards by the kinds of tiles that improve the hand.
+    pub dora_weight: u32,
 }
 
 impl DiscardPolicy {
@@ -37,7 +45,8 @@ impl DiscardPolicy {
         min_ukeire_for_riichi: 1,
         min_points_for_riichi: 1_000,
         defend_from_shanten: 2,
-        prefer_riichi_at_tenpai: false,
+        min_dora_to_push: 0,
+        dora_weight: 0,
     };
 
     pub const HARD: Self = Self {
@@ -45,7 +54,8 @@ impl DiscardPolicy {
         min_ukeire_for_riichi: 1,
         min_points_for_riichi: 1_000,
         defend_from_shanten: 2,
-        prefer_riichi_at_tenpai: true,
+        min_dora_to_push: 2,
+        dora_weight: 3,
     };
 }
 
@@ -64,6 +74,7 @@ pub fn choose_reaction(view: &PlayerView, legal: &[Action], policy: CallPolicy) 
     };
 
     let accept_equal_ukeire = policy == CallPolicy::Aggressive;
+    let only_into_tenpai = policy == CallPolicy::Aggressive && any_opponent_riichi(view);
     let mut best = Action::Pass;
     let mut best_strength = baseline;
 
@@ -78,6 +89,9 @@ pub fn choose_reaction(view: &PlayerView, legal: &[Action], policy: CallPolicy) 
             continue;
         }
         let strength = evaluate_hand(&after_hand, view);
+        if only_into_tenpai && strength.shanten > 0 {
+            continue;
+        }
         if strength.improves_over(baseline, accept_equal_ukeire)
             && strength.is_better_than(best_strength)
         {
@@ -93,8 +107,27 @@ pub fn choose_reaction(view: &PlayerView, legal: &[Action], policy: CallPolicy) 
     }
 }
 
-pub fn should_defend(view: &PlayerView, hand: &Hand, from_shanten: i8) -> bool {
-    any_opponent_riichi(view) && shanten_to_tenpai(hand) >= from_shanten
+fn should_defend(view: &PlayerView, hand: &Hand, policy: DiscardPolicy) -> bool {
+    if !any_opponent_riichi(view) {
+        return false;
+    }
+    let shanten = shanten_to_tenpai(hand);
+    shanten >= policy.defend_from_shanten
+        || (shanten == 1 && dora_count(hand, view) < policy.min_dora_to_push)
+}
+
+/// The dora `hand` holds, red fives among them.
+fn dora_count(hand: &Hand, view: &PlayerView) -> u32 {
+    let melds = hand.melds().iter().flat_map(|meld| meld.tiles());
+    let tiles = hand.concealed().tiles().iter().chain(melds);
+    let dora = tiles.map(|tile| {
+        let indicated = view
+            .dora_indicators
+            .iter()
+            .filter(|&&indicator| dora_tile(indicator).is_some_and(|d| d.matches_identity(*tile)));
+        usize::from(tile.is_red()) + indicated.count()
+    });
+    u32::try_from(dora.sum::<usize>()).unwrap_or(u32::MAX)
 }
 
 pub fn choose_discard(
@@ -111,7 +144,7 @@ pub fn choose_discard(
         return legal[0];
     };
 
-    let defending = should_defend(view, &hand, policy.defend_from_shanten);
+    let defending = should_defend(view, &hand, policy);
     let can_riichi =
         !defending && hand.is_closed() && view.scores[view.seat] >= policy.min_points_for_riichi;
 
@@ -163,33 +196,44 @@ pub fn choose_discard(
     let best_shanten = ranked.iter().map(|(_, s, _)| s.shanten).min().unwrap();
     ranked.retain(|(_, s, _)| s.shanten == best_shanten);
 
+    if policy.dora_weight > 0 {
+        let value = |action: &Action, strength: &HandStrength| {
+            let after =
+                discarded(*action).and_then(|tile| hand_without_concealed_tile(&hand, tile));
+            let dora = after.map_or(0, |after| dora_count(&after, view));
+            strength.weighted * (10 + policy.dora_weight * dora)
+        };
+        let ranked = ranked
+            .iter()
+            .map(|(action, s, _)| (*action, value(action, s)));
+        return pick_best(rng, ranked).unwrap_or(legal[0]);
+    }
+
     let best_ukeire = ranked.iter().map(|(_, s, _)| s.ukeire).max().unwrap();
     ranked.retain(|(_, s, _)| s.ukeire == best_ukeire);
 
-    if policy.prefer_riichi_at_tenpai {
-        let riichi: Vec<Action> = ranked
-            .iter()
-            .filter(|(action, strength, _)| {
-                matches!(action, Action::Riichi { .. }) && strength.shanten == 0
-            })
-            .map(|(action, _, _)| *action)
-            .collect();
-        if !riichi.is_empty() {
-            return *riichi.choose(rng).expect("riichi candidate");
-        }
-    }
+    let ranked = ranked.iter().map(|(action, s, _)| (*action, s.weighted));
+    pick_best(rng, ranked).unwrap_or(legal[0])
+}
 
-    let best_weighted = ranked.iter().map(|(_, s, _)| s.weighted).max().unwrap();
+/// One of the actions with the highest value, at random.
+fn pick_best(rng: &mut impl Rng, ranked: impl Iterator<Item = (Action, u32)>) -> Option<Action> {
+    let ranked: Vec<(Action, u32)> = ranked.collect();
+    let best = ranked.iter().map(|(_, value)| *value).max()?;
     let top: Vec<Action> = ranked
         .iter()
-        .filter(|(_, s, _)| s.weighted == best_weighted)
-        .map(|(action, _, _)| *action)
+        .filter(|(_, value)| *value == best)
+        .map(|(action, _)| *action)
         .collect();
+    top.choose(rng).copied()
+}
 
-    if let Some(action) = top.choose(rng) {
-        return *action;
+/// The tile `action` discards, if it does.
+fn discarded(action: Action) -> Option<Tile> {
+    match action {
+        Action::Discard(tile) | Action::Riichi { discard: tile } => Some(tile),
+        _ => None,
     }
-    ranked[0].0
 }
 
 fn choose_kan(
@@ -249,10 +293,7 @@ fn score_discard(
     defending: bool,
     policy: DiscardPolicy,
 ) -> Option<(HandStrength, u16)> {
-    let tile = match action {
-        Action::Discard(tile) | Action::Riichi { discard: tile } => tile,
-        _ => return None,
-    };
+    let tile = discarded(action)?;
     let after = hand_without_concealed_tile(hand, tile)?;
     let mut strength = evaluate_hand(&after, view);
     if matches!(action, Action::Riichi { .. }) {

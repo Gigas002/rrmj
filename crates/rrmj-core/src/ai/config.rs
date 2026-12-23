@@ -4,9 +4,10 @@
 pub enum Difficulty {
     /// Random legal actions, but it takes a win.
     Easy,
-    /// Discards by shanten, calls conservatively.
+    /// Discards by shanten, calls conservatively, folds a slow hand against a riichi.
     Medium,
-    /// Calls and kans aggressively, riichi at tenpai, discards by shanten, defends by suji.
+    /// Also counts the tiles still to come and the dora it holds, and against a riichi folds
+    /// a cheap hand and calls only into tenpai.
     Hard,
 }
 
