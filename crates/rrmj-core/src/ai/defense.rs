@@ -1,4 +1,4 @@
-use crate::agent::PlayerView;
+use crate::agent::{PlayerView, SeatView};
 use crate::tile::Tile;
 
 use super::efficiency::visible_identity_count;
@@ -20,7 +20,7 @@ pub fn any_opponent_riichi(view: &PlayerView) -> bool {
 }
 
 /// Higher is safer to discard under riichi pressure: the least safe the tile is against
-/// any opponent in riichi.
+/// any opponent in riichi, the most when there is none.
 pub fn tile_safety(view: &PlayerView, tile: Tile) -> u16 {
     let identity = tile.identity();
     let visible = visible_identity_count(view, identity);
@@ -31,16 +31,17 @@ pub fn tile_safety(view: &PlayerView, tile: Tile) -> u16 {
         .iter()
         .enumerate()
         .filter(|(seat, info)| *seat != view.seat && info.riichi)
-        .map(|(_, info)| safety_against(&info.discards, tile, visible))
+        .map(|(_, info)| safety_against(info, tile, visible))
         .min()
-        .unwrap_or_else(|| safety_against(&[], tile, visible))
+        .unwrap_or(SAFETY_MAX)
 }
 
-/// How safe `tile` is against one player whose river is `discards`, with `visible` copies
-/// of it in sight. A tile in that river (genbutsu) can't deal in to them: furiten.
-fn safety_against(discards: &[Tile], tile: Tile, visible: u8) -> u16 {
+/// How safe `tile` is against one player, with `visible` copies of it in sight. A tile they
+/// discarded (genbutsu), called since or not, can't deal in to them: furiten.
+fn safety_against(player: &SeatView, tile: Tile, visible: u8) -> u16 {
+    let discards = || player.discards.iter().chain(&player.called_discards);
     let identity = tile.identity();
-    if discards.iter().any(|d| d.identity() == identity) {
+    if discards().any(|d| d.identity() == identity) {
         return SAFETY_MAX;
     }
     let mut score = u16::from(visible) * 10;
@@ -49,7 +50,7 @@ fn safety_against(discards: &[Tile], tile: Tile, visible: u8) -> u16 {
     }
     match (tile.suit(), tile.rank()) {
         (Some(suit), Some(rank)) => {
-            for discard in discards {
+            for discard in discards() {
                 if discard.suit() == Some(suit)
                     && let Some(d_rank) = discard.rank()
                     && rank.abs_diff(d_rank) == 3

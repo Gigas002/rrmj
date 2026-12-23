@@ -82,8 +82,10 @@ impl TurnContext {
 pub struct SeatView {
     /// Its melds.
     pub melds: Vec<Meld>,
-    /// Its discards, in order.
+    /// Its discards still in its river, in order.
     pub discards: Vec<Tile>,
+    /// Its discards that another seat called: they stay its own for furiten.
+    pub called_discards: Vec<Tile>,
     /// Whether it declared riichi.
     pub riichi: bool,
     /// How many concealed tiles it holds.
@@ -148,6 +150,7 @@ impl PlayerView {
         let mut seats = std::array::from_fn(|_| SeatView {
             melds: Vec::new(),
             discards: Vec::new(),
+            called_discards: Vec::new(),
             riichi: false,
             concealed_count: 0,
         });
@@ -156,6 +159,7 @@ impl PlayerView {
             *seat_view = SeatView {
                 melds: hand.hand(s).melds().to_vec(),
                 discards: hand.discards(s).to_vec(),
+                called_discards: hand.called_discards(s).to_vec(),
                 riichi: hand.is_riichi(s),
                 concealed_count: hand.hand(s).concealed().len(),
             };

@@ -17,6 +17,7 @@ fn view() -> crate::agent::PlayerView {
         seats: std::array::from_fn(|_| crate::agent::SeatView {
             melds: Vec::new(),
             discards: Vec::new(),
+            called_discards: Vec::new(),
             riichi: false,
             concealed_count: 0,
         }),

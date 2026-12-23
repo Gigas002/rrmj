@@ -12,6 +12,7 @@ fn view_with_riichi_opponent(concealed: Vec<Tile>, opponent_discards: Vec<Tile>)
     let mut seats = std::array::from_fn(|_| SeatView {
         melds: Vec::new(),
         discards: Vec::new(),
+        called_discards: Vec::new(),
         riichi: false,
         concealed_count: 0,
     });
@@ -43,6 +44,16 @@ fn genbutsu_tile_is_max_safety() {
         vec![tile, Tile::man(2), Tile::man(3), Tile::man(4)],
         vec![tile, tile, tile],
     );
+    assert_eq!(tile_safety(&view, tile), SAFETY_MAX);
+}
+
+/// A discard that someone called is gone from the river, but still makes its player furiten.
+#[test]
+fn a_called_discard_is_as_safe_as_one_in_the_river() {
+    let tile = Tile::pin(5);
+    let mut view = view_with_riichi_opponent(vec![tile, Tile::man(2)], Vec::new());
+    assert!(tile_safety(&view, tile) < SAFETY_MAX);
+    view.seats[1].called_discards = vec![tile];
     assert_eq!(tile_safety(&view, tile), SAFETY_MAX);
 }
 
@@ -112,6 +123,7 @@ fn declares_riichi_when_tenpai_and_safe_to_do_so() {
         seats: std::array::from_fn(|_| SeatView {
             melds: Vec::new(),
             discards: Vec::new(),
+            called_discards: Vec::new(),
             riichi: false,
             concealed_count: 0,
         }),
@@ -171,6 +183,7 @@ fn accepts_pon_when_shanten_improves() {
         seats: std::array::from_fn(|_| SeatView {
             melds: Vec::new(),
             discards: Vec::new(),
+            called_discards: Vec::new(),
             riichi: false,
             concealed_count: 0,
         }),
