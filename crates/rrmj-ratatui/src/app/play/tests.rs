@@ -105,3 +105,38 @@ fn the_final_scores_wait_for_the_last_hand_result() {
     press(&mut app, KeyCode::Enter);
     assert_eq!(app.screen, Screen::MainMenu);
 }
+
+/// In the second hand the seat after the first dealer deals: it is East now.
+#[test]
+fn the_seats_are_named_by_the_hand_being_played() {
+    use rrmj_core::game::RoundWind;
+    use rrmj_core::tile::Tile;
+
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app_with_match(dir.path());
+    let tile = Tile::man(3);
+    app.on_game_events(&[GameEvent::Drawn { seat: 1, tile }]);
+    assert_eq!(app.status, "South (Right) drew 3m");
+    app.on_game_events(&[
+        GameEvent::ExhaustiveDraw {
+            deltas: [-3000, 1000, 1000, 1000],
+            tenpai: [false, true, true, true],
+        },
+        GameEvent::HandStarted {
+            dealer: 1,
+            round_wind: RoundWind::East,
+            kyoku: 2,
+            honba: 0,
+        },
+        GameEvent::Drawn { seat: 1, tile },
+    ]);
+    assert_eq!(app.status, "East (Right) drew 3m");
+    let Some(Overlay::HandResult(result)) = &app.overlay else {
+        panic!("the hand ended");
+    };
+    let lines = &result.summary().lines;
+    assert!(
+        lines.contains(&"  East (You): -3000".into()),
+        "the result names them as they played it: {lines:?}"
+    );
+}

@@ -18,14 +18,6 @@ fn props() -> Props {
 }
 
 #[test]
-fn seats_are_named_from_the_seat_shown() {
-    assert_eq!(seat_label(0, 0), "East (You)");
-    assert_eq!(seat_label(1, 0), "South (Right)");
-    assert_eq!(seat_label(0, 1), "East (Left)");
-    assert_eq!(seat_label(3, 1), "North (Across)");
-}
-
-#[test]
 fn the_header_melds_river_and_hidden_hand() {
     let mut terminal = Terminal::new(TestBackend::new(40, 12)).unwrap();
     let Ok(_) = terminal.draw(|f| render(&props(), &Theme::dark(), f, f.area()));

@@ -17,16 +17,12 @@ fn seats_rank_by_score_then_seat() {
     assert_eq!(
         order,
         [
-            (1, "South (You)  (you)", true),
+            (1, "South (You)", true),
             (2, "West (Right)", false),
-            (3, "East (Left)  (dealer)", false),
+            (3, "East (Left)", false),
             (4, "North (Across)", false),
         ]
     );
-    assert!(
-        vm.header.starts_with("EAST round 1-1  honba 0"),
-        "{}",
-        vm.header
-    );
+    assert!(vm.header.starts_with("East 1 · honba 0"), "{}", vm.header);
     assert_eq!(vm.footer, "s or Esc to close");
 }

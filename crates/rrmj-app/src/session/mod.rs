@@ -21,7 +21,6 @@ use crate::prefs::Timers;
 use crate::recordings::{self, Library};
 use crate::resume::ResumeSetup;
 use crate::setup::MatchSetup;
-use crate::text;
 
 #[cfg(test)]
 mod tests;
@@ -61,6 +60,14 @@ impl std::fmt::Debug for Match {
             .field("timers", &self.timers)
             .finish_non_exhaustive()
     }
+}
+
+/// Whether `event` ends its hand.
+fn ends_hand(event: &Event) -> bool {
+    matches!(
+        event,
+        Event::Won { .. } | Event::ExhaustiveDraw { .. } | Event::AbortiveDraw { .. }
+    )
 }
 
 impl Match {
@@ -232,7 +239,7 @@ impl Match {
             let Some(step) = self.game.step(&mut self.agents)? else {
                 break;
             };
-            let hand_ended = text::summary_from_events(&step.events).is_some();
+            let hand_ended = step.events.iter().any(ends_hand);
             events.extend(step.events);
             if hand_ended || self.game.is_ended() {
                 break;

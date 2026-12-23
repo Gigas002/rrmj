@@ -143,12 +143,14 @@ pub struct App {
     session: Option<Match>,
     /// The clock time the app was last brought up to, by the loop.
     now: Duration,
+    /// The dealer of the hand the last event belongs to: the seats' names follow it.
+    dealer: usize,
     /// What the human is choosing at the table.
     table: Table,
     /// The overlay open over the table, if any.
     overlay: Option<Overlay>,
     /// The final scores, shown once the last hand's result is closed.
-    match_over_next: Option<[i32; 4]>,
+    match_over_next: Option<MatchOver>,
     /// The help or the cheatsheet, over everything else.
     reference: Option<Reference>,
     status: String,
@@ -176,6 +178,7 @@ impl App {
             replay: None,
             session: None,
             now: Duration::ZERO,
+            dealer: 0,
             table: Table::default(),
             overlay: None,
             match_over_next: None,

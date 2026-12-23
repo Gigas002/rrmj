@@ -4,7 +4,7 @@ use rrmj_core::event::Event;
 use rrmj_core::game::Game;
 use rrmj_core::rules::RulesConfig;
 
-use super::summary_from_events;
+use super::{SeatNames, summary_from_events};
 
 /// Plays a committed scenario to the end of its hand: every seat rons when it
 /// can, otherwise passes or discards its first legal tile.
@@ -47,12 +47,13 @@ fn assert_multi_ron(scenario: &str, title: &str, count: usize) {
         .collect();
     assert_eq!(winners.len(), count, "{scenario}: winners {winners:?}");
 
-    let summary = summary_from_events(&events).expect("summary");
+    let names = SeatNames::new(1, 2);
+    let summary = summary_from_events(&events, names).expect("summary");
     assert_eq!(summary.title, title);
     for seat in winners {
-        let name = crate::text::seat_name(seat);
+        let name = names.name(seat);
         assert!(
-            summary.lines.iter().any(|line| line.starts_with(name)),
+            summary.lines.iter().any(|line| line.starts_with(&name)),
             "{name} missing from {:?}",
             summary.lines
         );
@@ -108,17 +109,18 @@ fn exhaustive_draw_shows_tenpai_seats_and_deltas() {
     };
     assert!(tenpai.iter().any(|t| *t) && !tenpai.iter().all(|t| *t));
 
-    let summary = summary_from_events(&events).expect("summary");
+    let names = SeatNames::new(1, 2);
+    let summary = summary_from_events(&events, names).expect("summary");
     let text = summary.lines.join("\n");
     for seat in 0..4 {
-        let name = crate::text::seat_name(seat);
+        let name = names.name(seat);
         let row = if tenpai[seat] { "Tenpai:" } else { "Noten:" };
         let line = summary
             .lines
             .iter()
             .find(|line| line.starts_with(row))
             .expect("tenpai/noten row");
-        assert!(line.contains(name), "{name} not in {line:?}");
+        assert!(line.contains(&name), "{name} not in {line:?}");
         if deltas[seat] != 0 {
             assert!(
                 text.contains(&format!("{name}: {:+}", deltas[seat])),
@@ -126,4 +128,15 @@ fn exhaustive_draw_shows_tenpai_seats_and_deltas() {
             );
         }
     }
+}
+
+#[test]
+fn a_win_names_its_seats_by_their_wind_in_the_hand() {
+    let events = play_scenario_hand("tanyao_ron");
+    let summary = summary_from_events(&events, SeatNames::new(1, 2)).expect("summary");
+    let text = summary.lines.join("\n");
+    assert!(!text.to_lowercase().contains("seat"), "{text}");
+    assert!(!text.contains("Normal"), "{text}");
+    assert!(text.contains("Win type: Ron from "), "{text}");
+    assert!(text.contains(" pays "), "{text}");
 }

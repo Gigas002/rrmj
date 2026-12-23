@@ -180,7 +180,7 @@ table: the match; esc → pause; s scores; e recommendations; hand_result, match
 │ 1m 9p E                     │
 └ 25000 ──────────────────────┘
 ┌ West (Left) ┐┌ Table ─────────┐┌ East (Right) ┐
-│ ...         ││ EAST 1-1 honba 0│ ...          │
+│ ...         ││ East 1 · honba 0│ ...          │
 │             ││ Wall ████░ 52   │              │
 │             ││ Dora 3m         │              │
 └─────────────┘└────────────────┘└──────────────┘

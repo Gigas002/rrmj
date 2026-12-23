@@ -1,12 +1,12 @@
 //! Scenarios: the seat picker for one, importing one from a path, launching it.
 
-use super::{App, Dialog, Menu, Screen};
+use super::{App, Dialog, Menu};
 use crate::error::AppError;
 use crate::screens::path_prompt::{self, PathPrompt, Purpose};
 use crate::screens::resume::{Kind as ResumeKind, Resume};
 use crate::screens::scenarios::Source;
-use rrmj_app::ResumeSetup;
 use rrmj_app::scenarios::{self, ScenarioEntry};
+use rrmj_app::{Match, ResumeSetup};
 
 #[cfg(test)]
 mod tests;
@@ -101,10 +101,7 @@ impl App {
 
     pub(super) fn confirm_scenario_launch(&mut self, setup: ResumeSetup) -> Result<(), AppError> {
         let title = setup.entry.label.clone();
-        self.session = Some(rrmj_app::Match::start_scenario(setup)?);
-        self.table.reset();
-        self.clear_overlays();
-        self.screen = Screen::Table;
+        self.open_match(Match::start_scenario(setup)?);
         self.status = format!("Scenario: {title}");
         self.settle_loaded_game()
     }

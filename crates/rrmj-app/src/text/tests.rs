@@ -16,23 +16,24 @@ fn a_label_is_the_title_or_the_round_and_hand() {
     recording.meta.title = Some("My save".into());
     assert_eq!(recording_label(&recording), "My save");
     recording.meta.title = None;
-    assert_eq!(
-        recording_label(&recording),
-        format!(
-            "Round {} · kyoku {}",
-            recording.round_wind.as_str(),
-            recording.kyoku
-        )
-    );
+    recording.round_wind = RoundWind::South;
+    recording.kyoku = 2;
+    assert_eq!(recording_label(&recording), "South 2");
 }
 
 #[test]
 fn a_detail_depends_on_the_status() {
     let mut recording = recording();
+    recording.scores = [24_000, 26_000, 25_000, 25_000];
+    recording.dealer = 1;
+    recording.human_seat = Some(1);
+    recording.honba = 2;
+    recording.hand_index = 9;
+    let scores = "East (You) 26000, South (Right) 25000, West (Across) 25000, North (Left) 24000";
     recording.game_status = GameStatus::InProgress;
-    assert!(recording_detail(&recording).starts_with("East seat "));
+    assert_eq!(recording_detail(&recording), format!("honba 2 · {scores}"));
     recording.game_status = GameStatus::Finished;
-    assert!(recording_detail(&recording).contains(" hands · final "));
+    assert_eq!(recording_detail(&recording), format!("9 hands · {scores}"));
 }
 
 #[test]
@@ -62,4 +63,11 @@ fn timer_labels() {
         format_decision_timer(timer(TimerKind::Response, 0)),
         "call 0s"
     );
+}
+
+#[test]
+fn melds_have_names() {
+    assert_eq!(meld_label(MeldKind::Kan(KanForm::Open)), "minkan");
+    assert_eq!(meld_label(MeldKind::Kan(KanForm::Closed)), "ankan");
+    assert_eq!(meld_label(MeldKind::Chi), "chi");
 }

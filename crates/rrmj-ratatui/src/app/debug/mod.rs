@@ -2,11 +2,11 @@
 
 #![cfg(feature = "debug-menu")]
 
-use super::{App, Dialog, Screen};
+use super::{App, Dialog};
 use crate::error::AppError;
 use crate::screens::resume::{Kind as ResumeKind, Resume};
-use rrmj_app::ResumeSetup;
 use rrmj_app::scenarios::ScenarioEntry;
+use rrmj_app::{Match, ResumeSetup};
 
 #[cfg(test)]
 mod tests;
@@ -31,14 +31,8 @@ impl App {
     pub(super) fn confirm_debug_scenario(&mut self, setup: ResumeSetup) -> Result<(), AppError> {
         let human = setup.selected_seat;
         let title = setup.entry.label.clone();
-        self.session = Some(rrmj_app::Match::from_recording(
-            &setup.recording,
-            human,
-            self.settings.timers(),
-        )?);
-        self.table.reset();
-        self.clear_overlays();
-        self.screen = Screen::Table;
+        let timers = self.settings.timers();
+        self.open_match(Match::from_recording(&setup.recording, human, timers)?);
         self.status = format!("Debug: {title}");
         self.settle_loaded_game()
     }

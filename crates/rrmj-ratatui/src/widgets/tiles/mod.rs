@@ -3,7 +3,8 @@
 //! the tile in focus, dora). Rows of them are drawn by
 //! [`rrmj_ratatui_ui::molecules::tile_row`].
 
-use rrmj_core::hand::{KanForm, Meld, MeldKind};
+use rrmj_app::text::meld_label;
+use rrmj_core::hand::Meld;
 use rrmj_core::rules::is_hand_dora;
 use rrmj_core::tile::Tile;
 use rrmj_ratatui_ui::atoms::tile::{Emphasis, TileFace};
@@ -62,15 +63,5 @@ pub fn meld(meld: &Meld, dora_indicators: &[Tile], aka_dora: bool) -> (String, V
         aka_dora,
         ..Marks::default()
     };
-    (meld_kind(meld.kind()).into(), row(meld.tiles(), &marks))
-}
-
-/// A meld's kind as the table names it.
-pub fn meld_kind(kind: MeldKind) -> &'static str {
-    match kind {
-        MeldKind::Chi => "chi",
-        MeldKind::Pon => "pon",
-        MeldKind::Kan(KanForm::Open) => "minkan",
-        MeldKind::Kan(KanForm::Closed) => "ankan",
-    }
+    (meld_label(meld.kind()).into(), row(meld.tiles(), &marks))
 }

@@ -39,7 +39,7 @@ fn without_a_delay_cpus_run_until_the_human_or_the_hand_end() {
     let mut game = new_match(1, Timers::new(0, 0, 0));
     let events = game.step_cpus(MS(0)).unwrap();
     assert!(!events.is_empty());
-    let hand_ended = text::summary_from_events(&events).is_some();
+    let hand_ended = events.iter().any(ends_hand);
     assert!(game.is_human_turn() || hand_ended || game.game().is_ended());
 }
 

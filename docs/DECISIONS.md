@@ -392,3 +392,14 @@ name the bound keys. **Why**: a rebound key worked on some screens and not on ot
 **Alternatives**: document the fixed keys (still surprising). Text typed into a prompt and
 Ctrl-C stay fixed: the first must take every letter, the second must always stop the
 program.
+
+## 2026-12-23 Seats are named by the wind of the hand being played
+
+**Decision** (the user, in the audit's questions): in a match a seat is named by its wind in
+that hand and its place, `South (You)`, `West (Right)`, everywhere: the table, the results,
+the log, the standings, the lists of saves; a ron is "from West". Seat numbers are never
+shown. Only the forms before a match name a seat by the wind it starts as. The names live
+in `rrmj_app::text::SeatNames`; the engine keeps seat indexes and no longer words them.
+**Why**: the names were the starting winds all match long, so from the second hand on the
+dealer was not "East" on the table while the seat wind yaku said it was. **Alternatives**:
+keep the starting winds (wrong riichi usage); places only (no way to read the seat wind).

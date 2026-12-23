@@ -1,13 +1,12 @@
 //! The replay as plain values, read from its state; drawn by [`super::view`].
 
-use rrmj_app::text::seat_name;
+use rrmj_app::text::hand_label;
 use rrmj_core::agent::PlayerView;
 
 use super::Replay;
 use crate::ui::input::{BindAction, Keybinds, format_chord};
 use crate::widgets::center_panel::phase_label;
 use crate::widgets::playfield::{self, Board};
-use crate::widgets::seat_panel::seat_label;
 
 #[cfg(test)]
 mod tests;
@@ -67,11 +66,12 @@ pub fn build(replay: &Replay, keys: &Keybinds) -> ReplayVm {
             .or_else(|| playfield::recent_opponent_discard(&view)),
         aka_dora: recording.rules_config.aka_dora,
     };
+    let names = replay.names();
     let key = |action| format_chord(keys.chord(action));
     let status = format!(
         "{} · View {} · {} · {} · {} play/pause · {}/{} step · {} seat · {} back",
         playback.position_label(),
-        seat_label(replay.view_seat(), replay.view_seat()),
+        names.name(replay.view_seat()),
         phase_label(game.hand().phase()),
         replay.title(),
         key(BindAction::PlayPause),
@@ -87,8 +87,8 @@ pub fn build(replay: &Replay, keys: &Keybinds) -> ReplayVm {
         InfoLine::Text(format!("Seed: {}", recording.seed)),
         InfoLine::Text(format!("Hands in log: {}", recording.hand_index)),
         InfoLine::Text(format!(
-            "Round at save: {} · honba {}",
-            recording.round_wind.as_str(),
+            "Hand at save: {} · honba {}",
+            hand_label(recording.round_wind, recording.kyoku),
             recording.honba
         )),
         InfoLine::Blank,
@@ -98,7 +98,7 @@ pub fn build(replay: &Replay, keys: &Keybinds) -> ReplayVm {
         game.scores()
             .iter()
             .enumerate()
-            .map(|(seat, score)| InfoLine::Text(format!("  {}: {score}", seat_name(seat)))),
+            .map(|(seat, score)| InfoLine::Text(format!("  {}: {score}", names.name(seat)))),
     );
     info.extend([
         InfoLine::Blank,

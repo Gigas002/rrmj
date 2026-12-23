@@ -18,5 +18,5 @@ fn the_status_names_the_bound_keys_and_the_log_marks_the_cursor() {
         format!("Event log (Up/Down scroll, {} total)", vm.log.len())
     );
     assert_eq!(vm.info[0], InfoLine::Title(replay.title()));
-    assert_eq!(vm.info[7], InfoLine::Text("  East: 25000".into()));
+    assert_eq!(vm.info[7], InfoLine::Text("  East (You): 25000".into()));
 }

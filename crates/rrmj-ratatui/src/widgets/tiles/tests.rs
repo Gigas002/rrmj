@@ -62,10 +62,3 @@ fn a_tile_gets_its_strongest_role() {
 fn plain_faces_of(tiles: &[Tile]) -> Vec<Emphasis> {
     plain(tiles).iter().map(|f| f.emphasis).collect()
 }
-
-#[test]
-fn kans_are_named_by_their_form() {
-    assert_eq!(meld_kind(MeldKind::Kan(KanForm::Open)), "minkan");
-    assert_eq!(meld_kind(MeldKind::Kan(KanForm::Closed)), "ankan");
-    assert_eq!(meld_kind(MeldKind::Chi), "chi");
-}

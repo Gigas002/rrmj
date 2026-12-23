@@ -7,10 +7,10 @@ use crate::screens::scores::view_model::Standing;
 #[test]
 fn the_header_and_a_row_per_seat() {
     let vm = ScoresVm {
-        header: "EAST round 1-1".into(),
+        header: "East 1".into(),
         standings: vec![Standing {
             place: 1,
-            name: "East (You)  (you)".into(),
+            name: "East (You)".into(),
             score: 25_000,
             you: true,
         }],
@@ -23,7 +23,7 @@ fn the_header_and_a_row_per_seat() {
     let top = (0..30).find(|y| row(*y).contains('┌')).expect("a dialog");
     assert!(row(top).contains("┌Scores"), "{}", row(top));
     assert!(
-        row(top + 3).contains("│1. East (You)  (you)   25000"),
+        row(top + 3).contains("│1. East (You)   25000"),
         "{}",
         row(top + 3)
     );

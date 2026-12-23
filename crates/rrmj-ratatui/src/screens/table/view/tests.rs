@@ -130,7 +130,7 @@ fn a_late_table_fits_80_by_24() {
         assert!(screen.contains(&format!("7m {seat}p")), "\n{screen}");
     }
     for shown in [
-        "EAST", "░ 4", "Dora", "28 s", "Ron (r)", "Pon (o)", "chi 3", "Open kan", "Pass (p)",
+        "East 1", "░ 4", "Dora", "28 s", "Ron (r)", "Pon (o)", "chi 3", "Open kan", "Pass (p)",
     ] {
         assert!(screen.contains(shown), "{shown}\n{screen}");
     }

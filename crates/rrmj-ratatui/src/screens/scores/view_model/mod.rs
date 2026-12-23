@@ -1,10 +1,10 @@
 //! The standings as plain values, read from what the human's seat sees; drawn by
 //! [`super::view`].
 
+use rrmj_app::text::{SeatNames, hand_label};
 use rrmj_core::agent::PlayerView;
 
 use crate::ui::input::{BindAction, Keybinds, format_chord};
-use crate::widgets::seat_panel::seat_label;
 
 #[cfg(test)]
 mod tests;
@@ -14,7 +14,7 @@ mod tests;
 pub struct Standing {
     /// From 1.
     pub place: usize,
-    /// The seat's name, with `(dealer, you)` as they apply.
+    /// The seat's name: `South (You)`.
     pub name: String,
     /// Its score.
     pub score: i32,
@@ -35,39 +35,21 @@ pub struct ScoresVm {
 
 /// The standings of what `view` sees, naming `keys`' keys.
 pub fn build(view: &PlayerView, keys: &Keybinds) -> ScoresVm {
-    let mut ranked: Vec<(usize, i32)> = view.scores.iter().copied().enumerate().collect();
-    ranked.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
-    let standings = ranked
+    let standings = SeatNames::new(view.dealer, view.seat)
+        .standings(&view.scores)
         .into_iter()
-        .enumerate()
-        .map(|(rank, (seat, score))| {
-            let mut tags = Vec::new();
-            if seat == view.dealer {
-                tags.push("dealer");
-            }
-            if seat == view.seat {
-                tags.push("you");
-            }
-            let tags = if tags.is_empty() {
-                String::new()
-            } else {
-                format!("  ({})", tags.join(", "))
-            };
-            Standing {
-                place: rank + 1,
-                name: format!("{}{tags}", seat_label(seat, view.seat)),
-                score,
-                you: seat == view.seat,
-            }
+        .map(|standing| Standing {
+            you: standing.seat == view.seat,
+            place: standing.place,
+            name: standing.name,
+            score: standing.score,
         })
         .collect();
     let key = |action| format_chord(keys.chord(action));
     ScoresVm {
         header: format!(
-            "{} round {}-{}  honba {}  riichi sticks {}",
-            view.round_wind.as_str().to_uppercase(),
-            view.kyoku,
-            view.dealer + 1,
+            "{} · honba {} · riichi sticks {}",
+            hand_label(view.round_wind, view.kyoku),
             view.honba,
             view.table_riichi_sticks,
         ),

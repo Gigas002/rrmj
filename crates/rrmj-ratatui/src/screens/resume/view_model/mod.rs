@@ -1,6 +1,6 @@
 //! The seat picker as plain values, read from its state; drawn by [`super::view`].
 
-use rrmj_app::text::{label_cpu, label_response, label_turn, seat_name};
+use rrmj_app::text::{SeatNames, label_cpu, label_response, label_turn};
 use rrmj_ratatui_ui::atoms::field::Field as FieldAtom;
 
 use super::{Field, Kind, Resume};
@@ -59,6 +59,7 @@ pub fn build(picker: &Resume, keys: &Keybinds) -> ResumeVm {
     let setup = picker.setup();
     let selected = picker.selected();
     let words = wording(picker.kind());
+    let names = SeatNames::new(setup.recording.dealer, setup.selected_seat);
     let mut lines = vec![FormLine::Text(format!(
         "{}: {}",
         words.source, setup.entry.label
@@ -70,7 +71,7 @@ pub fn build(picker: &Resume, keys: &Keybinds) -> ResumeVm {
     lines.push(FormLine::Blank);
     lines.push(FormLine::Fact {
         label: words.saved.into(),
-        value: seat_name(setup.saved_human_seat).into(),
+        value: names.wind(setup.saved_human_seat).into(),
     });
     #[cfg(feature = "debug-menu")]
     let debug = picker.kind() == Kind::Debug;
@@ -92,7 +93,7 @@ pub fn build(picker: &Resume, keys: &Keybinds) -> ResumeVm {
         let (label, value) = match field {
             Field::HumanSeat => (
                 "Your seat",
-                format!("{} ({seat_note})", seat_name(setup.selected_seat)),
+                format!("{} ({seat_note})", names.wind(setup.selected_seat)),
             ),
             Field::CpuStepDelay => ("CPU decision delay", label_cpu(timers.cpu_step_delay_ms)),
             Field::TurnTimer => ("Turn timer", label_turn(timers.turn_timer_ms)),

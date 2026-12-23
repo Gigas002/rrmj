@@ -6,10 +6,10 @@
 //!
 //! ```text
 //! ┌ Scores ──────────────────────────────────────┐
-//! │ EAST round 2-2  honba 1  riichi sticks 0     │
+//! │ East 2 · honba 1 · riichi sticks 0           │
 //! │                                              │
-//! │ 1. South (Right)  (dealer)   31000           │
-//! │ 2. East (You)  (you)         25000           │
+//! │ 1. East (Right)   31000                      │
+//! │ 2. North (You)   25000                       │
 //! │ ...                                          │
 //! │                                              │
 //! │ s or Esc to close                            │

@@ -274,17 +274,9 @@ pub struct ScoringResult {
 }
 
 impl ScoringResult {
-    /// `Tsumo`, or `Ron (from seat N)` counting seats from 1.
-    pub fn win_type_label(&self) -> String {
-        match self.win_type {
-            WinType::Tsumo => "Tsumo".into(),
-            WinType::Ron { from } => format!("Ron (from seat {})", from + 1),
-        }
-    }
-
-    /// The limit band its han and fu reach: `Normal` below mangan, then `Mangan` ... `Yakuman`.
-    pub fn limit_label(&self) -> &'static str {
-        crate::scoring::limit_band_label(self.han, self.fu, self.kiriage)
+    /// The limit its han and fu reach, `Mangan` ... `Yakuman`; none below mangan.
+    pub fn limit(&self) -> Option<&'static str> {
+        super::limits::limit_label(self.han, self.fu, self.kiriage)
     }
 
     /// One line per yaku with its han, the open-hand penalty applied.
@@ -315,30 +307,5 @@ impl ScoringResult {
             lines.push(format!("Aka-dora: {} han", self.aka_dora));
         }
         lines
-    }
-
-    /// One line per payment: who pays whom, counting seats from 1.
-    pub fn payment_lines(&self) -> Vec<String> {
-        self.payments
-            .iter()
-            .map(|payment| {
-                format!(
-                    "Seat {} → seat {}: {} pts",
-                    payment.payer + 1,
-                    payment.payee + 1,
-                    payment.points
-                )
-            })
-            .collect()
-    }
-
-    /// One line per seat whose score changed, counting seats from 1.
-    pub fn delta_lines(&self) -> Vec<String> {
-        self.deltas
-            .iter()
-            .enumerate()
-            .filter(|(_, delta)| **delta != 0)
-            .map(|(seat, delta)| format!("Seat {}: {:+}", seat + 1, delta))
-            .collect()
     }
 }

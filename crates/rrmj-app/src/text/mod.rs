@@ -2,20 +2,24 @@
 //! thing (docs/DECISIONS.md, "Wording every frontend shows lives in rrmj-app").
 
 use rrmj_core::ai::Difficulty;
-use rrmj_core::game::AbortiveDrawKind;
+use rrmj_core::game::{AbortiveDrawKind, RoundWind};
+use rrmj_core::hand::{KanForm, MeldKind};
 use rrmj_core::replay::{GameRecording, GameStatus};
 
 use crate::decision::{SeatTimer, TimerKind};
 
 mod event;
+mod names;
 mod outcome;
 #[cfg(test)]
 mod tests;
 
 pub use event::describe_event;
+pub use names::{SeatNames, Standing};
 pub use outcome::{HandResultSummary, summary_from_end_reason, summary_from_events};
 
-/// A seat's name by its starting wind: East, South, West, North.
+/// A seat's name before a match starts, by the wind it starts as: East, South, West, North.
+/// In a match its name changes with the dealer: [`SeatNames`].
 pub fn seat_name(seat: usize) -> &'static str {
     match seat {
         0 => "East",
@@ -80,43 +84,50 @@ pub fn abortive_label(kind: AbortiveDrawKind) -> &'static str {
     }
 }
 
-/// `East +1500, South -1500`: the seats whose score changed; `no change` when none did.
-pub fn deltas_text(deltas: &[i32; 4]) -> String {
-    let parts: Vec<String> = deltas
-        .iter()
-        .enumerate()
-        .filter(|(_, delta)| **delta != 0)
-        .map(|(seat, delta)| format!("{} {delta:+}", seat_name(seat)))
-        .collect();
-    if parts.is_empty() {
-        "no change".into()
-    } else {
-        parts.join(", ")
+/// A meld's kind as the table names it.
+pub fn meld_label(kind: MeldKind) -> &'static str {
+    match kind {
+        MeldKind::Chi => "chi",
+        MeldKind::Pon => "pon",
+        MeldKind::Kan(KanForm::Open) => "minkan",
+        MeldKind::Kan(KanForm::Closed) => "ankan",
+    }
+}
+
+/// `East 2`: the round and which of its hands.
+pub fn hand_label(round_wind: RoundWind, kyoku: u8) -> String {
+    format!("{} {kyoku}", wind_name(round_wind))
+}
+
+/// A round's wind: `East`.
+fn wind_name(wind: RoundWind) -> &'static str {
+    match wind {
+        RoundWind::East => "East",
+        RoundWind::South => "South",
     }
 }
 
 /// A recording's name in a list: its title, or the round and hand it was saved in.
 pub fn recording_label(recording: &GameRecording) -> String {
-    recording.meta.title.clone().unwrap_or_else(|| {
-        format!(
-            "Round {} · kyoku {}",
-            recording.round_wind.as_str(),
-            recording.kyoku
-        )
-    })
+    recording
+        .meta
+        .title
+        .clone()
+        .unwrap_or_else(|| hand_label(recording.round_wind, recording.kyoku))
 }
 
-/// Where a recorded match stands: the final scores of a finished one, the dealer, honba
-/// and scores of a saved one.
+/// Where a recorded match stands: the final scores of a finished one, the honba and the
+/// scores of a saved one, seen from its human seat.
 pub fn recording_detail(recording: &GameRecording) -> String {
+    let names = SeatNames::new(recording.dealer, recording.human_seat.unwrap_or(0));
+    let scores: Vec<String> = names
+        .standings(&recording.scores)
+        .iter()
+        .map(|standing| format!("{} {}", standing.name, standing.score))
+        .collect();
+    let scores = scores.join(", ");
     match recording.game_status {
-        GameStatus::Finished => format!(
-            "{} hands · final {:?}",
-            recording.hand_index, recording.scores
-        ),
-        GameStatus::InProgress => format!(
-            "East seat {} · honba {} · scores {:?}",
-            recording.dealer, recording.honba, recording.scores
-        ),
+        GameStatus::Finished => format!("{} hands · {scores}", recording.hand_index),
+        GameStatus::InProgress => format!("honba {} · {scores}", recording.honba),
     }
 }

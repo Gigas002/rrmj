@@ -3,7 +3,7 @@
 //!
 //! ```text
 //! ┌ Table ─────────────────────┐
-//! │       EAST 2-2 honba 1     │
+//! │      East 2 · honba 1      │
 //! │          Discard           │
 //! │                            │
 //! │ Wall ██████████░░░░ 42/70  │
@@ -17,6 +17,7 @@ use ratatui::Frame;
 use ratatui::layout::{Alignment, Rect};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph};
+use rrmj_app::text::hand_label;
 use rrmj_core::agent::PlayerView;
 use rrmj_core::state::HandPhase;
 use rrmj_core::wall::LIVE_WALL_AFTER_DEAL;
@@ -29,7 +30,7 @@ mod tests;
 /// What the panel shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Props {
-    /// The round: `EAST 2-2 honba 1`.
+    /// The hand and its honba: `East 2 · honba 1`.
     pub round: String,
     /// The hand's phase: `Discard`.
     pub phase: String,
@@ -55,11 +56,9 @@ pub fn phase_label(phase: HandPhase) -> &'static str {
 pub fn props(view: &PlayerView, live_remaining: usize) -> Props {
     Props {
         round: format!(
-            "{} {}-{} honba {}",
-            view.round_wind.as_str().to_uppercase(),
-            view.kyoku,
-            view.dealer + 1,
-            view.honba,
+            "{} · honba {}",
+            hand_label(view.round_wind, view.kyoku),
+            view.honba
         ),
         phase: phase_label(view.phase).into(),
         live_remaining,

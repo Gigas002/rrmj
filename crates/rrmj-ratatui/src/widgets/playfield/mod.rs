@@ -13,12 +13,13 @@
 
 use ratatui::Frame;
 use ratatui::layout::{Alignment, Constraint, Layout, Rect};
+use rrmj_app::text::SeatNames;
 use rrmj_core::agent::PlayerView;
 use rrmj_core::tile::Tile;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
 use crate::widgets::center_panel;
-use crate::widgets::seat_panel::{self, Hand, seat_label};
+use crate::widgets::seat_panel::{self, Hand};
 use crate::widgets::tiles::{self, Marks};
 
 #[cfg(test)]
@@ -78,6 +79,7 @@ pub fn recent_opponent_discard(view: &PlayerView) -> Option<(usize, usize)> {
 pub fn props(board: &Board<'_>) -> Props {
     let view = board.view;
     let shown = view.seat;
+    let names = SeatNames::new(view.dealer, shown);
     let hand = sorted_hand(view);
     let drawn = drawn_index(&hand, view.turn.drawn_tile());
     let focus = board.selected.or(drawn).and_then(|i| hand.get(i).copied());
@@ -109,7 +111,7 @@ pub fn props(board: &Board<'_>) -> Props {
             Hand::Hidden(seat_view.concealed_count)
         };
         seat_panel::Props {
-            name: seat_label(seat, shown),
+            name: names.name(seat),
             dealer: seat == view.dealer,
             score: view.scores[seat],
             riichi: seat_view.riichi,

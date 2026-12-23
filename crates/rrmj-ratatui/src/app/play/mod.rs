@@ -23,7 +23,7 @@ use crate::screens::recommendations::{self};
 use crate::screens::scores::{self};
 use crate::screens::table::view_model::TableData;
 use crate::screens::table::{self};
-use rrmj_app::text::{self, describe_event, format_decision_timer};
+use rrmj_app::text::{self, SeatNames, describe_event, format_decision_timer};
 use rrmj_app::{ActionMenu, TimerKind};
 use rrmj_app::{Match, MatchSetup, ResumeSetup};
 use rrmj_core::game::GamePhase;
@@ -171,10 +171,7 @@ impl App {
             Some(Overlay::HandResult(result)) => match result.key(key, keys) {
                 hand_result::Outcome::Stay => {}
                 hand_result::Outcome::Continue => {
-                    self.overlay = self
-                        .match_over_next
-                        .take()
-                        .map(|scores| Overlay::MatchOver(MatchOver::new(scores)));
+                    self.overlay = self.match_over_next.take().map(Overlay::MatchOver);
                     self.table.reset();
                 }
                 hand_result::Outcome::MainMenu => self.leave_match(Leave::MainMenu),
@@ -250,13 +247,14 @@ impl App {
         let human = load.selected_seat;
         let saved_human_seat = load.saved_human_seat;
         let using_saved = load.using_saved_seat();
+        let names = SeatNames::new(load.recording.dealer, human);
         let status = if using_saved {
-            format!("Loaded save as {}", text::seat_name(human))
+            format!("Loaded save as {}", names.wind(human))
         } else {
             format!(
                 "Loaded save as {} (saved seat was {})",
-                text::seat_name(human),
-                text::seat_name(saved_human_seat)
+                names.wind(human),
+                names.wind(saved_human_seat)
             )
         };
         if load.recording.game_status != GameStatus::InProgress {
@@ -267,10 +265,7 @@ impl App {
             self.status = "Save is already finished".into();
             return Ok(());
         }
-        self.session = Some(Match::resume_save(load)?);
-        self.table.reset();
-        self.clear_overlays();
-        self.screen = Screen::Table;
+        self.open_match(Match::resume_save(load)?);
         self.status = status;
         self.settle_loaded_game()
     }
@@ -278,18 +273,20 @@ impl App {
     /// (scenario fixtures) or the whole match did. Show that result and move
     /// the match on, so the table never waits on nothing.
     pub(super) fn settle_loaded_game(&mut self) -> Result<(), AppError> {
+        let names = self.names();
         let Some(session) = self.session.as_mut() else {
             return Ok(());
         };
         if session.game().is_ended() {
-            self.overlay = Some(Overlay::MatchOver(MatchOver::new(*session.game().scores())));
+            let over = MatchOver::new(*session.game().scores(), names);
+            self.overlay = Some(Overlay::MatchOver(over));
             return Ok(());
         }
         let Some((reason, events)) = session.settle()? else {
             return Ok(());
         };
         self.on_game_events(&events);
-        let summary = text::summary_from_end_reason(&reason);
+        let summary = text::summary_from_end_reason(&reason, names);
         self.overlay = Some(Overlay::HandResult(HandResult::new(summary)));
         Ok(())
     }
@@ -298,10 +295,7 @@ impl App {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs())
             .unwrap_or(1);
-        self.session = Some(Match::new(&setup, self.settings.rules_config(), seed)?);
-        self.table.reset();
-        self.clear_overlays();
-        self.screen = Screen::Table;
+        self.open_match(Match::new(&setup, self.settings.rules_config(), seed)?);
         self.status = "Match started (pause menu to save)".into();
         Ok(())
     }
@@ -357,8 +351,22 @@ impl App {
         self.table
             .draw(&data, &self.settings.keybinds, theme, frame);
     }
+    /// The seats' names in the hand the last event belongs to.
+    fn names(&self) -> SeatNames {
+        let shown = self.session.as_ref().map_or(0, Match::human_seat);
+        SeatNames::new(self.dealer, shown)
+    }
+    /// Takes `session` as the match in play.
+    pub(super) fn open_match(&mut self, session: Match) {
+        self.dealer = session.game().dealer();
+        self.session = Some(session);
+        self.table.reset();
+        self.clear_overlays();
+        self.screen = Screen::Table;
+    }
     pub(super) fn on_game_events(&mut self, events: &[GameEvent]) {
-        if let Some(summary) = text::summary_from_events(events) {
+        let names = self.names();
+        if let Some(summary) = text::summary_from_events(events, names) {
             self.overlay = Some(Overlay::HandResult(HandResult::new(summary)));
         }
         if let Some(GameEvent::GameEnded { scores }) = events
@@ -366,14 +374,17 @@ impl App {
             .find(|e| matches!(e, GameEvent::GameEnded { .. }))
         {
             if matches!(self.overlay, Some(Overlay::HandResult(_))) {
-                self.match_over_next = Some(*scores);
+                self.match_over_next = Some(MatchOver::new(*scores, names));
             } else {
-                self.overlay = Some(Overlay::MatchOver(MatchOver::new(*scores)));
+                self.overlay = Some(Overlay::MatchOver(MatchOver::new(*scores, names)));
             }
             self.finalize_finished_match();
         }
-        if let Some(last) = events.last() {
-            self.status = describe_event(last);
+        for event in events {
+            self.status = describe_event(event, self.names());
+            if let GameEvent::HandStarted { dealer, .. } | GameEvent::Dealt { dealer } = event {
+                self.dealer = *dealer;
+            }
         }
     }
     pub(super) fn is_human_turn(&self) -> bool {

@@ -18,7 +18,7 @@
 use std::time::Duration;
 
 use ratatui::Frame;
-use rrmj_app::text::describe_event;
+use rrmj_app::text::{SeatNames, describe_event};
 use rrmj_app::{Playback, RecordingEntry};
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
@@ -48,6 +48,8 @@ pub struct Replay {
     entry: RecordingEntry,
     playback: Playback,
     view_seat: usize,
+    /// Who dealt when the recording starts.
+    first_dealer: usize,
     /// The log's first line shown once the player scrolled it; it follows the cursor until
     /// then, and again after a step.
     scroll: Option<usize>,
@@ -57,10 +59,12 @@ impl Replay {
     /// The replay of `playback`, read from `entry`, seen from the recording's human seat.
     pub fn new(entry: RecordingEntry, playback: Playback) -> Self {
         let view_seat = playback.player().recording().human_seat.unwrap_or(0) % 4;
+        let first_dealer = playback.player().game().dealer();
         Self {
             entry,
             playback,
             view_seat,
+            first_dealer,
             scroll: None,
         }
     }
@@ -94,15 +98,13 @@ impl Replay {
     /// The event log: the match's start, then each event, numbered.
     pub fn event_lines(&self) -> Vec<String> {
         let mut lines = vec!["    · match start".into()];
-        lines.extend(
-            self.playback
-                .player()
-                .recording()
-                .events
-                .iter()
-                .enumerate()
-                .map(|(i, event)| format!("{:>4}. {}", i + 1, describe_event(event))),
-        );
+        let mut names = SeatNames::new(self.first_dealer, self.view_seat);
+        let events = &self.playback.player().recording().events;
+        lines.extend(events.iter().enumerate().map(|(i, event)| {
+            let line = format!("{:>4}. {}", i + 1, describe_event(event, names));
+            names = names.after(event);
+            line
+        }));
         lines
     }
 
@@ -116,9 +118,15 @@ impl Replay {
 
     /// The event at the cursor, or the match's start.
     pub fn status(&self) -> String {
-        self.playback
-            .current_event()
-            .map_or_else(|| "Match start".into(), describe_event)
+        self.playback.current_event().map_or_else(
+            || "Match start".into(),
+            |event| describe_event(event, self.names()),
+        )
+    }
+
+    /// The seats' names at the cursor.
+    pub fn names(&self) -> SeatNames {
+        SeatNames::new(self.playback.player().game().dealer(), self.view_seat)
     }
 
     /// Scrolls the log by `lines`, from just above the cursor if it followed it so far.

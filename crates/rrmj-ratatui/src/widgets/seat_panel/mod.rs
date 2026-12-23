@@ -63,18 +63,6 @@ pub struct Props {
     pub align: Alignment,
 }
 
-/// The seat's name: its wind and where it sits from the seat shown.
-pub fn seat_label(seat: usize, shown: usize) -> String {
-    let wind = rrmj_app::text::seat_name(seat);
-    let place = match (seat + 4 - shown % 4) % 4 {
-        0 => "You",
-        1 => "Right",
-        2 => "Across",
-        _ => "Left",
-    };
-    format!("{wind} ({place})")
-}
-
 /// The score and the riichi badge.
 fn standing(props: &Props, theme: &Theme) -> Vec<Span<'static>> {
     let mut spans = vec![Span::raw(props.score.to_string())];

@@ -15,6 +15,7 @@
 //! ```
 
 use ratatui::Frame;
+use rrmj_app::text::SeatNames;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
 use crate::ui::input::{BindAction, Key, Keybinds};
@@ -41,17 +42,23 @@ pub enum Outcome {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MatchOver {
     scores: [i32; 4],
+    names: SeatNames,
 }
 
 impl MatchOver {
-    /// The overlay for the final `scores`.
-    pub fn new(scores: [i32; 4]) -> Self {
-        Self { scores }
+    /// The overlay for the final `scores` of the seats, named as in the last hand.
+    pub fn new(scores: [i32; 4], names: SeatNames) -> Self {
+        Self { scores, names }
     }
 
     /// The final scores, by seat.
     pub fn scores(&self) -> [i32; 4] {
         self.scores
+    }
+
+    /// The seats' names.
+    pub fn names(&self) -> SeatNames {
+        self.names
     }
 
     /// Handles `key`: Enter or Esc closes; the main-menu and quit keys leave.

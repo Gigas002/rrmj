@@ -2,19 +2,21 @@
 
 use rrmj_core::event::Event;
 
-use super::{abortive_label, deltas_text, seat_name};
+use super::{SeatNames, abortive_label, hand_label, meld_label};
 
 #[cfg(test)]
 mod tests;
 
 /// Short human-readable description of an engine event for the status bar and replay log.
-pub fn describe_event(event: &Event) -> String {
+/// `names` are the seats' names before it.
+pub fn describe_event(event: &Event, names: SeatNames) -> String {
+    let names = names.after(event);
     match event {
-        Event::Dealt { dealer } => format!("Dealt — dealer {}", seat_name(*dealer)),
-        Event::Drawn { seat, tile } => format!("{} drew {tile}", seat_name(*seat)),
-        Event::Discarded { seat, tile } => format!("{} discarded {tile}", seat_name(*seat)),
+        Event::Dealt { dealer } => format!("Dealt — dealer {}", names.name(*dealer)),
+        Event::Drawn { seat, tile } => format!("{} drew {tile}", names.name(*seat)),
+        Event::Discarded { seat, tile } => format!("{} discarded {tile}", names.name(*seat)),
         Event::RiichiDeclared { seat, discard } => {
-            format!("{} declared riichi on {discard}", seat_name(*seat))
+            format!("{} declared riichi on {discard}", names.name(*seat))
         }
         Event::Called {
             seat,
@@ -22,10 +24,10 @@ pub fn describe_event(event: &Event) -> String {
             meld,
             tiles,
         } => format!(
-            "{} called {:?} from {} ({})",
-            seat_name(*seat),
-            meld,
-            seat_name(*from),
+            "{} called {} from {} ({})",
+            names.name(*seat),
+            meld_label(*meld),
+            names.name(*from),
             tiles
                 .iter()
                 .map(ToString::to_string)
@@ -33,26 +35,23 @@ pub fn describe_event(event: &Event) -> String {
                 .join(" ")
         ),
         Event::DoraRevealed { tile } => format!("Dora revealed — indicator {tile}"),
-        Event::RinshanDrawn { seat, tile } => format!("{} rinshan {tile}", seat_name(*seat)),
-        Event::KakanDeclared {
-            seat,
-            meld_index,
-            tile,
-        } => format!(
-            "{} added kan on meld {meld_index} ({tile})",
-            seat_name(*seat)
-        ),
+        Event::RinshanDrawn { seat, tile } => {
+            format!("{} drew {tile} from the dead wall", names.name(*seat))
+        }
+        Event::KakanDeclared { seat, tile, .. } => {
+            format!("{} added {tile} to a pon (kakan)", names.name(*seat))
+        }
         Event::Won { seat, scoring } => {
             format!(
                 "{} won — {} han {} fu",
-                seat_name(*seat),
+                names.name(*seat),
                 scoring.han,
                 scoring.fu
             )
         }
-        Event::ScoresAdjusted { deltas } => format!("Scores adjusted: {}", deltas_text(deltas)),
+        Event::ScoresAdjusted { deltas } => format!("Scores adjusted: {}", names.deltas(deltas)),
         Event::ExhaustiveDraw { deltas, .. } => {
-            format!("Exhaustive draw: {}", deltas_text(deltas))
+            format!("Exhaustive draw: {}", names.deltas(deltas))
         }
         Event::HandStarted {
             dealer,
@@ -60,15 +59,20 @@ pub fn describe_event(event: &Event) -> String {
             kyoku,
             honba,
         } => format!(
-            "Hand started — {}-{} honba {}, dealer {}",
-            round_wind.as_str(),
-            kyoku,
-            honba,
-            seat_name(*dealer)
+            "Hand started — {}, honba {honba}, dealer {}",
+            hand_label(*round_wind, *kyoku),
+            names.name(*dealer)
         ),
         Event::AbortiveDraw { kind } => {
             format!("Abortive draw — {}", abortive_label(*kind))
         }
-        Event::GameEnded { scores } => format!("Game ended — final scores {scores:?}"),
+        Event::GameEnded { scores } => {
+            let standings: Vec<String> = names
+                .standings(scores)
+                .iter()
+                .map(|standing| format!("{} {}", standing.name, standing.score))
+                .collect();
+            format!("Game ended — {}", standings.join(", "))
+        }
     }
 }
