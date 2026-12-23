@@ -29,9 +29,6 @@ mod tests;
 pub mod view;
 pub mod view_model;
 
-/// Log lines the cursor is kept within when it moves.
-const VISIBLE: usize = 12;
-
 /// Log lines a page key scrolls.
 const PAGE: usize = 8;
 
@@ -51,7 +48,9 @@ pub struct Replay {
     entry: RecordingEntry,
     playback: Playback,
     view_seat: usize,
-    scroll: usize,
+    /// The log's first line shown once the player scrolled it; it follows the cursor until
+    /// then, and again after a step.
+    scroll: Option<usize>,
 }
 
 impl Replay {
@@ -62,7 +61,7 @@ impl Replay {
             entry,
             playback,
             view_seat,
-            scroll: 0,
+            scroll: None,
         }
     }
 
@@ -76,8 +75,8 @@ impl Replay {
         self.view_seat
     }
 
-    /// The first log line shown.
-    pub fn scroll(&self) -> usize {
+    /// The first log line shown, if the player scrolled the log away from the cursor.
+    pub fn scroll(&self) -> Option<usize> {
         self.scroll
     }
 
@@ -122,18 +121,13 @@ impl Replay {
             .map_or_else(|| "Match start".into(), describe_event)
     }
 
-    fn scroll_by(&mut self, delta: isize) {
-        let max = self.event_lines().len().saturating_sub(VISIBLE);
-        self.scroll = self.scroll.saturating_add_signed(delta).min(max);
-    }
-
-    fn follow_cursor(&mut self) {
-        let cursor = self.cursor_line();
-        if cursor < self.scroll {
-            self.scroll = cursor;
-        } else if cursor >= self.scroll + VISIBLE {
-            self.scroll = cursor + 1 - VISIBLE;
-        }
+    /// Scrolls the log by `lines`, from just above the cursor if it followed it so far.
+    fn scroll_by(&mut self, lines: isize) {
+        let from = self
+            .scroll
+            .unwrap_or_else(|| self.cursor_line().saturating_sub(PAGE / 2));
+        let last = self.playback.player().event_count();
+        self.scroll = Some(from.saturating_add_signed(lines).min(last));
     }
 
     /// Brings the playback up to `now`; the log follows the cursor.
@@ -142,8 +136,11 @@ impl Replay {
     ///
     /// A recording whose events the engine refuses.
     pub fn update(&mut self, now: Duration) -> Result<(), rrmj_core::Error> {
+        let cursor = self.cursor_line();
         self.playback.tick(now)?;
-        self.follow_cursor();
+        if self.cursor_line() != cursor {
+            self.scroll = None;
+        }
         Ok(())
     }
 
@@ -174,12 +171,19 @@ impl Replay {
             self.view_seat = seat;
             return Ok(Outcome::Stay);
         }
+        if keys.pressed(key, BindAction::MenuCycle) {
+            self.view_seat = (self.view_seat + 1) % 4;
+            return Ok(Outcome::Stay);
+        }
+        let scrolled = keys.scrolls(key, PAGE);
+        if scrolled != 0 {
+            self.scroll_by(scrolled);
+            return Ok(Outcome::Stay);
+        }
         if keys.pressed(key, BindAction::TilePrev) {
             self.playback.step_back()?;
         } else if keys.pressed(key, BindAction::TileNext) {
             self.playback.step_forward()?;
-        } else if keys.pressed(key, BindAction::MenuCycle) {
-            self.view_seat = (self.view_seat + 1) % 4;
         } else if keys.pressed(key, BindAction::ReplayStart) {
             self.playback.seek_start()?;
         } else if keys.pressed(key, BindAction::ReplayEnd) {
@@ -189,9 +193,9 @@ impl Replay {
         } else if keys.pressed(key, BindAction::PreviousHand) {
             self.playback.seek_prev_hand()?;
         } else {
-            self.scroll_by(keys.scrolls(key, PAGE));
+            return Ok(Outcome::Stay);
         }
-        self.follow_cursor();
+        self.scroll = None;
         Ok(Outcome::Stay)
     }
 

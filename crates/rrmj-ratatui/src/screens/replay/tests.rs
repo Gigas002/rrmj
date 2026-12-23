@@ -26,20 +26,19 @@ fn press(replay: &mut Replay, code: KeyCode) -> Outcome {
 }
 
 #[test]
-fn stepping_moves_the_cursor_and_the_log_follows() {
+fn stepping_moves_the_cursor() {
     let mut replay = replay();
     assert_eq!(replay.status(), "Match start");
     assert_eq!(
         replay.event_lines().len(),
         replay.playback().player().event_count() + 1
     );
-    for _ in 0..VISIBLE + 3 {
+    for _ in 0..15 {
         press(&mut replay, KeyCode::Right);
     }
-    assert_eq!(replay.cursor_line(), VISIBLE + 3);
-    assert_eq!(replay.scroll(), 4, "the cursor is the last line shown");
+    assert_eq!(replay.cursor_line(), 15);
     press(&mut replay, KeyCode::Home);
-    assert_eq!((replay.cursor_line(), replay.scroll()), (0, 0));
+    assert_eq!(replay.cursor_line(), 0);
     press(&mut replay, KeyCode::Right);
     press(&mut replay, KeyCode::Left);
     assert_eq!(replay.cursor_line(), 0);
@@ -86,4 +85,19 @@ fn the_replay_keys_are_the_bound_ones() {
     let (cursor, _) = press(KeyCode::Char('x'));
     assert!(cursor > 0);
     assert_eq!(press(KeyCode::Char('z')), (cursor, 2));
+}
+
+/// The log went back to the cursor on every frame, so it could not be scrolled away.
+#[test]
+fn a_scrolled_log_stays_until_the_next_step() {
+    let mut replay = replay();
+    assert_eq!(replay.scroll(), None, "it follows the cursor");
+    press(&mut replay, KeyCode::PageDown);
+    press(&mut replay, KeyCode::Down);
+    replay.update(Duration::from_secs(1)).unwrap();
+    assert_eq!(replay.scroll(), Some(PAGE + 1));
+    press(&mut replay, KeyCode::Tab);
+    assert_eq!(replay.scroll(), Some(PAGE + 1), "another seat, same place");
+    press(&mut replay, KeyCode::Right);
+    assert_eq!(replay.scroll(), None);
 }

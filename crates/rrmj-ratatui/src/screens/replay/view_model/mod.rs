@@ -45,8 +45,10 @@ pub struct ReplayVm {
     pub log_title: String,
     /// The log, from its first line.
     pub log: Vec<LogLine>,
-    /// The first log line shown.
-    pub scroll: usize,
+    /// The log line of the cursor.
+    pub cursor: usize,
+    /// The first log line shown; around the cursor for `None`.
+    pub scroll: Option<usize>,
 }
 
 /// The replay's view of `replay`, naming `keys`' keys.
@@ -146,6 +148,7 @@ pub fn build(replay: &Replay, keys: &Keybinds) -> ReplayVm {
             log.len()
         ),
         log,
+        cursor,
         scroll: replay.scroll(),
     }
 }

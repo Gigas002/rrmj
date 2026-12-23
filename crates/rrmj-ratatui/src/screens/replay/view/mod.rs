@@ -6,6 +6,7 @@ use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
+use rrmj_ratatui_ui::molecules::scroll_view::{max_offset, offset_showing};
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
 use super::view_model::{InfoLine, ReplayVm};
@@ -41,10 +42,14 @@ fn draw_info(vm: &ReplayVm, theme: &Theme, frame: &mut Frame, area: Rect) {
 
 fn draw_log(vm: &ReplayVm, theme: &Theme, frame: &mut Frame, area: Rect) {
     let height = usize::from(area.height.saturating_sub(2));
+    let offset = vm.scroll.map_or_else(
+        || offset_showing(vm.cursor, vm.log.len(), height),
+        |scroll| scroll.min(max_offset(vm.log.len(), height)),
+    );
     let lines: Vec<Line> = vm
         .log
         .iter()
-        .skip(vm.scroll)
+        .skip(offset)
         .take(height)
         .map(|line| {
             let style = if line.current {
@@ -61,23 +66,38 @@ fn draw_log(vm: &ReplayVm, theme: &Theme, frame: &mut Frame, area: Rect) {
     );
 }
 
-/// Draws `vm` over the whole frame.
+/// The rows from which on the board has a frame, and the panels under it air.
+const ROOMY: u16 = 36;
+
+/// Draws `vm` over the whole frame. On a short terminal the board comes first: it loses its
+/// frame, and the panels keep a few rows, or none.
 pub fn draw(vm: &ReplayVm, theme: &Theme, frame: &mut Frame) {
-    let [board, status, bottom] = Layout::vertical([
-        Constraint::Min(14),
-        Constraint::Length(3),
-        Constraint::Min(8),
-    ])
-    .areas(frame.area());
-    let block = panel("Replay", theme);
-    let inner = block.inner(board);
-    frame.render_widget(block, board);
+    let height = frame.area().height;
+    let (rows, status_rows, panel_rows) = if height >= ROOMY {
+        (Constraint::Min(14), 3, Constraint::Min(8))
+    } else {
+        let panels = if height < 16 { 0 } else { height / 5 };
+        (
+            Constraint::Fill(1),
+            u16::from(height > 7),
+            Constraint::Length(panels),
+        )
+    };
+    let [board, status, bottom] =
+        Layout::vertical([rows, Constraint::Length(status_rows), panel_rows]).areas(frame.area());
+    let mut inner = board;
+    if height >= ROOMY {
+        let block = panel("Replay", theme);
+        inner = block.inner(board);
+        frame.render_widget(block, board);
+    }
     playfield::render(&vm.playfield, theme, frame, inner);
     frame.render_widget(
         Paragraph::new(Line::from(Span::styled(
             vm.status.clone(),
             theme.status_style(),
-        ))),
+        )))
+        .wrap(Wrap { trim: true }),
         status,
     );
     let [info, log] =
