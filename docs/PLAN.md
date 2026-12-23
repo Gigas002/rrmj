@@ -226,7 +226,7 @@ help (h) and rules (?): global overlays; scrollable text
 view model: lines with tones; design system: dialog, scroll_view
 ```
 
-**Features**: `rrmj-core`: `ai`, `serde` (implies `ai`), `test-util`; `rrmj-app`: none
+**Features**: `rrmj-core`: `ai`, `serde` (implies `ai`); `rrmj-app`: none
 (it needs the engine's `ai` and `serde`); `rrmj-ratatui`: `ai` (default), `debug-menu`.
 Whether `ai` and `test-util` stay is the audit's (AUDIT.md §9.5).
 

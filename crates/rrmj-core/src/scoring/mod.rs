@@ -3,4 +3,4 @@
 pub(crate) mod limits;
 mod result;
 
-pub use result::{Payment, ScoreDelta, ScoringResult, WinType, Yaku};
+pub use result::{Payment, ScoringResult, WinType, Yaku};

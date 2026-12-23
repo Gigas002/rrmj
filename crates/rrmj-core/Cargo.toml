@@ -11,7 +11,6 @@ repository.workspace = true
 default = []
 ai = []
 serde = ["dep:serde", "ai"]
-test-util = []
 
 [dependencies]
 rand.workspace = true

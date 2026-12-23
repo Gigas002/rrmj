@@ -91,12 +91,6 @@ pub enum Yaku {
     Tsuuiisou,
     /// Chinroutou: terminals only.
     Chinroutou,
-    /// Dora, as a yaku-list entry (0 han: the count is [`ScoringResult::dora`]).
-    Dora,
-    /// Ura-dora, as a yaku-list entry (0 han: the count is [`ScoringResult::ura_dora`]).
-    UraDora,
-    /// Red fives, as a yaku-list entry (0 han: the count is [`ScoringResult::aka_dora`]).
-    AkaDora,
 }
 
 impl Yaku {
@@ -132,7 +126,6 @@ impl Yaku {
             | Self::Tsuuiisou
             | Self::Chinroutou => 13,
             Self::Daisuushii => 26,
-            Self::Dora | Self::UraDora | Self::AkaDora => 0,
         }
     }
 
@@ -212,9 +205,6 @@ impl Yaku {
             Self::Suukantsu => "Suukantsu",
             Self::Tsuuiisou => "Tsuuiisou",
             Self::Chinroutou => "Chinroutou",
-            Self::Dora => "Dora",
-            Self::UraDora => "Ura-dora",
-            Self::AkaDora => "Aka-dora",
         }
     }
 }
@@ -229,15 +219,6 @@ pub struct Payment {
     pub payee: usize,
     /// The points.
     pub points: i32,
-}
-
-/// A seat's change of score.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ScoreDelta {
-    /// The seat.
-    pub seat: usize,
-    /// The change, plus or minus.
-    pub delta: i32,
 }
 
 /// A win, scored: who, how, the yaku, han and fu, and who pays what.

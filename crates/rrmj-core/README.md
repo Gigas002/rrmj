@@ -28,6 +28,5 @@ What it may depend on: [crates/README.md](../README.md).
 | ------- | ------- | ---- |
 | `ai` | no | The CPU agents and `GameSetup` |
 | `serde` | no | `serde` derives for recordings (`GameRecording` ...); implies `ai` |
-| `test-util` | no | Gates no code yet: kept or dropped by the audit (docs/AUDIT.md §9.5) |
 
 License: GPL-3.0-only ([LICENSE](../../LICENSE)).
