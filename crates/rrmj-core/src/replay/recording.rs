@@ -170,6 +170,12 @@ pub struct GameRecording {
     pub assertions: Option<RecordingAssertions>,
 }
 
+/// The most points a seat can have or owe in a recording.
+const MAX_POINTS: u32 = 10_000_000;
+
+/// The most honba or riichi sticks a recording can have.
+const MAX_STICKS: u8 = 99;
+
 impl GameRecording {
     /// Snapshot the current game for persistence or dev scenarios.
     pub fn capture(
@@ -284,7 +290,32 @@ impl GameRecording {
         if !(1..=4).contains(&self.kyoku) {
             return invalid(format!("kyoku {} is not 1-4", self.kyoku));
         }
+        self.validate_points()?;
         self.hand.restore(self.rules_config.clone())?;
+        Ok(())
+    }
+
+    /// Scores, honba and sticks far beyond any match's, which would overflow in play.
+    fn validate_points(&self) -> Result<(), Error> {
+        let invalid = |detail: String| Err(Error::InvalidRecording { detail });
+        let rules = &self.rules_config;
+        let scores = self.scores.iter().chain(&self.hand.scores);
+        let mut points = scores
+            .chain([&rules.starting_points])
+            .chain(&rules.target_score);
+        if let Some(points) = points.find(|points| points.unsigned_abs() > MAX_POINTS) {
+            return invalid(format!("{points} points is out of range (±{MAX_POINTS})"));
+        }
+        for (name, count) in [
+            ("honba", self.honba),
+            ("hand.honba", self.hand.honba),
+            ("table_riichi_sticks", self.table_riichi_sticks),
+            ("hand.table_riichi_sticks", self.hand.table_riichi_sticks),
+        ] {
+            if count > MAX_STICKS {
+                return invalid(format!("{name} {count} is more than {MAX_STICKS}"));
+            }
+        }
         Ok(())
     }
 

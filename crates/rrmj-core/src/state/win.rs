@@ -281,9 +281,11 @@ impl HandState {
         self.temporary_furiten[seat] = false;
     }
 
+    /// Adds `deltas` to the scores; those of a forged recording's events stop at the
+    /// limits of the type.
     pub(crate) fn apply_deltas(&mut self, deltas: &[i32; 4]) {
         for (score, delta) in self.scores.iter_mut().zip(deltas) {
-            *score += delta;
+            *score = score.saturating_add(*delta);
         }
     }
 }

@@ -747,7 +747,7 @@ impl HandState {
         self.hands[seat].sort_concealed();
         self.last_draw = Some(tile);
         self.is_rinshan_draw = false;
-        self.live_draws[seat] += 1;
+        self.live_draws[seat] = self.live_draws[seat].saturating_add(1);
         self.clear_temporary_furiten(seat);
         self.phase = HandPhase::Discard;
 
@@ -1128,7 +1128,7 @@ impl HandState {
                 self.hands[*seat].sort_concealed();
                 self.last_draw = Some(*tile);
                 self.is_rinshan_draw = false;
-                self.live_draws[*seat] += 1;
+                self.live_draws[*seat] = self.live_draws[*seat].saturating_add(1);
                 self.current_actor = *seat;
                 self.phase = HandPhase::Discard;
                 let _ = self.wall.draw_live();
@@ -1148,8 +1148,8 @@ impl HandState {
             }
             Event::RiichiDeclared { seat, discard: _ } => {
                 let is_first_discard = self.first_discards[*seat].is_none();
-                self.scores[*seat] -= 1_000;
-                self.table_riichi_sticks += 1;
+                self.scores[*seat] = self.scores[*seat].saturating_sub(1_000);
+                self.table_riichi_sticks = self.table_riichi_sticks.saturating_add(1);
                 self.riichi[*seat] = true;
                 self.ippatsu_live[*seat] = true;
                 if is_first_discard && !self.calls_made {

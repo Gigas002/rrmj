@@ -352,7 +352,7 @@ fn restore_rejects_seats_and_reactions_out_of_range() {
     ))
     .unwrap();
     type Mutation = fn(&mut Value);
-    let cases: [(&str, Mutation); 9] = [
+    let cases: Vec<(&str, Mutation)> = vec![
         ("has no kakan_meld_index", |v| {
             v["hand"]["reaction"]["kakan_meld_index"] = Value::Null;
         }),
@@ -370,6 +370,16 @@ fn restore_rejects_seats_and_reactions_out_of_range() {
         }),
         ("dealer 5 is not a seat", |v| v["dealer"] = 5.into()),
         ("human_seat 7 is not a seat", |v| v["human_seat"] = 7.into()),
+        ("2147483647 points is out of range", |v| {
+            v["hand"]["scores"][2] = i32::MAX.into();
+        }),
+        ("-2147483648 points is out of range", |v| {
+            v["rules_config"]["starting_points"] = i32::MIN.into();
+        }),
+        ("hand.table_riichi_sticks 255 is more than", |v| {
+            v["hand"]["table_riichi_sticks"] = 255.into();
+        }),
+        ("honba 255 is more than", |v| v["honba"] = 255.into()),
         ("kyoku 200 is not 1-4", |v| v["kyoku"] = 200.into()),
         ("does not match hand.reaction", |v| {
             v["hand"]["phase"] = "Discard".into()
@@ -382,4 +392,25 @@ fn restore_rejects_seats_and_reactions_out_of_range() {
         let err = recording.restore().map(|_| ()).unwrap_err().to_string();
         assert!(err.contains(expected), "{expected}: got {err}");
     }
+}
+
+/// Numbers no match reaches, in a recording's hand and events, overflowed as it was played
+/// on or replayed: a panic in a debug build, nonsense scores in a release one.
+#[test]
+fn forged_counts_and_deltas_do_not_overflow() {
+    use crate::event::Event;
+
+    let game = Game::new(RulesConfig::standard(), 7).unwrap();
+    let mut hand = game.hand().clone();
+    for _ in 0..2 {
+        hand.apply_event(&Event::ScoresAdjusted {
+            deltas: [i32::MAX, i32::MIN, 0, 0],
+        })
+        .unwrap();
+    }
+    assert_eq!(hand.scores()[..2], [i32::MAX, i32::MIN]);
+    hand.live_draws[1] = u8::MAX;
+    let tile = crate::tile::Tile::man(1);
+    hand.apply_event(&Event::Drawn { seat: 1, tile }).unwrap();
+    assert_eq!(hand.live_draws[1], u8::MAX);
 }
