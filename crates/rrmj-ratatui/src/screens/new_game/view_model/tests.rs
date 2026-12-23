@@ -8,18 +8,16 @@ fn four_seats_four_settings_and_start() {
     let form = NewGame::new(Difficulty::Hard, 2, Timers::new(300, 30_000, 5_000));
     let vm = build(&form, &Keybinds::default_map());
     assert_eq!(vm.dialog.title, "New game setup");
-    let seats: Vec<&seat_row::Props> = vm
-        .dialog
-        .lines
-        .iter()
-        .filter_map(|line| match line {
-            FormLine::Seat(seat) => Some(seat),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(seats.len(), 4);
-    assert!(seats[0].slot_selected, "the cursor starts on East's player");
-    assert_eq!(seats[1].difficulty, "Hard");
+    let seat = |name, player| FormLine::Field(FieldAtom::new(name, player, false));
+    assert_eq!(
+        vm.dialog.lines[..4],
+        [
+            seat("East", "CPU (Hard)"),
+            seat("South", "CPU (Hard)"),
+            seat("West", "Human"),
+            seat("North", "CPU (Hard)"),
+        ]
+    );
     assert!(
         vm.dialog
             .lines
@@ -29,7 +27,7 @@ fn four_seats_four_settings_and_start() {
         vm.dialog.lines.last(),
         Some(&FormLine::Confirm {
             label: "Start match".into(),
-            selected: false
+            selected: true
         })
     );
 }

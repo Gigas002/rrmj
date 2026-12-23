@@ -1,30 +1,17 @@
 use super::*;
 
 #[test]
-fn fields_then_the_confirm_entry() {
+fn the_cursor_is_only_on_a_selected_entry() {
     let theme = Theme::dark();
-    let fields = [
-        Field::new("Your seat", "East", false),
-        Field::new("Turn timer", "30 s", true),
-    ];
-    let lines = lines(&fields, "Start match", false, &theme);
-    assert_eq!(lines.len(), 3);
-    assert_eq!(lines[2].spans[0].content, "> Start match");
-    assert_eq!(lines[2].spans[0].style, theme.text_style());
-    let lines = super::lines(&fields, "Start match", true, &theme);
+    let selected = confirm_line("Start match", true, &theme);
+    assert_eq!(selected.to_string(), "> Start match");
     assert!(
-        lines[2].spans[0]
+        selected.spans[0]
             .style
             .add_modifier
             .contains(Modifier::BOLD)
     );
-}
-
-#[test]
-fn the_confirm_line_alone_is_the_forms_last_line() {
-    let theme = Theme::dark();
-    assert_eq!(
-        confirm_line("Load game", true, &theme),
-        lines(&[], "Load game", true, &theme)[0]
-    );
+    let other = confirm_line("Start match", false, &theme);
+    assert_eq!(other.to_string(), "  Start match");
+    assert_eq!(other.spans[0].style, theme.text_style());
 }

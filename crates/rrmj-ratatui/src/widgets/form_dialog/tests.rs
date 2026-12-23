@@ -39,9 +39,9 @@ fn a_form_in_the_middle_with_its_hints() {
     assert!(rows[5].contains("┌Resume"), "{rows:?}");
     let inside = |y: usize| rows[y].trim().trim_matches('│').trim().to_string();
     assert_eq!(inside(6), "Played as: South");
-    assert_eq!(inside(7), "Your seat: South");
+    assert_eq!(inside(7), "> Your seat: South");
     assert_eq!(inside(8), "> Theme: Default");
-    assert_eq!(inside(9), "> Load game");
+    assert_eq!(inside(9), "Load game");
     assert_eq!(inside(11), "Esc back");
 }
 

@@ -39,27 +39,6 @@ impl MatchSetup {
         }
     }
 
-    /// Meant to switch `seat` between human and CPU while one seat stays human; as written
-    /// every switch is undone (docs/AUDIT.md, finding on the seat toggle).
-    pub fn toggle_slot(&mut self, seat: usize) {
-        self.slots[seat] = match self.slots[seat] {
-            PlayerSlot::Human => PlayerSlot::Cpu,
-            PlayerSlot::Cpu | PlayerSlot::Remote => PlayerSlot::Human,
-        };
-        if self.slots[self.human_seat] != PlayerSlot::Human {
-            if let Some(seat) = self.slots.iter().position(|&s| s == PlayerSlot::Human) {
-                self.human_seat = seat;
-            } else {
-                self.slots[self.human_seat] = PlayerSlot::Human;
-            }
-        }
-        for seat in 0..4 {
-            if seat != self.human_seat && self.slots[seat] == PlayerSlot::Human {
-                self.slots[seat] = PlayerSlot::Cpu;
-            }
-        }
-    }
-
     /// The next strength for `seat`, when it is a CPU.
     pub fn cycle_difficulty(&mut self, seat: usize) {
         if self.slots[seat] == PlayerSlot::Cpu {

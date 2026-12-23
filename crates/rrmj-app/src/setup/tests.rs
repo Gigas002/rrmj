@@ -18,21 +18,6 @@ fn a_new_setup_has_one_human() {
 }
 
 #[test]
-fn toggling_keeps_exactly_one_human() {
-    // Today the toggle changes nothing (docs/AUDIT.md, finding on the seat toggle).
-    let mut setup = MatchSetup::new(Difficulty::Easy, 0, Timers::default());
-    setup.toggle_slot(3);
-    assert_eq!(humans(&setup), [0]);
-}
-
-#[test]
-fn the_only_human_stays_human() {
-    let mut setup = MatchSetup::new(Difficulty::Easy, 1, Timers::default());
-    setup.toggle_slot(1);
-    assert_eq!(humans(&setup), [1]);
-}
-
-#[test]
 fn the_human_seat_cycles_and_difficulty_changes_only_for_cpus() {
     let mut setup = MatchSetup::new(Difficulty::Easy, 3, Timers::default());
     setup.next_human_seat();

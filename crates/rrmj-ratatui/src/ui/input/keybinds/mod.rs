@@ -81,14 +81,14 @@ pub const BINDINGS: &[Binding] = &[
         section: "menu",
         name: "toggle",
         default: "space",
-        label: "Toggle seat type",
+        label: "Change value",
     },
     Binding {
         action: BindAction::MenuCycle,
         section: "menu",
         name: "cycle",
         default: "tab",
-        label: "Cycle difficulty",
+        label: "Change value / next seat",
     },
     Binding {
         action: BindAction::Pass,

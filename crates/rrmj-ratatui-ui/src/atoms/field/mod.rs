@@ -1,8 +1,10 @@
-//! One setting: `Turn timer: 30 s`, the value highlighted while selected. A list of them
+//! One setting: `> Turn timer: 30 s`, the cursor before it and the value highlighted while
+//! selected. A list of them
 //! is the [`crate::molecules::form`] molecule.
 
 use ratatui::text::{Line, Span};
 
+use crate::atoms::menu_item::cursor;
 use crate::tokens::theme::Theme;
 
 #[cfg(test)]
@@ -29,7 +31,7 @@ impl Field {
         }
     }
 
-    /// The field as a line: the label and a colon, then the value.
+    /// The field as a line: the cursor or its room, the label and a colon, the value.
     pub fn line(&self, theme: &Theme) -> Line<'static> {
         let value = if self.selected {
             theme.menu_selected_style()
@@ -37,7 +39,7 @@ impl Field {
             theme.text_style()
         };
         Line::from(vec![
-            Span::raw(format!("{}: ", self.label)),
+            Span::raw(format!("{}{}: ", cursor(self.selected), self.label)),
             Span::styled(self.value.clone(), value),
         ])
     }

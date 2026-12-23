@@ -34,7 +34,7 @@ fn draw_info(vm: &ReplayVm, theme: &Theme, frame: &mut Frame, area: Rect) {
         .collect();
     frame.render_widget(
         Paragraph::new(lines)
-            .wrap(Wrap { trim: true })
+            .wrap(Wrap { trim: false })
             .block(panel("Replay info", theme)),
         area,
     );

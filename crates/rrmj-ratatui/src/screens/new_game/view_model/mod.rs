@@ -1,12 +1,13 @@
 //! The new-game form as plain values, read from its state; drawn by [`super::view`].
 
-use rrmj_app::text::{label_cpu, label_response, label_turn, seat_name};
+use rrmj_app::text::{difficulty_label, label_cpu, label_response, label_turn, seat_name};
+use rrmj_core::agent::PlayerSlot;
 use rrmj_ratatui_ui::atoms::field::Field as FieldAtom;
 
 use super::{Field, NewGame};
 use crate::ui::input::Keybinds;
 use crate::widgets::form_dialog::{self, FormLine};
-use crate::widgets::{key_hints, seat_row};
+use crate::widgets::key_hints;
 
 #[cfg(test)]
 mod tests;
@@ -22,19 +23,18 @@ pub struct NewGameVm {
 pub fn build(form: &NewGame, keys: &Keybinds) -> NewGameVm {
     let setup = form.setup();
     let selected = form.selected();
-    let mut lines = vec![
-        FormLine::Text("Configure seats, then confirm.".into()),
-        FormLine::Blank,
-    ];
-    lines.extend((0..4).map(|seat| {
-        FormLine::Seat(seat_row::props(
-            seat,
-            setup.slots[seat],
-            setup.difficulties[seat],
-            selected == Field::SeatType(seat),
-            selected == Field::SeatDifficulty(seat),
-        ))
-    }));
+    let mut lines: Vec<FormLine> = (0..4)
+        .map(|seat| {
+            let player = match setup.slots[seat] {
+                PlayerSlot::Human => "Human".into(),
+                PlayerSlot::Cpu | PlayerSlot::Remote => {
+                    format!("CPU ({})", difficulty_label(setup.difficulties[seat]))
+                }
+            };
+            let selected = selected == Field::SeatDifficulty(seat);
+            FormLine::Field(FieldAtom::new(seat_name(seat), player, selected))
+        })
+        .collect();
     lines.push(FormLine::Blank);
     let timers = &setup.timers;
     let fields = [

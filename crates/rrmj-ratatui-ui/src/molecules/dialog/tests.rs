@@ -92,6 +92,7 @@ fn rows_counts_what_the_paragraph_wraps_to() {
     let lines = [
         "",
         "short",
+        "  > Your seat: South (recommended), and more to say about it",
         "Unsaved match will be lost — press m again to leave",
         "/home/player/.local/share/rrmj/recordings/a-long-file-name.rrmj.json",
         "Saved to /home/player/.local/share/rrmj/match.rrmj.json and more",
@@ -101,7 +102,7 @@ fn rows_counts_what_the_paragraph_wraps_to() {
             let area = Rect::new(0, 0, width, 40);
             let mut buf = Buffer::empty(area);
             Paragraph::new(vec![Line::from(text), Line::from("#")])
-                .wrap(Wrap { trim: true })
+                .wrap(Wrap { trim: false })
                 .render(area, &mut buf);
             let drawn = (0..40).find(|y| buf[(0, *y)].symbol() == "#");
             let counted = rows(&Line::from(text), usize::from(width));

@@ -1,10 +1,9 @@
-//! A form in a dialog over the screen behind: lines of text, fields and seats, a confirm
-//! entry, and the key hints at the bottom.
+//! A form in a dialog over the screen behind: lines of text and fields, a confirm entry, and the key hints at the bottom.
 //!
 //! ```text
 //! ┌ Load game — choose seat ────────────┐
 //! │ Save: East 2 · 1 honba              │
-//! │ Your seat: South (recommended)      │
+//! │   Your seat: South (recommended)    │
 //! │ > Load game                         │
 //! │                                     │
 //! │ Up/Down navigate  Space/Tab change  │
@@ -23,8 +22,6 @@ use rrmj_ratatui_ui::molecules::dialog::Dialog;
 use rrmj_ratatui_ui::molecules::form::confirm_line;
 use rrmj_ratatui_ui::molecules::hints::Hints;
 use rrmj_ratatui_ui::tokens::theme::Theme;
-
-use crate::widgets::seat_row;
 
 #[cfg(test)]
 mod tests;
@@ -52,8 +49,6 @@ pub enum FormLine {
         /// Whether the cursor is on it.
         selected: bool,
     },
-    /// A seat of the new-game form.
-    Seat(seat_row::Props),
     /// The confirm entry: `> Start match`.
     Confirm {
         /// What it says.
@@ -96,7 +91,6 @@ pub fn line(line: &FormLine, theme: &Theme) -> Line<'static> {
         ]),
         FormLine::Field(field) => field.line(theme),
         FormLine::Item { label, selected } => MenuItem::new(label.clone(), *selected).line(theme),
-        FormLine::Seat(seat) => seat_row::line(seat, theme),
         FormLine::Confirm { label, selected } => confirm_line(label, *selected, theme),
         FormLine::Input(input) => input.line(theme),
         FormLine::Blank => Line::from(""),
@@ -108,7 +102,6 @@ fn cursor(lines: &[FormLine]) -> usize {
     let selected = |line: &FormLine| match line {
         FormLine::Field(field) => field.selected,
         FormLine::Item { selected, .. } | FormLine::Confirm { selected, .. } => *selected,
-        FormLine::Seat(seat) => seat.slot_selected || seat.difficulty_selected,
         FormLine::Input(_) => true,
         FormLine::Text(_) | FormLine::Hint(_) | FormLine::Fact { .. } | FormLine::Blank => false,
     };

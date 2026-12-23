@@ -1,5 +1,4 @@
 use ratatui::crossterm::event::{KeyCode, KeyModifiers};
-use rrmj_core::agent::PlayerSlot;
 
 use super::*;
 
@@ -12,43 +11,37 @@ fn form() -> NewGame {
 }
 
 #[test]
-fn the_cursor_wraps_both_ways() {
+fn it_opens_on_start() {
     let keys = Keybinds::default_map();
     let mut form = form();
+    let shown = form.setup().clone();
+    assert_eq!(form.key(key(KeyCode::Enter), &keys), Outcome::Start);
+    assert_eq!(form.into_setup(), shown);
+}
+
+#[test]
+fn the_cursor_wraps_both_ways_past_the_humans_seat() {
+    let keys = Keybinds::default_map();
+    let mut form = form();
+    form.key(key(KeyCode::Down), &keys);
+    assert_eq!(form.selected(), Field::SeatDifficulty(1), "East is human");
     form.key(key(KeyCode::Up), &keys);
     assert_eq!(form.selected(), Field::Confirm);
-    form.key(key(KeyCode::Down), &keys);
-    assert_eq!(form.selected(), Field::SeatType(0));
+    form.key(key(KeyCode::Up), &keys);
+    assert_eq!(form.selected(), Field::ResponseTimer);
 }
 
 #[test]
 fn space_tab_and_enter_change_the_field_under_the_cursor() {
     let keys = Keybinds::default_map();
     let mut form = form();
-    for _ in 0..5 {
-        form.key(key(KeyCode::Down), &keys);
-    }
-    assert_eq!(form.selected(), Field::SeatDifficulty(1));
-    assert_eq!(form.setup().slots[1], PlayerSlot::Cpu);
+    form.key(key(KeyCode::Down), &keys);
     form.key(key(KeyCode::Char(' ')), &keys);
     assert_eq!(form.setup().difficulties[1], Difficulty::Hard);
     form.key(key(KeyCode::Tab), &keys);
     assert_eq!(form.setup().difficulties[1], Difficulty::Easy);
     form.key(key(KeyCode::Enter), &keys);
     assert_eq!(form.setup().difficulties[1], Difficulty::Medium);
-}
-
-#[test]
-fn enter_on_start_starts_with_the_setup_shown() {
-    let keys = Keybinds::default_map();
-    let mut form = form();
-    form.key(key(KeyCode::Up), &keys);
-    form.key(key(KeyCode::Up), &keys);
-    form.key(key(KeyCode::Char(' ')), &keys);
-    let shown = form.setup().clone();
-    form.key(key(KeyCode::Down), &keys);
-    assert_eq!(form.key(key(KeyCode::Enter), &keys), Outcome::Start);
-    assert_eq!(form.into_setup(), shown);
 }
 
 #[test]

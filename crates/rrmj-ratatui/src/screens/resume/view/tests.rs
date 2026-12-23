@@ -39,7 +39,7 @@ fn the_saved_seat_and_the_choice() {
         row(top + 1)
     );
     assert!(
-        row(top + 2).contains("│Your seat: South (recommended)"),
+        row(top + 2).contains("│> Your seat: South (recommended)"),
         "{}",
         row(top + 2)
     );

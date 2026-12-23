@@ -41,23 +41,26 @@ pub fn centered_percent(width_pct: u16, height_pct: u16, area: Rect) -> Rect {
     )
 }
 
-/// The rows `line` takes wrapped at words to `width` cells.
+/// The rows `line` takes wrapped at words to `width` cells, its indent kept.
 fn rows(line: &Line, width: usize) -> usize {
     let width = width.max(1);
-    let (mut rows, mut used) = (1, 0);
-    for word in line.to_string().split_whitespace() {
+    let text = line.to_string();
+    let indent = text.len() - text.trim_start().len();
+    let (mut rows, mut used, mut gap) = (1, indent, 0);
+    for word in text.split_whitespace() {
         let word = Span::raw(word).width();
-        if used > 0 && used + 1 + word <= width {
-            used += 1 + word;
-            continue;
+        if used + gap + word <= width {
+            used += gap + word;
+        } else {
+            if used > 0 {
+                rows += 1;
+            }
+            // A word wider than the dialog is broken over rows of its own.
+            let broken = word.saturating_sub(1) / width;
+            rows += broken;
+            used = word - broken * width;
         }
-        if used > 0 {
-            rows += 1;
-        }
-        // A word wider than the dialog is broken over rows of its own.
-        let broken = word.saturating_sub(1) / width;
-        rows += broken;
-        used = word - broken * width;
+        gap = 1;
     }
     rows
 }
@@ -149,7 +152,7 @@ impl Widget for Dialog<'_> {
         let focus = heights.iter().take(self.focus).sum();
         let offset = offset_showing(focus, usize::from(total), usize::from(body.height));
         Paragraph::new(self.lines)
-            .wrap(Wrap { trim: true })
+            .wrap(Wrap { trim: false })
             .scroll((cells(offset), 0))
             .render(body, buf);
     }

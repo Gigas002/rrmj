@@ -1,20 +1,18 @@
-//! The new-game form, over the main menu: who plays each seat and how well, the human's
-//! seat, and the pacing. Enter on "Start match" starts it; Esc goes back.
+//! The new-game form, over the main menu: how well each CPU plays, the human's seat, and
+//! the pacing. It opens on "Start match": Enter starts it as it stands; Esc goes back.
 //!
 //! This module is its state and what keys do; [`view_model`] reads it into plain values,
 //! [`view`] draws them.
 //!
 //! ```text
 //! ┌ New game setup ─────────────────────┐
-//! │ Configure seats, then confirm.      │
-//! │                                     │
-//! │ East: [Human]  (Medium)             │
-//! │ South: [CPU]  (Hard)                │
+//! │   East: Human                       │
+//! │   South: CPU (Hard)                 │
 //! │ ...                                 │
-//! │ Your seat: East                     │
-//! │ CPU decision delay: 300 ms          │
-//! │ Turn timer: 30 s                    │
-//! │ Call response timer: 5 s            │
+//! │   Your seat: East                   │
+//! │   CPU decision delay: 300 ms        │
+//! │   Turn timer: 30 s                  │
+//! │   Call response timer: 5 s          │
 //! │ > Start match                       │
 //! │                                     │
 //! │ Up/Down navigate  Space/Tab change  │
@@ -36,8 +34,6 @@ pub mod view_model;
 /// A field of the form.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Field {
-    /// Who plays a seat.
-    SeatType(usize),
     /// How well a CPU seat plays.
     SeatDifficulty(usize),
     /// The human's seat.
@@ -54,11 +50,7 @@ pub enum Field {
 
 impl Field {
     /// Every field, in the order the cursor moves through them.
-    pub const ALL: [Self; 13] = [
-        Self::SeatType(0),
-        Self::SeatType(1),
-        Self::SeatType(2),
-        Self::SeatType(3),
+    const ALL: [Self; 9] = [
         Self::SeatDifficulty(0),
         Self::SeatDifficulty(1),
         Self::SeatDifficulty(2),
@@ -97,7 +89,7 @@ impl NewGame {
     pub fn new(difficulty: Difficulty, human_seat: usize, timers: Timers) -> Self {
         Self {
             setup: MatchSetup::new(difficulty, human_seat, timers),
-            selected: Field::SeatType(0),
+            selected: Field::Confirm,
         }
     }
 
@@ -116,17 +108,23 @@ impl NewGame {
         self.selected
     }
 
+    /// Moves the cursor `by` fields on, wrapping, past the human's seat: it has no strength.
     fn step(&mut self, by: usize) {
         let all = Field::ALL;
-        let at = all.iter().position(|f| *f == self.selected).unwrap_or(0);
-        self.selected = all[(at + by) % all.len()];
+        let mut at = all.iter().position(|f| *f == self.selected).unwrap_or(0);
+        loop {
+            at = (at + by) % all.len();
+            if all[at] != Field::SeatDifficulty(self.setup.human_seat) {
+                break;
+            }
+        }
+        self.selected = all[at];
     }
 
-    /// Changes the selected field: the next player, difficulty, seat or preset.
+    /// Changes the selected field: the next difficulty, seat or preset.
     fn change(&mut self) {
         let setup = &mut self.setup;
         match self.selected {
-            Field::SeatType(seat) => setup.toggle_slot(seat),
             Field::SeatDifficulty(seat) => setup.cycle_difficulty(seat),
             Field::HumanSeat => setup.next_human_seat(),
             Field::CpuStepDelay => setup.timers.cycle_cpu(),

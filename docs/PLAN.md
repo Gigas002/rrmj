@@ -90,12 +90,12 @@ from step R.8 on, with no exceptions; the `crates` gate keeps it so.
 | rrmj-app | `text/` | Wording every frontend shows: events, hand outcomes, seat, difficulty and timer labels |
 | rrmj-ratatui-ui | `tokens/` | `Theme` (the palettes) and `Tone`: the one place the look is set |
 | rrmj-ratatui-ui | `atoms/` | `tile`, `hint`, `menu_item`, `field`, `badge`, `meter`, `text_input`, `label` |
-| rrmj-ratatui-ui | `molecules/` | `dialog`, `menu`, `hints`, `tile_row`, `form`, `scroll_view` |
+| rrmj-ratatui-ui | `molecules/` | `dialog`, `flow`, `hints`, `tile_row`, `form`, `scroll_view` |
 | rrmj-ratatui | `cli/` `config/` `settings/` `logger/` `error/` | Command line, config files, `Settings`, the log file, exit codes |
 | rrmj-ratatui | `app/` | Terminal check, setup and restore; the root: routes keys and drawing to the screen on top, acts on their outcomes through the use cases (`menus/`, `play/`, `replay/`, `scenarios/`, `debug/`) |
 | rrmj-ratatui | `ui/` | The loop (`Screen`, injected `Clock` and `Events`), `input/` (keys, keybinds) |
 | rrmj-ratatui | `screens/` | One folder per screen or overlay below: `mod.rs` + `view_model/` + `view/` |
-| rrmj-ratatui | `widgets/` | Domain-aware pieces: `key_hints`, `menu_frame`, `recording_list`, `scenario_list`, `form_dialog`, `seat_row`, `tiles`, `playfield`, `seat_panel`, `center_panel`, `action_bar` |
+| rrmj-ratatui | `widgets/` | Domain-aware pieces: `key_hints`, `menu_frame`, `recording_list`, `scenario_list`, `form_dialog`, `tiles`, `playfield`, `seat_panel`, `center_panel`, `action_bar` |
 
 **Crate rules**: `rrmj-app` and `rrmj-ratatui-ui` join the workspace (R.4, R.8);
 `serde_json` leaves `rrmj-core` (R.4).
@@ -137,17 +137,17 @@ widgets: menu_frame, recording_list, scenario_list; design system: menu_item, hi
 ```text
 new_game: seats, difficulties, timers; enter on Start → table
 ┌ New game setup ─────────────────────┐
-│ East: [Human]  (Medium)             │
-│ South: [CPU]  (Hard)                │
+│   East: Human                       │
+│   South: CPU (Hard)                 │
 │ ...                                 │
-│ Your seat: East                     │
-│ CPU decision delay: 300 ms          │
-│ Turn timer: 30 s                    │
-│ Call response timer: 5 s            │
+│   Your seat: East                   │
+│   CPU decision delay: 300 ms        │
+│   Turn timer: 30 s                  │
+│   Call response timer: 5 s          │
 │ > Start match                       │
 └─────────────────────────────────────┘
 view model: seats, rows (label, value, selected), confirm, hints; widgets: form_dialog,
-seat_row, key_hints; design system: dialog, field, form, hints
+key_hints; design system: dialog, field, form, hints
 ```
 
 ```text
@@ -371,7 +371,7 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
   the root acts on, and hand it the entry chosen, so "nothing selected" can't happen.
 - [x] R.12 Dialogs `new_game`, `resume` (`Kind`: save, scenario, debug: one picker for the
   three) and `settings` (a copy of the preferences as `Prefs`, applied by the root on each
-  change), on the widgets `form_dialog`, `seat_row` and `key_hints`; `App` holds one
+  change), on the widgets `form_dialog` and `key_hints`; `App` holds one
   `dialog` in place of six fields.
 - [x] R.13 Screen `table` (state: what the human is choosing and the cursor; its keys
   return the action to play) on the widgets `playfield`, `seat_panel`, `center_panel`,

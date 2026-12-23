@@ -403,3 +403,12 @@ in `rrmj_app::text::SeatNames`; the engine keeps seat indexes and no longer word
 **Why**: the names were the starting winds all match long, so from the second hand on the
 dealer was not "East" on the table while the seat wind yaku said it was. **Alternatives**:
 keep the starting winds (wrong riichi usage); places only (no way to read the seat wind).
+
+## 2026-12-23 The new-game form opens on "Start match"
+
+**Decision** (the user, in the audit's questions): the form opens with its cursor on
+"Start match", `>` marks only the line under the cursor, Enter on a field still changes it,
+and who sits where is shown, not edited: the human moves with "Your seat". **Why**: the
+"Human/CPU" switch undid itself on every press, and the `>` before "Start match" said Enter
+would start while the cursor was on a seat. **Alternatives**: make the switch work, with an
+all-CPU match to watch (a feature of its own, not wanted now).
