@@ -5,12 +5,13 @@ mod play;
 mod replay;
 mod scenarios;
 
-use rrmj_i18n::t;
 use std::io;
+use std::rc::Rc;
 use std::thread::JoinHandle;
 use std::time::Duration;
 
 use ratatui::crossterm::event::KeyEvent;
+use rrmj_i18n::t;
 
 use crate::error::AppError;
 use crate::settings::Settings;
@@ -29,22 +30,24 @@ use crate::screens::recommendations::Recommendations;
 use crate::screens::recordings::Recordings;
 use crate::screens::replay::Replay;
 use crate::screens::resume::Resume;
+use crate::screens::rules::content::{self, CheatLine};
 use crate::screens::rules::{self, Rules};
 use crate::screens::scenarios::{Scenarios, Source};
 use crate::screens::scores::Scores;
 use crate::screens::settings::SettingsScreen;
 use crate::screens::table::Table;
 use rrmj_app::{Match, SystemClock};
+use rrmj_assets::Cheatsheet;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
-/// Runs the game until the player quits: checks for a terminal before anything is drawn,
+/// Runs the game, with `cheatsheet` as its rules, until the player quits: checks for a terminal before anything is drawn,
 /// then runs [`App`] on it and restores it.
 ///
 /// # Errors
 ///
 /// [`AppError::NoTerminal`] when standard input or output isn't a terminal;
 /// [`AppError::Terminal`] when the terminal fails (an interrupted read is a quit).
-pub fn run(settings: Settings) -> Result<(), AppError> {
+pub fn run(settings: Settings, cheatsheet: &Cheatsheet) -> Result<(), AppError> {
     use std::io::IsTerminal;
 
     tracing::debug!(rules = ?settings.rules_config(), "starting");
@@ -52,7 +55,7 @@ pub fn run(settings: Settings) -> Result<(), AppError> {
         return Err(AppError::NoTerminal);
     }
     let clock = SystemClock::start();
-    let mut app = App::new(settings);
+    let mut app = App::new(settings, cheatsheet);
     let mut terminal = ratatui::init();
     let result = ui::run(&mut app, &mut input::Terminal, &clock, &mut |app: &App| {
         terminal.draw(|frame| app.draw(frame)).map(|_| ())
@@ -114,7 +117,7 @@ pub enum Overlay {
 }
 
 /// A reference open over any screen; the match holds while one is open.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub enum Reference {
     /// The keys.
     Help(Help),
@@ -161,6 +164,8 @@ pub struct App {
     match_over_next: Option<MatchOver>,
     /// The help or the cheatsheet, over everything else.
     reference: Option<Reference>,
+    /// The cheatsheet's lines.
+    cheatsheet: Rc<[CheatLine]>,
     status: String,
     quit: bool,
     /// Leave request waiting for its confirming second press.
@@ -177,7 +182,7 @@ enum Leave {
 }
 
 impl App {
-    pub fn new(settings: Settings) -> Self {
+    pub fn new(settings: Settings, cheatsheet: &Cheatsheet) -> Self {
         Self {
             screen: Screen::MainMenu,
             settings,
@@ -193,6 +198,7 @@ impl App {
             overlay: None,
             match_over_next: None,
             reference: None,
+            cheatsheet: content::lines(cheatsheet).into(),
             status: String::new(),
             quit: false,
             leave_armed: None,
@@ -272,7 +278,7 @@ impl App {
             return Ok(());
         }
         if rules::is_its_key(Key::new(key.code, key.modifiers), &self.settings.keybinds) {
-            self.reference = Some(Reference::Rules(Rules::default()));
+            self.reference = Some(Reference::Rules(Rules::new(Rc::clone(&self.cheatsheet))));
             return Ok(());
         }
         if pressed(BindAction::Scores) && self.screen == Screen::Table && self.overlay.is_none() {

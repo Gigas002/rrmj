@@ -1,12 +1,20 @@
-//! Fakes for the ports, shared by the unit tests (docs/ARCHITECTURE.md §7.7).
+//! Fakes for the ports and the repository's assets, shared by the unit tests (docs/ARCHITECTURE.md §7.7).
 
 use std::collections::VecDeque;
 use std::io;
+use std::path::Path;
 use std::time::Duration;
 
 use rrmj_app::ManualClock;
+use rrmj_assets::{Assets, Cheatsheet};
 
 use crate::ui::input::{Events, Key};
+
+/// The repository's cheatsheet.
+pub fn cheatsheet() -> Cheatsheet {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+    Assets::open(&dir).unwrap().cheatsheet("en").unwrap()
+}
 
 /// One step of a script.
 #[derive(Debug, Clone, Copy)]

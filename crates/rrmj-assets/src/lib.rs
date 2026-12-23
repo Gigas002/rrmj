@@ -2,7 +2,8 @@
 //! `assets/` folder.
 //!
 //! ```text
-//! assets/locales/<language>/*.ftl   the texts (Fluent)
+//! assets/locales/<language>/*.ftl     the texts (Fluent)
+//! assets/cheatsheet/<language>.toml   the rules cheatsheet
 //! ```
 //!
 //! [`Assets`] finds the folder and reads from it; every error names the file. [`check`]
@@ -19,11 +20,13 @@
 //! ```
 
 mod assets;
+mod cheatsheet;
 mod check;
 mod error;
 mod ship;
 
 pub use assets::Assets;
+pub use cheatsheet::{Cheatsheet, Part, Section, Tone, YakuRow};
 pub use check::{LanguageReport, check};
 pub use error::Error;
 pub use ship::ship;

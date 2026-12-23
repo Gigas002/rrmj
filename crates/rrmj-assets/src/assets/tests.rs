@@ -1,10 +1,15 @@
 use super::*;
 use crate::error::Error;
 
-/// An assets folder with `files`, each a path in it and its text.
+/// The smallest cheatsheet.
+pub(crate) const CHEATSHEET: &str = "title = \"T\"\nfooter = \"F\"\nsection = []\n";
+
+/// An assets folder with the smallest English cheatsheet and `files`, each a path in it and
+/// its text.
 pub(crate) fn assets(files: &[(&str, &str)]) -> (tempfile::TempDir, Assets) {
     let dir = tempfile::tempdir().unwrap();
-    for (path, text) in files {
+    let cheatsheet = ("cheatsheet/en.toml", CHEATSHEET);
+    for (path, text) in [cheatsheet].iter().chain(files) {
         let path = dir.path().join(path);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
@@ -78,4 +83,24 @@ fn a_wrong_or_unreadable_file_is_named() {
     let error = assets.texts("en").unwrap_err().to_string();
     assert!(error.starts_with("cannot read "), "{error}");
     assert!(error.contains("a.ftl"), "{error}");
+}
+
+#[test]
+fn the_cheatsheet_of_the_language_or_the_english_one() {
+    let german = CHEATSHEET.replace('T', "Regeln");
+    let (dir, assets) = assets(&[
+        ("locales/en/a.ftl", ""),
+        ("locales/de/a.ftl", ""),
+        ("locales/fr/a.ftl", ""),
+        ("cheatsheet/de.toml", &german),
+        ("secret.toml", CHEATSHEET),
+    ]);
+    assert_eq!(assets.cheatsheet("de").unwrap().title, "Regeln");
+    assert_eq!(assets.cheatsheet("fr").unwrap().title, "T");
+    let outside = assets.cheatsheet("../secret").unwrap_err();
+    assert!(matches!(outside, Error::NoLanguage { .. }));
+
+    fs::remove_file(dir.path().join("cheatsheet/en.toml")).unwrap();
+    let error = assets.cheatsheet("fr").unwrap_err().to_string();
+    assert!(error.contains("en.toml"), "{error}");
 }

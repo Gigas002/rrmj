@@ -3,12 +3,13 @@ use ratatui::backend::TestBackend;
 
 use super::*;
 use crate::screens::rules::Rules;
+use crate::screens::rules::content::tests::repo_lines;
 use crate::screens::rules::view_model::build;
 use crate::ui::input::Keybinds;
 
 #[test]
 fn the_cheatsheet_keeps_its_indents() {
-    let vm = build(&Rules::default(), &Keybinds::default_map());
+    let vm = build(&Rules::new(repo_lines()), &Keybinds::default_map());
     let mut terminal = Terminal::new(TestBackend::new(120, 60)).unwrap();
     let Ok(_) = terminal.draw(|f| draw(&vm, &Theme::dark(), f));
     let buf = terminal.backend().buffer();

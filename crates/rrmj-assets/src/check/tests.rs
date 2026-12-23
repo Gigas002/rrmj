@@ -1,5 +1,5 @@
 use super::*;
-use crate::assets::tests::assets;
+use crate::assets::tests::{CHEATSHEET, assets};
 
 fn errors(assets: &Assets) -> Vec<String> {
     let errors = check(assets).unwrap_err();
@@ -22,11 +22,13 @@ fn what_each_language_has() {
                 language: "en".into(),
                 texts: 2,
                 untranslated: vec![],
+                cheatsheet: true,
             },
             LanguageReport {
                 language: "de".into(),
                 texts: 1,
                 untranslated: vec!["ok".into()],
+                cheatsheet: false,
             },
         ]
     );
@@ -40,13 +42,17 @@ fn every_error_is_reported() {
         ("locales/fr/a.ftl", "ok = 1\nok = 2\n"),
         ("locales/fr/b.flt", ""),
         ("local/en/a.ftl", ""),
+        ("cheatsheet/de.toml", "title = 1\n"),
+        ("cheatsheet/xx.toml", CHEATSHEET),
     ]);
     assert_eq!(
         errors(&assets),
         [
             "locales/de/a.ftl: line 3: `hi` has no argument `$nmae`",
             "locales/de/a.ftl: line 2: `okay` is not a text of the game (English has none)",
+            "cheatsheet/de.toml: line 1: invalid type: integer `1`, expected a string",
             "locales/fr/a.ftl: line 2: `ok` is defined twice",
+            "cheatsheet/xx.toml: not an asset the game reads",
             "local/en/a.ftl: not an asset the game reads",
             "locales/fr/b.flt: not an asset the game reads",
         ]

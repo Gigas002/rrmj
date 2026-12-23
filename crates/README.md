@@ -58,7 +58,7 @@ flowchart TD
 | ----- | ---------- | -------------- | ----------------------- |
 | `rrmj-core` | | `serde_json` | |
 | `rrmj-i18n` | | | `fluent-bundle` |
-| `rrmj-assets` | `rrmj-i18n` | | `clap` |
+| `rrmj-assets` | `rrmj-i18n` | | `clap`, `toml` |
 | `rrmj-app` | `rrmj-core`, `rrmj-i18n` | | `serde_json` |
 | `rrmj-ratatui-ui` | | | `ratatui` |
 | `rrmj-ratatui` | `rrmj-app`, `rrmj-assets`, `rrmj-core`, `rrmj-i18n`, `rrmj-ratatui-ui` | | `clap`, `ratatui`, `toml`, `tracing-subscriber` |

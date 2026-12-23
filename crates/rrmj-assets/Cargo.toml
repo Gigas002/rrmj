@@ -21,7 +21,9 @@ tool = ["dep:clap"]
 [dependencies]
 clap = { workspace = true, optional = true }
 rrmj-i18n.workspace = true
+serde.workspace = true
 thiserror.workspace = true
+toml.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

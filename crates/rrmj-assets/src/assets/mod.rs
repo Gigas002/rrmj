@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use rrmj_i18n::{SOURCE_LANGUAGE, Texts};
 
-use crate::Error;
+use crate::{Cheatsheet, Error, cheatsheet};
 
 #[cfg(test)]
 pub(crate) mod tests;
@@ -76,13 +76,9 @@ impl Assets {
             .collect())
     }
 
-    /// The Fluent files of `language`, by name.
-    ///
-    /// # Errors
-    ///
-    /// [`Error::NoLanguage`] for one that isn't there, [`Error::Read`].
-    pub(crate) fn text_files(&self, language: &str) -> Result<Vec<PathBuf>, Error> {
-        // Only a name on the list is made part of a path.
+    /// Refuses a `language` there are no texts in. Only a name on the list may be made part
+    /// of a path.
+    fn known(&self, language: &str) -> Result<(), Error> {
         let available = self.languages()?;
         if !available.iter().any(|name| name == language) {
             return Err(Error::NoLanguage {
@@ -91,6 +87,16 @@ impl Assets {
                 available,
             });
         }
+        Ok(())
+    }
+
+    /// The Fluent files of `language`, by name.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::NoLanguage`] for one that isn't there, [`Error::Read`].
+    pub(crate) fn text_files(&self, language: &str) -> Result<Vec<PathBuf>, Error> {
+        self.known(language)?;
         let mut files = list(&self.locales().join(language))?;
         files.retain(|path| path.extension().is_some_and(|extension| extension == "ftl"));
         Ok(files)
@@ -122,6 +128,28 @@ impl Assets {
             return Ok(texts);
         }
         Ok(texts.with_fallback(self.own_texts(SOURCE_LANGUAGE)?))
+    }
+
+    /// The cheatsheet file of `language`, whether it is there or not.
+    pub(crate) fn cheatsheet_file(&self, language: &str) -> PathBuf {
+        self.dir.join("cheatsheet").join(format!("{language}.toml"))
+    }
+
+    /// The rules cheatsheet in `language`, or in English if it has none.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::NoLanguage`] for one there are no texts in; [`Error::Read`] and
+    /// [`Error::Cheatsheet`] for a file that can't be read or is wrong.
+    pub fn cheatsheet(&self, language: &str) -> Result<Cheatsheet, Error> {
+        self.known(language)?;
+        let own = self.cheatsheet_file(language);
+        let path = if own.exists() {
+            own
+        } else {
+            self.cheatsheet_file(SOURCE_LANGUAGE)
+        };
+        cheatsheet::parse(&path, &read(&path)?)
     }
 }
 

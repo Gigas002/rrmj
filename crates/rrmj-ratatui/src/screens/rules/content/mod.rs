@@ -1,29 +1,13 @@
-//! The riichi cheatsheet the rules overlay shows: its lines, each with what kind of line
-//! it is and the section tone it is drawn in. The layout mirrors `examples/cs.png`.
+//! The cheatsheet's lines: each with what kind of line it is and the tone of its section.
+//! What it says is an asset (`assets/cheatsheet/`), read by `rrmj-assets`.
 
-mod reference;
-mod scoring;
-mod yaku;
+use rrmj_assets::{Cheatsheet, Part, Section, Tone};
+use rrmj_i18n::t;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
-use reference::{footer_lines, legend_lines, reference_lines};
-use scoring::scoring_lines;
-use yaku::yaku_lines;
-
-/// Styling hint for [`CheatLine`] rendering (maps to cheatsheet band colors).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SectionTone {
-    Closed,
-    Timing,
-    Pattern,
-    Yakuman,
-    Dora,
-    Scoring,
-    Reference,
-}
-
+/// What a line is, which chooses its style.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LineKind {
     Legend,
@@ -38,114 +22,89 @@ pub enum LineKind {
     Footer,
 }
 
-#[derive(Debug, Clone)]
+/// A line of the cheatsheet.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheatLine {
+    /// What it is.
     pub kind: LineKind,
-    pub tone: Option<SectionTone>,
+    /// The tone of the section it is in.
+    pub tone: Option<Tone>,
+    /// Its text; empty between two pieces.
     pub text: String,
 }
 
-impl CheatLine {
-    fn legend(text: impl Into<String>) -> Self {
-        Self {
-            kind: LineKind::Legend,
-            tone: None,
-            text: text.into(),
-        }
+/// The lines of `sheet`: the legend, the title, the sections and the footer, a blank line
+/// between two of them.
+pub fn lines(sheet: &Cheatsheet) -> Vec<CheatLine> {
+    let mut lines = Lines::default();
+    lines.all(LineKind::Legend, &sheet.legend);
+    lines.blank();
+    lines.push(LineKind::Title, &sheet.title);
+    lines.blank();
+    for section in &sheet.sections {
+        lines.tone = Some(section.tone);
+        lines.section(section);
+        lines.tone = None;
+        lines.blank();
     }
-
-    fn title(text: impl Into<String>) -> Self {
-        Self {
-            kind: LineKind::Title,
-            tone: None,
-            text: text.into(),
-        }
-    }
-
-    pub(crate) fn section(tone: SectionTone, text: impl Into<String>) -> Self {
-        Self {
-            kind: LineKind::Section,
-            tone: Some(tone),
-            text: text.into(),
-        }
-    }
-
-    pub(crate) fn subsection(tone: SectionTone, text: impl Into<String>) -> Self {
-        Self {
-            kind: LineKind::Subsection,
-            tone: Some(tone),
-            text: text.into(),
-        }
-    }
-
-    pub(crate) fn yaku_head(tone: SectionTone, text: impl Into<String>) -> Self {
-        Self {
-            kind: LineKind::YakuHead,
-            tone: Some(tone),
-            text: text.into(),
-        }
-    }
-
-    pub(crate) fn example(tone: SectionTone, text: impl Into<String>) -> Self {
-        Self {
-            kind: LineKind::Example,
-            tone: Some(tone),
-            text: text.into(),
-        }
-    }
-
-    pub(crate) fn prose(tone: Option<SectionTone>, text: impl Into<String>) -> Self {
-        Self {
-            kind: LineKind::Prose,
-            tone,
-            text: text.into(),
-        }
-    }
-
-    pub(crate) fn table_head(tone: SectionTone, text: impl Into<String>) -> Self {
-        Self {
-            kind: LineKind::TableHead,
-            tone: Some(tone),
-            text: text.into(),
-        }
-    }
-
-    pub(crate) fn table_row(tone: SectionTone, text: impl Into<String>) -> Self {
-        Self {
-            kind: LineKind::TableRow,
-            tone: Some(tone),
-            text: text.into(),
-        }
-    }
-
-    fn footer(text: impl Into<String>) -> Self {
-        Self {
-            kind: LineKind::Footer,
-            tone: None,
-            text: text.into(),
-        }
-    }
-
-    fn blank() -> Self {
-        Self::prose(None, "")
-    }
+    lines.push(LineKind::Footer, &sheet.footer);
+    lines.lines
 }
 
-pub fn all_cheat_lines() -> Vec<CheatLine> {
-    let mut out = Vec::new();
-    out.extend(legend_lines());
-    out.push(CheatLine::blank());
-    out.push(CheatLine::title("RIICHI MAHJONG CHEATSHEET"));
-    out.push(CheatLine::blank());
-    out.extend(yaku_lines());
-    out.push(CheatLine::blank());
-    out.extend(scoring_lines());
-    out.push(CheatLine::blank());
-    out.extend(reference_lines());
-    out.extend(footer_lines());
-    out
+/// The lines so far, and the tone of the next.
+#[derive(Default)]
+struct Lines {
+    lines: Vec<CheatLine>,
+    tone: Option<Tone>,
 }
 
-pub fn line_count() -> usize {
-    all_cheat_lines().len()
+impl Lines {
+    fn push(&mut self, kind: LineKind, text: impl Into<String>) {
+        self.lines.push(CheatLine {
+            kind,
+            tone: self.tone,
+            text: text.into(),
+        });
+    }
+
+    fn all(&mut self, kind: LineKind, texts: &[String]) {
+        for text in texts {
+            self.push(kind, text);
+        }
+    }
+
+    fn blank(&mut self) {
+        self.push(LineKind::Prose, "");
+    }
+
+    /// The section's title, then its yaku and its parts, a blank line between two of them.
+    /// Text without a heading of its own is right under the title.
+    fn section(&mut self, section: &Section) {
+        self.push(LineKind::Section, &section.title);
+        let headed = section.parts.first().is_some_and(|p| p.heading.is_some());
+        if !section.yaku.is_empty() || headed {
+            self.blank();
+        }
+        for yaku in &section.yaku {
+            let (han, name) = (&yaku.han, &yaku.name);
+            let head = format!("● ({han}) {name}  {}  {}", yaku.tags, yaku.note);
+            self.push(LineKind::YakuHead, head);
+            let example = t!("rules-example", hand = &yaku.example);
+            self.push(LineKind::Example, format!("    {example}"));
+        }
+        for (i, part) in section.parts.iter().enumerate() {
+            if i > 0 || !section.yaku.is_empty() {
+                self.blank();
+            }
+            self.part(part);
+        }
+    }
+
+    fn part(&mut self, part: &Part) {
+        self.all(LineKind::Subsection, part.heading.as_slice());
+        self.all(LineKind::Prose, &part.text);
+        self.all(LineKind::TableHead, part.head.as_slice());
+        self.all(LineKind::TableRow, &part.rows);
+        self.all(LineKind::Prose, &part.note);
+    }
 }

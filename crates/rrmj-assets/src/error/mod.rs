@@ -47,6 +47,16 @@ pub enum Error {
     /// A language's texts are wrong.
     #[error(transparent)]
     Texts(#[from] rrmj_i18n::Error),
+    /// A cheatsheet is wrong.
+    #[error("{}: line {line}: {detail}", path.display())]
+    Cheatsheet {
+        /// The file.
+        path: PathBuf,
+        /// The line, from 1.
+        line: usize,
+        /// What is wrong.
+        detail: String,
+    },
     /// A translation has a text that English doesn't.
     #[error("{origin}: line {line}: `{key}` is not a text of the game (English has none)")]
     UnknownText {

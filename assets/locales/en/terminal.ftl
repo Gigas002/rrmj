@@ -241,6 +241,7 @@ key-import = Import from a path
 ## The rules
 
 rules-title = Riichi Mahjong Cheatsheet
+rules-example = ex: { $hand }
 
 ## The status line
 

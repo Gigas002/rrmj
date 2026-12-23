@@ -16,7 +16,7 @@ pub(super) fn app_in(dir: &std::path::Path) -> App {
         scenarios_dir: Some(dir.join("scenarios")),
         ..Settings::default()
     };
-    let mut app = App::new(settings);
+    let mut app = App::new(settings, &crate::testing::cheatsheet());
     app.new_seed = || 7;
     app
 }

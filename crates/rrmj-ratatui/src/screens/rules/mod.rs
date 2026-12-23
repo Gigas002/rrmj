@@ -1,7 +1,7 @@
 //! The riichi cheatsheet, over any screen: yaku with examples, scoring, the point tables,
 //! the tiles. The arrows and page keys scroll; either of its keys (`?`, `y`) or Esc closes it.
 //!
-//! This module is its state and what keys do; [`content`] is the cheatsheet,
+//! This module is its state and what keys do; [`content`] makes its lines,
 //! [`view_model`] reads both into plain values, [`view`] draws them.
 //!
 //! ```text
@@ -15,9 +15,12 @@
 //! └──────────────────────────────────────────────────────────┘
 //! ```
 
+use std::rc::Rc;
+
 use ratatui::Frame;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
+use self::content::CheatLine;
 use crate::ui::input::{BindAction, Key, Keybinds};
 
 pub mod content;
@@ -38,9 +41,10 @@ pub enum Outcome {
     Close,
 }
 
-/// The cheatsheet's state: the scroll.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+/// The cheatsheet's state: its lines and the scroll.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Rules {
+    lines: Rc<[CheatLine]>,
     scroll: usize,
 }
 
@@ -50,6 +54,16 @@ pub fn is_its_key(key: Key, keys: &Keybinds) -> bool {
 }
 
 impl Rules {
+    /// The cheatsheet of `lines`, from the top.
+    pub fn new(lines: Rc<[CheatLine]>) -> Self {
+        Self { lines, scroll: 0 }
+    }
+
+    /// Its lines.
+    pub fn lines(&self) -> &Rc<[CheatLine]> {
+        &self.lines
+    }
+
     /// The first line shown.
     pub fn scroll(&self) -> usize {
         self.scroll
@@ -65,7 +79,7 @@ impl Rules {
         self.scroll = self
             .scroll
             .saturating_add_signed(keys.scrolls(key, PAGE))
-            .min(content::line_count().saturating_sub(1));
+            .min(self.lines.len().saturating_sub(1));
         Outcome::Stay
     }
 

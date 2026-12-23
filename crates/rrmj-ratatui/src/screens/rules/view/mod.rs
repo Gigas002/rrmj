@@ -5,26 +5,27 @@ use ratatui::Frame;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Clear, Paragraph, Wrap};
+use rrmj_assets::Tone;
 use rrmj_i18n::t;
 use rrmj_ratatui_ui::molecules::dialog::centered_percent;
 use rrmj_ratatui_ui::molecules::hints::Hints;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
-use super::content::{CheatLine, LineKind, SectionTone};
+use super::content::{CheatLine, LineKind};
 use super::view_model::RulesVm;
 
 #[cfg(test)]
 mod tests;
 
-fn tone_style(tone: Option<SectionTone>, theme: &Theme) -> Style {
+fn tone_style(tone: Option<Tone>, theme: &Theme) -> Style {
     let color = match tone {
-        Some(SectionTone::Closed) => theme.danger,
-        Some(SectionTone::Timing) => theme.riichi,
-        Some(SectionTone::Pattern) => theme.safe,
-        Some(SectionTone::Yakuman) => theme.dora,
-        Some(SectionTone::Dora) => theme.logo,
-        Some(SectionTone::Scoring) => theme.score,
-        Some(SectionTone::Reference) => theme.border,
+        Some(Tone::Closed) => theme.danger,
+        Some(Tone::Timing) => theme.riichi,
+        Some(Tone::Pattern) => theme.safe,
+        Some(Tone::Yakuman) => theme.dora,
+        Some(Tone::Dora) => theme.logo,
+        Some(Tone::Scoring) => theme.score,
+        Some(Tone::Reference) => theme.border,
         None => theme.primary,
     };
     Style::default().fg(color)

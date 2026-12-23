@@ -1,11 +1,13 @@
 //! The cheatsheet as plain values: its lines from the scroll on; drawn by
 //! [`super::view`].
 
+use std::rc::Rc;
+
 use rrmj_i18n::t;
 use rrmj_ratatui_ui::atoms::hint::Hint;
 
 use super::Rules;
-use super::content::{self, CheatLine};
+use super::content::CheatLine;
 use crate::ui::input::{BindAction, Keybinds};
 use crate::widgets::key_hints;
 
@@ -16,7 +18,7 @@ mod tests;
 #[derive(Debug, Clone)]
 pub struct RulesVm {
     /// Every line of the cheatsheet.
-    pub lines: Vec<CheatLine>,
+    pub lines: Rc<[CheatLine]>,
     /// The first line shown.
     pub scroll: usize,
     /// How to scroll and close it.
@@ -26,7 +28,7 @@ pub struct RulesVm {
 /// The cheatsheet's view of `rules`, its hints naming `keys`' keys.
 pub fn build(rules: &Rules, keys: &Keybinds) -> RulesVm {
     RulesVm {
-        lines: content::all_cheat_lines(),
+        lines: Rc::clone(rules.lines()),
         scroll: rules.scroll(),
         hints: vec![
             key_hints::pair(

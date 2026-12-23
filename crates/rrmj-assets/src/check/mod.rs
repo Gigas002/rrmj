@@ -19,6 +19,8 @@ pub struct LanguageReport {
     pub texts: usize,
     /// The keys it lacks, which show in English.
     pub untranslated: Vec<String>,
+    /// Whether it has a cheatsheet; without one, the English one shows.
+    pub cheatsheet: bool,
 }
 
 /// Reads all of `assets`. What each language has, English first; or everything that is wrong:
@@ -38,7 +40,9 @@ pub fn check(assets: &Assets) -> Result<Vec<LanguageReport>, Vec<Error>> {
         language: SOURCE_LANGUAGE.to_owned(),
         texts: english.messages().len(),
         untranslated: Vec::new(),
+        cheatsheet: true,
     }];
+    errors.extend(assets.cheatsheet(SOURCE_LANGUAGE).err());
     let languages = assets.languages().unwrap_or_else(|error| {
         errors.push(error);
         Vec::new()
@@ -56,9 +60,13 @@ pub fn check(assets: &Assets) -> Result<Vec<LanguageReport>, Vec<Error>> {
                         .filter(|key| !own.contains_key(*key))
                         .cloned()
                         .collect(),
+                    cheatsheet: assets.cheatsheet_file(language).exists(),
                 });
             }
             Err(error) => errors.push(error),
+        }
+        if assets.cheatsheet_file(language).exists() {
+            errors.extend(assets.cheatsheet(language).err());
         }
     }
     match files(assets) {
@@ -80,6 +88,10 @@ pub(crate) fn files(assets: &Assets) -> Result<Vec<PathBuf>, Error> {
     let mut files = Vec::new();
     for language in assets.languages()? {
         files.extend(assets.text_files(&language)?);
+        let cheatsheet = assets.cheatsheet_file(&language);
+        if cheatsheet.exists() {
+            files.push(cheatsheet);
+        }
     }
     Ok(files)
 }

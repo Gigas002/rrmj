@@ -47,6 +47,9 @@ fn print(reports: &[LanguageReport], out: &mut impl Write) -> io::Result<()> {
         if !missing.is_empty() {
             write!(out, ", not translated: {}", missing.join(", "))?;
         }
+        if !report.cheatsheet {
+            write!(out, ", cheatsheet in English")?;
+        }
         writeln!(out)?;
     }
     Ok(())

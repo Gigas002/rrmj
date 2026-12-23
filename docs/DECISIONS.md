@@ -450,3 +450,13 @@ without building anything, and the GUI's art will be too large to compile in. **
 `cargo install` alone gives a program without its assets, and a release or a package ships
 both. **Alternatives**: built in, with a folder that overrides single files (two sources to
 load); built in only; a loader and a builder in two crates.
+
+## 2026-12-23 The cheatsheet is a TOML file, laid out by the frontend
+
+**Decision**: `assets/cheatsheet/<language>.toml` holds what the cheatsheet says (sections,
+yaku, tables), `rrmj-assets` reads it into plain values, and the frontend makes lines of
+them. **Why**: it is a document of 170 lines with a structure, not messages the code asks
+for by name, and another frontend will lay it out its own way. The config is TOML already, so
+it costs `rrmj-assets` a dependency and the game none. **Alternatives**: Fluent messages (a
+key per line, and the structure left in code); Markdown (a parser more, and no colours for
+its sections).

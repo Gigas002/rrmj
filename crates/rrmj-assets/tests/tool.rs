@@ -26,7 +26,11 @@ fn check_and_build() {
         fs::create_dir_all(&folder).unwrap();
         fs::write(folder.join("a.ftl"), texts).unwrap();
     }
-    let report = "en: 2 of 2 texts\nde: 1 of 2 texts, not translated: back\n";
+    fs::create_dir(assets.join("cheatsheet")).unwrap();
+    let sheet = "title = \"T\"\nfooter = \"F\"\nsection = []\n";
+    fs::write(assets.join("cheatsheet/en.toml"), sheet).unwrap();
+    let report =
+        "en: 2 of 2 texts\nde: 1 of 2 texts, not translated: back, cheatsheet in English\n";
     let checked = run(&["check".as_ref(), &assets]);
     assert_eq!(text(&checked.stdout), report);
     assert_eq!(checked.status.code(), Some(0));
