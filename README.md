@@ -51,7 +51,7 @@ documents palette tokens for the built-in themes; custom theme files are not loa
 
 | Directory     | Purpose                                                                               |
 | ------------- | ------------------------------------------------------------------------------------- |
-| `recordings/` | In-progress saves and finished replays (`match_status` filters which menu lists them) |
+| `recordings/` | In-progress saves and finished replays (`game_status` filters which menu lists them) |
 | `scenarios/`  | User scenario packs (import from the Scenarios menu or copy JSON here)                |
 
 Every rrmj frontend shares these directories. The file format: [docs/REPLAY.md](docs/REPLAY.md).

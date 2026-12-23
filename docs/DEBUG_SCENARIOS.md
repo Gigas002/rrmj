@@ -80,7 +80,7 @@ Wire format: `docs/REPLAY.md` (`format_version` 3).
 | `exhaustive_draw_mixed` | draw, hand-end, scoring | Mixed tenpai / noten at exhaustive draw |
 | `honba_carry` | match-flow, scoring | Honba stick after dealer win |
 | `south_round` | match-flow | South 1 after East round |
-| `match_finished` | match-flow | Recording with `match_status = finished` |
+| `match_finished` | match-flow | Recording with `game_status = finished` |
 | `nine_terminals` | abortive, draw | Nine-terminals abortive |
 | `four_winds_abortive` | abortive, draw | Four winds abortive draw |
 | `four_kongs_abortive` | abortive, draw, kan | Four kongs abortive draw |
@@ -91,15 +91,15 @@ Wire format: `docs/REPLAY.md` (`format_version` 3).
 
 Fixtures with `assertions.expected_yaku` are scored on restore in `crates/rrmj-core/tests/scenarios.rs`. Full yaku coverage is additionally asserted in:
 
-1. **Table-driven unit tests** — `crates/rrmj-core/src/rules/standard/win_combinations/tests.rs`
-2. **Catalog gate** — `every_implemented_cheatsheet_row_has_win_fixture` in `win_combinations/tests.rs`
+1. **Table-driven unit tests** — the `*_win_combinations_score_*` tests in `crates/rrmj-core/src/rules/standard/tests.rs`
+2. **Catalog gate** — `committed_scenarios_cover_baseline_yaku` in `crates/rrmj-core/tests/scenarios.rs`
 
 Representative scenario fixtures by category:
 
 | Category | Scenario fixtures |
 | --- | --- |
 | Baseline yaku | `riichi_tsumo`, `pinfu_tsumo`, `chiitoitsu_tsumo`, `yakuhai_red_ron`, … |
-| Pattern yaku | covered in unit matrix; honitsu/chinitsu etc. via `win_combinations` |
+| Pattern yaku | covered in unit matrix; honitsu/chinitsu etc. in the unit tests |
 | Timing yaku | `chankan_ron` (chankan); others in unit matrix |
 | Limit hands | `mangan_ron` (mangan band); yakuman in unit matrix |
 
