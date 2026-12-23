@@ -44,3 +44,26 @@ fn the_art_the_box_and_the_hints() {
     assert_eq!(rows[12].trim_matches(|c| c == '│' || c == ' '), "f filter");
     assert_eq!(rows[17].trim(), "q quit");
 }
+
+/// A long list was cut at the bottom of the box: the cursor moved on, out of sight.
+#[test]
+fn the_cursor_of_a_long_list_stays_in_view() {
+    for (width, height) in [(80, 50), (80, 24), (40, 10), (40, 5)] {
+        for selected in [0, 11, 25, 49] {
+            let items = (0..50).map(|i| MenuLine::Item {
+                label: format!("item {i}."),
+                detail: None,
+                selected: i == selected,
+            });
+            let props = Props {
+                title: "Scenarios".into(),
+                lines: items.collect(),
+                hints: vec![Hint::new("q", "quit")],
+            };
+            let rows = screen(&props, width, height);
+            let cursor = format!("> item {selected}.");
+            assert!(rows.iter().any(|r| r.contains(&cursor)), "{rows:#?}");
+            assert!(rows.iter().any(|r| r.contains("q quit")), "{rows:#?}");
+        }
+    }
+}

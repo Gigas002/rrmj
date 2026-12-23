@@ -20,6 +20,7 @@ use ratatui::widgets::{Block, Borders, Paragraph};
 use rrmj_ratatui_ui::atoms::hint::Hint;
 use rrmj_ratatui_ui::atoms::menu_item::MenuItem;
 use rrmj_ratatui_ui::molecules::hints::Hints;
+use rrmj_ratatui_ui::molecules::scroll_view::offset_showing;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
 #[cfg(test)]
@@ -88,31 +89,63 @@ pub fn line(line: &MenuLine, theme: &Theme) -> Line<'static> {
     }
 }
 
-/// Draws the frame over `area`.
+/// The art's height, frame included.
+const ART: u16 = 8;
+
+/// The heights of the art and the hints in `height` rows, around a menu of `lines` lines.
+/// The art gives way to a menu that needs its rows, and the hints' empty rows do too.
+fn heights(height: u16, lines: usize) -> (u16, u16) {
+    let menu = u16::try_from(lines).unwrap_or(u16::MAX).saturating_add(2);
+    if height >= menu.saturating_add(ART + 3) {
+        (ART, 3)
+    } else if height >= menu.saturating_add(ART + 1) {
+        (ART, 1)
+    } else {
+        (0, 1)
+    }
+}
+
+/// Draws the frame over `area`, scrolled to where the cursor is.
 pub fn render(props: &Props, theme: &Theme, frame: &mut Frame, area: Rect) {
+    let (art, hints) = heights(area.height, props.lines.len());
     let [art, body, hints] = Layout::vertical([
-        Constraint::Length(8),
-        Constraint::Min(6),
-        Constraint::Length(3),
+        Constraint::Length(art),
+        Constraint::Fill(1),
+        Constraint::Length(hints),
     ])
     .areas(area);
-    let logo = Paragraph::new(LOGO)
-        .style(Style::new().fg(theme.logo))
+    if art.height > 0 {
+        let logo = Paragraph::new(LOGO)
+            .style(Style::new().fg(theme.logo))
+            .alignment(Alignment::Center)
+            .block(
+                Block::default()
+                    .borders(Borders::ALL)
+                    .border_style(theme.block_style())
+                    .title("rrmj"),
+            );
+        frame.render_widget(logo, art);
+    }
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_style(theme.block_style())
+        .title(props.title.clone());
+    let rows = usize::from(block.inner(body).height);
+    let cursor = props
+        .lines
+        .iter()
+        .position(|line| matches!(line, MenuLine::Item { selected: true, .. }));
+    let offset = offset_showing(cursor.unwrap_or(0), props.lines.len(), rows);
+    let lines: Vec<Line> = props
+        .lines
+        .iter()
+        .skip(offset)
+        .take(rows)
+        .map(|l| line(l, theme))
+        .collect();
+    let menu = Paragraph::new(lines)
         .alignment(Alignment::Center)
-        .block(
-            Block::default()
-                .borders(Borders::ALL)
-                .border_style(theme.block_style())
-                .title("rrmj"),
-        );
-    frame.render_widget(logo, art);
-    let lines: Vec<Line> = props.lines.iter().map(|l| line(l, theme)).collect();
-    let menu = Paragraph::new(lines).alignment(Alignment::Center).block(
-        Block::default()
-            .borders(Borders::ALL)
-            .border_style(theme.block_style())
-            .title(props.title.clone()),
-    );
+        .block(block);
     frame.render_widget(menu, body);
     let hints_line = Hints::new(&props.hints, theme).line(Some(usize::from(hints.width)));
     frame.render_widget(

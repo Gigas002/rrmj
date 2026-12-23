@@ -29,7 +29,7 @@ component in a folder of its own with its tests:
 | | `molecules::form` | fields, then a confirm entry |
 | | `molecules::hints` | the hints line, hints dropped whole when there is no room |
 | | `molecules::tile_row` | tiles in a row after a label, spaced so a red five (`5pr`) reads as one tile; or wrapped to a width |
-| | `molecules::scroll_view` | a dialog showing a window of its lines |
+| | `molecules::scroll_view` | a dialog showing a window of its lines; the window that shows a list's cursor |
 
 Anything bigger knows the game (a seat's panel, the table): it is a widget in the frontend,
 built from these. Paths name the level (`rrmj_ratatui_ui::atoms::tile::TileFace`); the crate

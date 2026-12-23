@@ -16,3 +16,15 @@ fn it_shows_the_window_from_the_offset() {
     assert_eq!(row(1), "│line 3  │");
     assert_eq!(row(2), "│line 4  │");
 }
+
+#[test]
+fn the_cursor_is_always_in_the_window() {
+    for (total, visible) in [(0, 0), (3, 10), (50, 7), (50, 1), (50, 50)] {
+        for cursor in 0..total {
+            let offset = offset_showing(cursor, total, visible);
+            assert!(offset <= cursor && cursor < offset + visible);
+            assert!(offset <= max_offset(total, visible));
+        }
+    }
+    assert_eq!(offset_showing(25, 50, 7), 22);
+}

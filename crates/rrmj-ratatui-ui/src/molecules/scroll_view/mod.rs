@@ -1,5 +1,5 @@
-//! A dialog of more lines than fit: the window of them from a scroll offset, the offset
-//! kept in range.
+//! More lines than fit: a dialog showing the window of them from a scroll offset, and the
+//! offset that keeps a list's cursor in view.
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -15,6 +15,14 @@ mod tests;
 /// The furthest offset that still fills `visible` rows with `total` lines.
 pub fn max_offset(total: usize, visible: usize) -> usize {
     total.saturating_sub(visible)
+}
+
+/// The offset that shows line `cursor` of `total` in `visible` rows, in their middle where
+/// the ends of the list allow it.
+pub fn offset_showing(cursor: usize, total: usize, visible: usize) -> usize {
+    cursor
+        .saturating_sub(visible / 2)
+        .min(max_offset(total, visible))
 }
 
 /// A scrolled dialog.
