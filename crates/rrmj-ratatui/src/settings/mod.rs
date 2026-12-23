@@ -1,7 +1,6 @@
 //! `Settings`: the command line, the config file and the defaults merged, field by field
 //! (docs/ARCHITECTURE.md §3). Nothing below this module sees `Cli` or `FileConfig`.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use rrmj_app::prefs::{
@@ -193,7 +192,8 @@ impl Settings {
     ///
     /// # Errors
     ///
-    /// [`AppError::Config`] when the file can't be written.
+    /// [`AppError::App`] when the file can't be written, [`AppError::Config`] when the
+    /// settings can't be serialized.
     pub fn save_config(&self) -> Result<(), AppError> {
         let Some(path) = &self.config_path else {
             return Ok(());
@@ -203,11 +203,7 @@ impl Settings {
             detail,
         };
         let body = self.to_toml().map_err(|err| failed(err.to_string()))?;
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|err| failed(format!("cannot create {}: {err}", parent.display())))?;
-        }
-        fs::write(path, body).map_err(|err| failed(format!("cannot write: {err}")))
+        Ok(rrmj_app::files::write_text(path, &body)?)
     }
 
     fn to_toml(&self) -> Result<String, toml::ser::Error> {
