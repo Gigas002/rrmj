@@ -1,6 +1,6 @@
-//! External user asset packs (`pack.toml`): custom tiles, backgrounds, and per-seat
-//! character portraits, with a reserved `[characters]` section for future animated sprite
-//! sheets or Live2D rigs.
+//! External user asset packs (`pack.toml`): custom tiles, backgrounds, per-seat static
+//! portraits, and Live2D Cubism character rigs (`[characters.<id>]`) with custom motions,
+//! expressions, and callout phrases.
 
 #[cfg(test)]
 mod tests;
@@ -14,7 +14,7 @@ use serde::Deserialize;
 use crate::Error;
 
 /// Metadata and asset overrides declared in a pack's `pack.toml`.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PackManifest {
     /// Display name of the pack.
@@ -28,55 +28,81 @@ pub struct PackManifest {
     /// Optional tabletop and menu visual overrides.
     #[serde(default)]
     pub table: TableOverrides,
-    /// Optional per-seat avatar/portrait overrides (PNG or SVG).
+    /// Optional per-seat avatar/portrait and Live2D character overrides.
     #[serde(default)]
     pub seats: SeatOverrides,
-    /// Reserved character definitions (static portraits today; extensible to sprite sheets
-    /// or Live2D rigs without changing the pack schema).
+    /// Character definitions (static portraits or Live2D Cubism rigs).
     #[serde(default)]
     pub characters: BTreeMap<String, CharacterSpec>,
 }
 
-/// Optional tabletop artwork paths relative to the pack root.
+/// Optional tabletop artwork and host character overrides relative to the pack root.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TableOverrides {
     /// Optional custom table felt/background image (PNG or SVG).
     pub background: Option<String>,
-    /// Optional host portrait shown on the Main Menu showcase card.
+    /// Optional static host portrait shown on the Main Menu showcase card.
     pub host_portrait: Option<String>,
+    /// Optional character ID from `[characters.<id>]` shown live on the Main Menu card.
+    pub host_character: Option<String>,
 }
 
-/// Optional per-seat portrait/avatar paths relative to the pack root.
+/// Optional per-seat portrait/avatar paths and character IDs.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SeatOverrides {
-    /// Portrait for the human player's seat (takes precedence over wind).
+    /// Static portrait for the human player's seat (takes precedence over wind).
     pub human: Option<String>,
-    /// Portrait for the East wind seat.
+    /// Static portrait for the East wind seat.
     pub east: Option<String>,
-    /// Portrait for the South wind seat.
+    /// Static portrait for the South wind seat.
     pub south: Option<String>,
-    /// Portrait for the West wind seat.
+    /// Static portrait for the West wind seat.
     pub west: Option<String>,
-    /// Portrait for the North wind seat.
+    /// Static portrait for the North wind seat.
     pub north: Option<String>,
+    /// Character ID from `[characters.<id>]` for the human player's seat.
+    pub human_character: Option<String>,
+    /// Character ID from `[characters.<id>]` for the East wind seat.
+    pub east_character: Option<String>,
+    /// Character ID from `[characters.<id>]` for the South wind seat.
+    pub south_character: Option<String>,
+    /// Character ID from `[characters.<id>]` for the West wind seat.
+    pub west_character: Option<String>,
+    /// Character ID from `[characters.<id>]` for the North wind seat.
+    pub north_character: Option<String>,
 }
 
-/// Character slot metadata reserved for custom avatars and future animated/Live2D rigs.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+/// Character slot metadata supporting static portraits and Live2D Cubism 3/4/5 rigs.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CharacterSpec {
     /// Optional static portrait fallback (PNG or SVG) relative to the pack root.
     pub portrait: Option<String>,
-    /// Optional rig kind (`"static"`, `"spritesheet"`, `"live2d"`).
+    /// Optional rig kind (`"static"` or `"live2d"`).
     pub kind: Option<String>,
-    /// Optional rig/model descriptor relative to the pack root (used by future runtimes).
+    /// Relative path to a Live2D `.model3.json` descriptor inside the pack.
     pub model: Option<String>,
+    /// Optional framing zoom multiplier (`0.1..=10.0`, default `1.0`).
+    pub scale: Option<f32>,
+    /// Optional horizontal framing offset in normalized stage units (`-5.0..=5.0`, default `0.0`).
+    pub offset_x: Option<f32>,
+    /// Optional vertical framing offset in normalized stage units (`-5.0..=5.0`, default `0.0`).
+    pub offset_y: Option<f32>,
+    /// Optional `.motion3.json` paths keyed by reaction (`idle`, `pon`, `chi`, `kan`, `riichi`, `ron`, `tsumo`, `draw`, `discard`).
+    #[serde(default)]
+    pub motions: BTreeMap<String, String>,
+    /// Optional `.exp3.json` paths keyed by reaction name.
+    #[serde(default)]
+    pub expressions: BTreeMap<String, String>,
+    /// Optional custom callout phrases keyed by event (`pon`, `chi`, `kan`, `riichi`, `ron`, `tsumo`).
+    #[serde(default)]
+    pub phrases: BTreeMap<String, String>,
 }
 
 /// A validated asset pack directory on disk.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Pack {
     /// Folder containing `pack.toml` and media files.
     pub root: PathBuf,
@@ -210,12 +236,75 @@ fn validate_manifest(manifest: &PackManifest, manifest_path: &Path) -> Result<()
     for rel in paths.into_iter().flatten() {
         check_safe(rel, manifest_path)?;
     }
-    for character in manifest.characters.values() {
+    for (id, character) in &manifest.characters {
         if let Some(rel) = character.portrait.as_deref() {
             check_safe(rel, manifest_path)?;
         }
         if let Some(rel) = character.model.as_deref() {
             check_safe(rel, manifest_path)?;
+        }
+        for rel in character.motions.values() {
+            check_safe(rel, manifest_path)?;
+        }
+        for rel in character.expressions.values() {
+            check_safe(rel, manifest_path)?;
+        }
+        if let Some(scale) = character.scale
+            && (!scale.is_finite() || !(0.1..=10.0).contains(&scale))
+        {
+            return Err(Error::InvalidPack {
+                path: manifest_path.to_owned(),
+                detail: format!("characters.{id}.scale must be within 0.1..=10.0"),
+            });
+        }
+        for (axis, offset) in [
+            ("offset_x", character.offset_x),
+            ("offset_y", character.offset_y),
+        ] {
+            if let Some(val) = offset
+                && (!val.is_finite() || !(-5.0..=5.0).contains(&val))
+            {
+                return Err(Error::InvalidPack {
+                    path: manifest_path.to_owned(),
+                    detail: format!("characters.{id}.{axis} must be within -5.0..=5.0"),
+                });
+            }
+        }
+    }
+    let character_refs = [
+        (
+            "table.host_character",
+            manifest.table.host_character.as_deref(),
+        ),
+        (
+            "seats.human_character",
+            manifest.seats.human_character.as_deref(),
+        ),
+        (
+            "seats.east_character",
+            manifest.seats.east_character.as_deref(),
+        ),
+        (
+            "seats.south_character",
+            manifest.seats.south_character.as_deref(),
+        ),
+        (
+            "seats.west_character",
+            manifest.seats.west_character.as_deref(),
+        ),
+        (
+            "seats.north_character",
+            manifest.seats.north_character.as_deref(),
+        ),
+    ];
+    for (field, id) in character_refs {
+        if let Some(id) = id
+            && !manifest.characters.contains_key(id)
+        {
+            return Err(Error::InvalidPack {
+                path: manifest_path.to_owned(),
+                detail: format!("{field} references unknown character `{id}`"),
+            });
         }
     }
     Ok(())

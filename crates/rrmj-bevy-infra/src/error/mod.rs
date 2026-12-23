@@ -58,6 +58,14 @@ pub enum Error {
         /// Failure detail.
         detail: String,
     },
+    /// A Live2D Cubism model, motion, or expression asset could not be loaded.
+    #[error("{}: invalid Live2D asset: {detail}", path.display())]
+    InvalidLive2d {
+        /// The Live2D descriptor or data path that failed.
+        path: PathBuf,
+        /// Failure detail.
+        detail: String,
+    },
     /// A requested asset pack was not found in any search root.
     #[error("asset pack `{name}` not found")]
     PackNotFound {

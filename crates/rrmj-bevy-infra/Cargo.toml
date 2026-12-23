@@ -10,6 +10,7 @@ publish = false
 
 [dependencies]
 bevy = { workspace = true, features = ["bevy_asset", "bevy_image", "png"] }
+mocari.workspace = true
 resvg.workspace = true
 serde.workspace = true
 thiserror.workspace = true

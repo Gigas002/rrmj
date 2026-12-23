@@ -408,7 +408,7 @@ GPL/MIT-clean; a `uv`-based helper script packages models generated via
 - [x] 22.2 `uv` helper script (`scripts/live2d_pack.py`) to run/package models from
   `shino369/live2d-from-image` (or any `.model3.json` folder) into a valid `rrmj` asset
   pack, plus `.gitignore` for local demo packs under `assets/packs/local-*`.
-- [ ] 22.3 `rrmj-bevy-infra::live2d`: load standard Cubism `.model3.json` + `.moc3` +
+- [x] 22.3 `rrmj-bevy-infra::live2d`: load standard Cubism `.model3.json` + `.moc3` +
   textures + `.motion3.json` + `.exp3.json` via `mocari`, drive idle breathing/blinking
   and mahjong reaction animations (Pon, Chi, Kan, Riichi, Ron, Tsumo, Draw, Discard), and
   rasterize deformed art meshes (sorted draw order, multiply/additive blends, clipping

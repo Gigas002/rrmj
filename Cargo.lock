@@ -106,7 +106,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
- "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -3507,6 +3506,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mocari"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9efa6757e0c91e908a31c2a41b2e5ea13bd9b290a1a8aaa5dd2a4fdec5129619"
+dependencies = [
+ "image",
+ "png",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+]
+
+[[package]]
 name = "moxcms"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4061,7 +4073,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "54a351c59c9045dfd196da7bc84279dbe6d891c2fc0bb19b988de169dd60f1c9"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -4850,6 +4862,7 @@ name = "rrmj-bevy-infra"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "mocari",
  "resvg",
  "serde",
  "tempfile",
