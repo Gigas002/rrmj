@@ -38,7 +38,7 @@ fn what_each_language_has() {
 fn every_error_is_reported() {
     let (_dir, assets) = assets(&[
         ("locales/en/a.ftl", "ok = OK\nhi = Hi { $name }\n"),
-        ("locales/de/a.ftl", "\nokay = Gut\nhi = Hallo { $nmae }\n"),
+        ("locales/de/a.ftl", "\nokay = Gut\nhi = Hallo { $who }\n"),
         ("locales/fr/a.ftl", "ok = 1\nok = 2\n"),
         ("locales/fr/b.flt", ""),
         ("local/en/a.ftl", ""),
@@ -48,7 +48,7 @@ fn every_error_is_reported() {
     assert_eq!(
         errors(&assets),
         [
-            "locales/de/a.ftl: line 3: `hi` has no argument `$nmae`",
+            "locales/de/a.ftl: line 3: `hi` has no argument `$who`",
             "locales/de/a.ftl: line 2: `okay` is not a text of the game (English has none)",
             "cheatsheet/de.toml: line 1: invalid type: integer `1`, expected a string",
             "locales/fr/a.ftl: line 2: `ok` is defined twice",
@@ -73,7 +73,7 @@ fn without_english_there_is_no_game() {
 }
 
 #[test]
-fn the_repositorys_assets_are_right() {
+fn the_assets_of_this_repository_are_right() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
     let reports = check(&Assets::open(&dir).unwrap()).unwrap_or_else(|errors| {
         let lines: Vec<String> = errors.iter().map(ToString::to_string).collect();
