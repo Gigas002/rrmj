@@ -34,6 +34,7 @@ Before the restructure the plan was a list of phases; it is kept whole at
 
 ```text
 rrmj-ratatui [--config PATH | --no-config] [--keybinds PATH] [--assets DIR] [--log-file PATH]   play in the terminal
+rrmj-bevy [--config PATH | --no-config] [--assets DIR] [--pack NAME|PATH] [--log-file PATH]     play in the Bevy GUI
 ```
 
 The log goes to `--log-file` (or `log_file`) only; without one there is no log. A file named by
@@ -101,6 +102,9 @@ from step R.8 on, with no exceptions; the `crates` gate keeps it so.
 | rrmj-ratatui | `ui/` | The loop (`Screen`, injected `Clock` and `Events`), `input/` (keys, keybinds) |
 | rrmj-ratatui | `screens/` | One folder per screen or overlay below: `mod.rs` + `view_model/` + `view/` |
 | rrmj-ratatui | `widgets/` | Domain-aware pieces: `key_hints`, `menu_frame`, `recording_list`, `scenario_list`, `form_dialog`, `tiles`, `playfield`, `seat_panel`, `center_panel`, `action_bar` |
+| rrmj-bevy-infra | `manifest/` `packs/` `svg/` `media/` | Media catalog over `assets/media/` + optional user packs (`pack.toml`), SVG-to-Bevy `Image` rasterization (`resvg`), PNG/font loading, per-seat avatar/portrait slot resolution |
+| rrmj-bevy-ui | `tokens/` `atoms/` `molecules/` | Traditional Riichi Parlour design system synced with Penpot (`tokens` palette/type/spacing, `atoms` buttons/badges/meters/tiles, `molecules` dialogs/forms/seat cards) |
+| rrmj-bevy | `cli/` `config/` `settings/` `logger/` `error/` `screens/` `widgets/` | Bevy GUI binary: shared `config.toml` + `bevy.toml`, Main Menu, New Game, Load Save, playable Table, Pause, Hand Result, Match Over, Settings, over `rrmj-app` unchanged |
 
 **Crate rules**: `rrmj-app` and `rrmj-ratatui-ui` join the workspace (R.4, R.8);
 `serde_json` leaves `rrmj-core` (R.4).
@@ -247,6 +251,8 @@ The frontend's `ai` changes nothing today (AUDIT.md §8).
 | `toml` | `1` | Config and keybinds | — |
 | `ratatui` | `0.30` | The terminal | `cursive`, raw `crossterm` |
 | `fluent-bundle` | `0.16` | The texts | `fluent-templates` |
+| `bevy` | `0.20` | The GUI frontend, design system, and media loader (`default-features = false`) | `iced`, `egui`, `wgpu` by hand |
+| `resvg` | `0.51` | Rasterizing SVG tile and emblem assets to Bevy `Image` at load time | pre-baked PNG files only, third-party `bevy_svg` plugins |
 | `tempfile` | `3` | Tests' directories | fixed `/tmp` paths |
 
 ## Risks and unknowns
@@ -350,10 +356,46 @@ assets/cheatsheet/<language>.toml        the rules cheatsheet
 - [x] 20.7 The rules cheatsheet to `assets/cheatsheet/en.toml`.
 - [x] 20.8 From the audit (17.2): Easy builds hands; the table shows furiten.
 
+### 21. Bevy GUI vertical slice
+
+Decided by the user (2026-12-23, in the QA selector): three crates (`rrmj-bevy-ui`,
+`rrmj-bevy-infra`, `rrmj-bevy`), Traditional Riichi Parlour aesthetic prototyped in Penpot
+(`rrmj` file: `01 Tokens`, `02 Components`, `03 Menu & Dialogs`, `04 Table & Overlays`),
+SVG-first tile set (`assets/media/tiles/*.svg`), and extensible user asset packs (custom
+tiles, backgrounds, and per-seat portrait/character slots supporting PNG/SVG now and
+extensible to animated sprite sheets or Live2D rigs later).
+
+```text
+rrmj-bevy [--config PATH | --no-config] [--assets DIR] [--pack NAME|PATH] [--log-file PATH]
+assets/media/tiles/*.svg              all 34 tile faces + 3 red fives + tile back
+assets/media/seats/*.svg              default East/South/West/North seat emblems
+~/.local/share/rrmj/packs/<name>/     optional user asset packs (pack.toml + overrides)
+```
+
+- [x] 21.1 Plan, crate rules (`crates/README.md`), and decisions (`docs/DECISIONS.md`).
+- [ ] 21.2 SVG tile set (all 38 tiles + back) and default seat crests under `assets/media/`,
+  recognized, validated, and shipped by `rrmj-assets`.
+- [ ] 21.3 `rrmj-bevy-infra`: media & pack catalog (`pack.toml` discovery and override
+  resolution for tiles, portraits/avatars, backgrounds, fonts), SVG rasterizer (`resvg`)
+  and PNG loader into Bevy `Image` handles; headless unit tests.
+- [ ] 21.4 `rrmj-bevy-ui`: Traditional Riichi Parlour design system (`tokens/`, `atoms/`,
+  `molecules/`) synced with Penpot; headless Bevy `MinimalPlugins` tests.
+- [ ] 21.5 `rrmj-bevy` foundation: CLI, shared `config.toml` + `bevy.toml` settings,
+  logging, assets/pack setup, Main Menu, New Game Setup, Load Save, and Settings screens
+  (each `mod.rs` + `view_model/` + `view/`) + standalone menu preview example.
+- [ ] 21.6 `rrmj-bevy` playable Table screen and widgets: 4 seats with optional custom
+  avatar/portrait slots, rivers, center compass (round, honba, riichi sticks, wall meter,
+  dora indicators), human hand with drawn-tile separation & click/keyboard selection,
+  action bar (discards, riichi, chi/pon/kan, ron/tsumo, pass, timers, furiten badge), and
+  Overlays (Pause + Save, Hand Result, Match Over).
+- [ ] 21.7 Headless Bevy gameplay tests + `scripts/verify_gui.py` (isolated headless
+  Sway/Xwayland screenshot verification) + manual screenshot inspection.
+- [ ] 21.8 Docs pass (`README.md`, crate READMEs, asset pack guide) and full gates.
+
 ### 19. After the release
 
-- [ ] 19.1 The GUI: `rrmj-bevy-ui` and `rrmj-bevy`, on `rrmj-app` unchanged (crates join
-  crates/README.md first).
+- [ ] 19.1 Bevy secondary screens: Replays, Scenarios, Recommendations, Scores overlay,
+  Rules cheatsheet, Help, audio (`rodio`/Bevy audio), and animated/Live2D character rigs.
 - [ ] 19.2 Online (`rrmj-net`): a wire format of actions and events, a remote agent.
 - [ ] 19.3 More rulesets: a new `rules/<name>/` profile with fixtures and a picker.
 - [ ] 19.4 A stronger AI (expectimax, a network).

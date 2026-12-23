@@ -470,3 +470,65 @@ opponent. **Measured** over 240 matches each, against three Mediums: 7.0 % of ha
 first places at three in ten; 15.2 % at one, 10.2 % at two, 3.8 % at four. One Medium against
 three such Easies still comes first in 182 of 240. **Alternatives**: more careless (idle
 again), less (close to Medium).
+
+## 2026-12-23 Three-crate Bevy layout (`rrmj-bevy-ui`, `rrmj-bevy-infra`, `rrmj-bevy`)
+
+**Decision** (the user, in the QA selector): the Bevy GUI is three workspace crates:
+`rrmj-bevy-ui` (the pure Bevy design system: tokens, atoms, molecules; zero domain logic),
+`rrmj-bevy-infra` (Bevy media IO, SVG rasterization, and user asset-pack overlay resolution),
+and `rrmj-bevy` (the binary frontend: CLI, shared config, screens as state + view model +
+view, domain widgets, wired to `rrmj-app` unchanged). **Why**: keeps pure widgets decoupled
+from media/pack loading and keeps all headless crates (`rrmj-core`, `rrmj-app`, `rrmj-i18n`,
+`rrmj-assets`, `rrmj-ratatui-ui`, `rrmj-ratatui`) completely free of Bevy. **Alternatives**:
+two crates (`rrmj-bevy-ui` + `rrmj-bevy`), which mixes media IO and pack resolution into
+either the binary or the design system. **Cost**: one extra crate manifest in the workspace.
+
+## 2026-12-23 `bevy` 0.20 with `default-features = false`
+
+**Decision**: `bevy = "0.20"` in `[workspace.dependencies]` with `default-features = false`
+and `features = ["std"]`; each Bevy crate enables only the features it uses (`bevy_ui_widgets`,
+`ui_picking` in `rrmj-bevy-ui`; `bevy_image`, `bevy_asset`, `bevy_text`, `png` in
+`rrmj-bevy-infra`; `async_executor`, `keyboard`, `mouse`, `bevy_winit`, `bevy_state`, `x11`,
+`wayland`, `bevy_ui_render`, `png`, `default_font` in `rrmj-bevy`). **Why**: latest stable
+major release, avoids pulling 3D PBR/audio/networking crates we do not need, and lets unit
+tests run headlessly with `MinimalPlugins`. **Alternatives**: `bevy` default features (much
+heavier compile time and binary size); `iced` or `egui` (less suited to animated tabletop
+layout and future character/Live2D rendering). **Cost**: substantial initial build time for
+the Bevy crates; zero impact on headless crates.
+
+## 2026-12-23 SVG-first tiles and vector emblems rasterized via `resvg` 0.51
+
+**Decision** (the user, in the QA selector): the shipped mahjong tiles (all 34 faces, 3 red
+fives, and the tile back) and default seat wind emblems are vector `.svg` files under
+`assets/media/` built from pure geometric SVG paths (no external font dependency).
+`rrmj-bevy-infra` rasterizes `.svg` assets to RGBA8 Bevy `Image` handles at load time using
+`resvg = "0.51"` (Apache-2.0 OR MIT, latest stable release Dec 2026), while also supporting
+`.png` images for user-provided artwork. **Why**: SVGs stay small, crisp at any HiDPI scale,
+git-friendly, and trivial for modders to edit, while `resvg` decouples SVG support from
+Bevy-version-specific third-party plugins. **Alternatives**: pre-rendered PNG files only (larger
+binary assets in git, fixed resolution); third-party `bevy_svg` plugins (often lag behind
+new Bevy majors). **Cost**: `resvg` and `tiny-skia` in `rrmj-bevy-infra` only (restricted
+in `crates/README.md`).
+
+## 2026-12-23 External asset packs and per-seat character portrait slots
+
+**Decision** (the user, in the QA selector): every seat nameplate includes a dedicated
+portrait/avatar slot (defaulting to the East/South/West/North crest SVG), and
+`rrmj-bevy-infra` supports external asset packs (`--pack NAME|PATH` or `pack` in `bevy.toml`,
+discovered under `assets/packs/` and `~/.local/share/rrmj/packs/`). A pack's `pack.toml`
+declares metadata and optional overrides for tiles, table backgrounds, fonts, and per-seat
+portraits (`seat_0`..`seat_3` or `human`/`cpu_1`..`cpu_3`, PNG or SVG), with a reserved
+`[characters]` section designed to accommodate future animated sprite sheets or Live2D rigs
+without breaking the core or UI architecture. **Why**: lets players drop in custom themes
+and character art (such as anime portraits) without touching Rust code, matching the
+external-assets principle. **Alternatives**: hard-coded built-in assets (not moddable).
+
+## 2026-12-23 Traditional Riichi Parlour design system synced with Penpot
+
+**Decision** (the user, in the QA selector): the GUI visual language is Traditional Riichi
+Parlour (deep baize felt `#0D3B2E`, walnut/lacquer panels `#1B1410`, brass trim `#5C4735`,
+ivory tiles `#F6F1E3`, antique gold `#E5B85C`, vermilion `#D94436`, jade `#4EA885`),
+prototyped in Penpot (`rrmj` file) and mirrored 1:1 in `rrmj-bevy-ui::tokens`. **Why**:
+gives authentic riichi table contrast and a single visual spec for atoms, molecules, and
+screens. **Alternatives**: dark minimal slate or bright washi themes (can be added later as
+additional palettes or asset packs).
