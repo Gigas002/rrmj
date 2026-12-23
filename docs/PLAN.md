@@ -62,9 +62,9 @@ versions still read: `saves_dir` (`recordings_dir`), `reaction_pass_delay_ms`
 `keybinds.toml` (`examples/keybinds.toml`) maps actions to keys, section by section.
 
 **Output**: the game on the terminal's alternate screen; nothing on stdout; errors on
-stderr as one line, `error: ...`. **Exit codes**: 0 on quitting, 1 when the terminal fails;
-2 for bad usage: an unknown flag, a config or keybinds file that is wrong or can't be read,
-and no terminal.
+stderr as one line, `error: ...`. **Exit codes**: 0 on quitting, 1 when the terminal
+fails or the last match's replay can't be written; 2 for bad usage: an unknown flag, a
+config or keybinds file that is wrong or can't be read, and no terminal.
 
 **Files**: reads the config and keybinds; writes the config from the Settings screen;
 reads and writes recordings in `recordings_dir` and scenario packs in `scenarios_dir`

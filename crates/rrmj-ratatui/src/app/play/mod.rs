@@ -2,6 +2,7 @@
 //! clock, the human's keys at the table, the overlays over it, saving and leaving.
 
 use std::path::PathBuf;
+use std::thread::JoinHandle;
 
 use ratatui::crossterm::event::KeyEvent;
 use rrmj_core::action::Action;
@@ -238,10 +239,35 @@ impl App {
     }
     pub(super) fn finalize_finished_match(&mut self) {
         let library = self.library();
-        if let Some(session) = self.session.as_mut() {
-            // The handle is dropped: a failure is logged by the writer.
-            let _ = session.write_replay(&library, &unix_timestamp_string());
+        let earlier = self.finish_replay_write();
+        self.report_error(earlier);
+        self.replay_write = self
+            .session
+            .as_mut()
+            .and_then(|session| session.write_replay(&library, &unix_timestamp_string()));
+    }
+    /// Waits for the last match's replay to be written, if it still is.
+    ///
+    /// # Errors
+    ///
+    /// The write's.
+    pub(super) fn finish_replay_write(&mut self) -> Result<(), AppError> {
+        match self.replay_write.take().map(JoinHandle::join) {
+            // A writer that panicked said so on its own.
+            None | Some(Err(_)) => Ok(()),
+            Some(Ok(written)) => Ok(written?),
         }
+    }
+    /// Reports how writing the replay went, once it is done.
+    pub(super) fn tick_replay_write(&mut self) -> Result<(), AppError> {
+        if self
+            .replay_write
+            .as_ref()
+            .is_some_and(JoinHandle::is_finished)
+        {
+            return self.finish_replay_write();
+        }
+        Ok(())
     }
     pub(super) fn confirm_load_game(&mut self, load: ResumeSetup) -> Result<(), AppError> {
         let human = load.selected_seat;

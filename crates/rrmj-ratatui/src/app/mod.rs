@@ -6,6 +6,7 @@ mod replay;
 mod scenarios;
 
 use std::io;
+use std::thread::JoinHandle;
 use std::time::Duration;
 
 use ratatui::crossterm::event::KeyEvent;
@@ -56,9 +57,11 @@ pub fn run(settings: Settings) -> Result<(), AppError> {
         terminal.draw(|frame| app.draw(frame)).map(|_| ())
     });
     ratatui::restore();
+    // Quitting right after the last hand must not lose its replay.
+    let written = app.finish_replay_write();
     match result {
-        Err(err) if err.kind() == io::ErrorKind::Interrupted => Ok(()),
-        outcome => Ok(outcome?),
+        Err(err) if err.kind() == io::ErrorKind::Interrupted => written,
+        outcome => Ok(outcome?).and(written),
     }
 }
 
@@ -141,6 +144,8 @@ pub struct App {
     replay: Option<Replay>,
     /// The match in play.
     session: Option<Match>,
+    /// The replay of the match that ended last, being written.
+    replay_write: Option<JoinHandle<Result<(), rrmj_app::Error>>>,
     /// Where a new match's seed comes from: the wall clock, or a constant in tests.
     new_seed: fn() -> u64,
     /// The clock time the app was last brought up to, by the loop.
@@ -179,6 +184,7 @@ impl App {
             dialog: None,
             replay: None,
             session: None,
+            replay_write: None,
             new_seed: crate::utils::unix_seconds,
             now: Duration::ZERO,
             dealer: 0,
@@ -334,6 +340,7 @@ impl ui::Screen for App {
         let ticked = self
             .tick_cpu()
             .and_then(|()| self.tick_replay())
+            .and_then(|()| self.tick_replay_write())
             .and_then(|()| self.tick_action_timers());
         self.report_error(ticked);
     }

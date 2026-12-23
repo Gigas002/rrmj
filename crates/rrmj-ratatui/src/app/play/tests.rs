@@ -2,6 +2,8 @@ use std::time::Duration;
 
 use ratatui::crossterm::event::KeyCode;
 
+use rrmj_core::replay::GameStatus;
+
 use super::*;
 use crate::app::tests::{app_with_match, press};
 use crate::screens::table::Table;
@@ -139,4 +141,37 @@ fn the_seats_are_named_by_the_hand_being_played() {
         lines.contains(&"  East (You): -3000".into()),
         "the result names them as they played it: {lines:?}"
     );
+}
+
+/// The replay is written on another thread: a failure was only logged, and quitting right
+/// after the last hand could cut the write short.
+#[test]
+fn a_replay_that_cannot_be_written_is_reported() {
+    let dir = tempfile::tempdir().unwrap();
+    let finished = crate::paths::bundled_debug_scenarios_dir().join("match_finished.json");
+    let recording = recordings::read(&finished).unwrap();
+    let end_match = |app: &mut App| {
+        let timers = rrmj_app::Timers::default();
+        app.open_match(Match::from_recording(&recording, 0, timers).unwrap());
+        app.finalize_finished_match();
+    };
+
+    let mut app = app_with_match(dir.path());
+    end_match(&mut app);
+    app.finish_replay_write().unwrap();
+    assert_eq!(app.library().list(GameStatus::Finished).unwrap().len(), 1);
+
+    let file = dir.path().join("a file, not a directory");
+    std::fs::write(&file, "").unwrap();
+    app.settings.recordings_dir = Some(file);
+    end_match(&mut app);
+    let err = app.finish_replay_write().unwrap_err().to_string();
+    assert!(err.starts_with("cannot write"), "{err}");
+
+    end_match(&mut app);
+    while app.replay_write.as_ref().is_some_and(|w| !w.is_finished()) {
+        std::thread::yield_now();
+    }
+    ui::Screen::update(&mut app, Duration::ZERO);
+    assert!(app.status.contains("cannot write"), "{}", app.status);
 }
