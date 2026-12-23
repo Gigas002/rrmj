@@ -121,3 +121,63 @@ fn two_actions_on_one_key_always_do_the_same() {
         assert!(matches!(app.reference, Some(Reference::Help(_))));
     }
 }
+
+/// Every screen, dialog and overlay a key opens draws at any size, however small, and its
+/// keys still work there.
+#[test]
+fn every_screen_draws_at_every_size() {
+    use ratatui::Terminal;
+    use ratatui::backend::TestBackend;
+
+    use crate::screens::recordings::Kind;
+
+    let dir = tempfile::tempdir().unwrap();
+    let recordings = dir.path().join("recordings");
+    std::fs::create_dir_all(&recordings).unwrap();
+    let bundled = crate::paths::bundled_debug_scenarios_dir();
+    for name in ["match_finished", "four_winds_abortive", "honba_carry"] {
+        let file = format!("{name}.json");
+        std::fs::copy(bundled.join(&file), recordings.join(&file)).unwrap();
+    }
+    let menu = |entry: usize| {
+        let mut app = app_in(dir.path());
+        for _ in 0..entry {
+            press(&mut app, KeyCode::Down);
+        }
+        app
+    };
+    let listed = |kind: Kind| {
+        let mut app = app_in(dir.path());
+        app.open_recordings(kind).unwrap();
+        press(&mut app, KeyCode::Enter);
+        app
+    };
+    let mut starts: Vec<Box<dyn Fn() -> App>> = vec![
+        Box::new(|| app_with_match(dir.path())),
+        Box::new(|| listed(Kind::Saves)),
+        Box::new(|| listed(Kind::Replays)),
+    ];
+    for entry in 0..6 {
+        let menu = &menu;
+        starts.push(Box::new(move || menu(entry)));
+    }
+
+    let mut keys = vec![KeyCode::Esc, KeyCode::Enter, KeyCode::Tab, KeyCode::End];
+    keys.extend(('a'..='z').chain(['?', ' ']).map(KeyCode::Char));
+    let mut drawn = std::collections::BTreeSet::new();
+    for start in &starts {
+        for &key in &keys {
+            let mut app = start();
+            let _ = app.handle_key(KeyEvent::new(key, KeyModifiers::NONE));
+            for (width, height) in [(200, 60), (80, 24), (40, 12), (20, 5), (3, 3), (1, 1)] {
+                let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+                let Ok(_) = terminal.draw(|frame| app.draw(frame));
+                let _ = app.handle_key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+                if width == 200 {
+                    drawn.insert(terminal.backend().to_string());
+                }
+            }
+        }
+    }
+    assert!(drawn.len() > 20, "only {} different screens", drawn.len());
+}
