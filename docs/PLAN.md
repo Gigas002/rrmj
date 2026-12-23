@@ -378,7 +378,7 @@ assets/media/seats/*.svg              default East/South/West/North seat emblems
 - [x] 21.3 `rrmj-bevy-infra`: media & pack catalog (`pack.toml` discovery and override
   resolution for tiles, portraits/avatars, backgrounds, fonts), SVG rasterizer (`resvg`)
   and PNG loader into Bevy `Image` handles; headless unit tests.
-- [ ] 21.4 `rrmj-bevy-ui`: Traditional Riichi Parlour design system (`tokens/`, `atoms/`,
+- [x] 21.4 `rrmj-bevy-ui`: Traditional Riichi Parlour design system (`tokens/`, `atoms/`,
   `molecules/`) synced with Penpot; headless Bevy `MinimalPlugins` tests.
 - [ ] 21.5 `rrmj-bevy` foundation: CLI, shared `config.toml` + `bevy.toml` settings,
   logging, assets/pack setup, Main Menu, New Game Setup, Load Save, and Settings screens
