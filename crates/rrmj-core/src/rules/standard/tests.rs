@@ -1253,6 +1253,14 @@ fn win_timing_cases() -> Vec<WinCase> {
 }
 
 fn score_case(case: &WinCase) -> crate::scoring::ScoringResult {
+    score_case_as(case, |ctx| ctx)
+}
+
+/// The case's score, its context changed by `change`.
+fn score_case_as(
+    case: &WinCase,
+    change: impl for<'a> Fn(WinContext<'a>) -> WinContext<'a>,
+) -> crate::scoring::ScoringResult {
     let config = RulesConfig::standard();
     let profile = RulesRegistry::get(RulesProfileId::Standard).unwrap();
     let state = state_for_case(case);
@@ -1265,6 +1273,7 @@ fn score_case(case: &WinCase) -> crate::scoring::ScoringResult {
             is_chankan: case.is_chankan,
         },
     );
+    let ctx = change(ctx);
     assert!(profile.can_win(&ctx, &config), "case {} must win", case.id);
     profile.score_win(&ctx, &config)
 }
@@ -1355,7 +1364,7 @@ fn recommendations_match_score_win_on_fixtures() {
             "case {} should have at least one candidate path",
             case.id
         );
-        let expected = score_case(&case);
+        let expected = score_case_as(&case, |ctx| ctx.without_ura());
         let best = paths
             .iter()
             .find(|path| {

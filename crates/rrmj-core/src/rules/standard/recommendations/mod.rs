@@ -22,7 +22,7 @@ struct Collector<'a> {
 impl Collector<'_> {
     fn push(&mut self, win_type: WinType, win_tile: Tile, shanten: i8, wait_count: usize) {
         let timing = timing_flags(self.state, win_type);
-        let ctx = WinContext::new(self.state, self.seat, win_type, win_tile, timing);
+        let ctx = WinContext::new(self.state, self.seat, win_type, win_tile, timing).without_ura();
         if !self.profile.can_win(&ctx, self.config) {
             return;
         }
@@ -119,7 +119,6 @@ fn from_scoring_result(
         han: result.han,
         fu: result.fu,
         dora: result.dora,
-        ura_dora: result.ura_dora,
         aka_dora: result.aka_dora,
         expected_points: result.deltas[result.winner],
         win_type: result.win_type,

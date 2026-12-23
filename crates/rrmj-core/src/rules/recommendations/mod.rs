@@ -25,8 +25,6 @@ pub struct Recommendation {
     pub fu: u8,
     /// Dora han.
     pub dora: u8,
-    /// Ura-dora han.
-    pub ura_dora: u8,
     /// Red-five han.
     pub aka_dora: u8,
     /// The points the winner would gain.

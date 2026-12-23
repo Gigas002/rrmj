@@ -12,7 +12,7 @@ pub fn count_dora(ctx: &WinContext<'_>, _config: &RulesConfig) -> u8 {
 }
 
 pub fn count_ura_dora(ctx: &WinContext<'_>, _config: &RulesConfig) -> u8 {
-    if !ctx.is_riichi() {
+    if !ctx.is_riichi() || !ctx.counts_ura {
         return 0;
     }
     let indicators = ctx.state.wall().ura_dora_indicators();

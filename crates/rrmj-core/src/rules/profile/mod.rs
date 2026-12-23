@@ -76,6 +76,8 @@ pub struct WinContext<'a> {
     pub is_chankan: bool,
     /// Takes honba and table riichi sticks (see [`WinContext::with_bonus`]).
     pub collects_bonus: bool,
+    /// Counts the ura dora (see [`WinContext::without_ura`]).
+    pub counts_ura: bool,
 }
 
 impl<'a> WinContext<'a> {
@@ -97,7 +99,15 @@ impl<'a> WinContext<'a> {
             is_rinshan: state.is_rinshan_win(win_type),
             is_chankan: timing.is_chankan,
             collects_bonus: true,
+            counts_ura: true,
         }
+    }
+
+    /// For a hand not won yet: its ura dora are still face down, so they don't count.
+    #[must_use]
+    pub fn without_ura(mut self) -> Self {
+        self.counts_ura = false;
+        self
     }
 
     /// Whether this winner also takes the honba and the riichi sticks on the

@@ -63,15 +63,11 @@ pub fn lines(candidates: &[Recommendation]) -> Vec<RecLine> {
                 .map(|shape| RecLine::Text(format!("   {shape}"))),
         );
         lines.push(RecLine::Text(format!("   {}", path.summary_line())));
-        let dora: Vec<String> = [
-            ("dora", path.dora),
-            ("ura", path.ura_dora),
-            ("aka", path.aka_dora),
-        ]
-        .into_iter()
-        .filter(|(_, count)| *count > 0)
-        .map(|(name, count)| format!("{name} {count}"))
-        .collect();
+        let dora: Vec<String> = [("dora", path.dora), ("aka", path.aka_dora)]
+            .into_iter()
+            .filter(|(_, count)| *count > 0)
+            .map(|(name, count)| format!("{name} {count}"))
+            .collect();
         if !dora.is_empty() {
             lines.push(RecLine::Text(format!("   {}", dora.join(", "))));
         }
