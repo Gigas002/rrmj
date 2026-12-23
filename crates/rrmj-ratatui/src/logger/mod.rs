@@ -19,6 +19,7 @@ mod tests;
 pub fn init(settings: &Settings) -> Result<(), AppError> {
     if let Some(file) = open(settings)? {
         tracing_subscriber::fmt()
+            .with_ansi(false)
             .with_max_level(settings.log_level)
             .with_writer(Mutex::new(file))
             .init();
