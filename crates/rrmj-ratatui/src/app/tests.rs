@@ -16,7 +16,9 @@ pub(super) fn app_in(dir: &std::path::Path) -> App {
         scenarios_dir: Some(dir.join("scenarios")),
         ..Settings::default()
     };
-    App::new(settings)
+    let mut app = App::new(settings);
+    app.new_seed = || 7;
+    app
 }
 
 /// A match with the human in seat 0 and three CPUs, nothing played yet.
@@ -25,6 +27,13 @@ pub(super) fn app_with_match(dir: &std::path::Path) -> App {
     let form = NewGame::new(Difficulty::Easy, 0, rrmj_app::Timers::new(0, 0, 0));
     app.start_match(form.into_setup()).expect("match starts");
     app
+}
+
+#[test]
+fn a_match_is_dealt_from_the_seed_it_is_given() {
+    let dir = tempfile::tempdir().unwrap();
+    let app = app_with_match(dir.path());
+    assert_eq!(app.session.unwrap().game().seed(), 7);
 }
 
 #[test]

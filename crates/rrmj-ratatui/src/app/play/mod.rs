@@ -291,10 +291,7 @@ impl App {
         Ok(())
     }
     pub(super) fn start_match(&mut self, setup: MatchSetup) -> Result<(), AppError> {
-        let seed = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(1);
+        let seed = (self.new_seed)();
         self.open_match(Match::new(&setup, self.settings.rules_config(), seed)?);
         self.status = "Match started (pause menu to save)".into();
         Ok(())

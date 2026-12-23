@@ -141,6 +141,8 @@ pub struct App {
     replay: Option<Replay>,
     /// The match in play.
     session: Option<Match>,
+    /// Where a new match's seed comes from: the wall clock, or a constant in tests.
+    new_seed: fn() -> u64,
     /// The clock time the app was last brought up to, by the loop.
     now: Duration,
     /// The dealer of the hand the last event belongs to: the seats' names follow it.
@@ -177,6 +179,7 @@ impl App {
             dialog: None,
             replay: None,
             session: None,
+            new_seed: crate::utils::unix_seconds,
             now: Duration::ZERO,
             dealer: 0,
             table: Table::default(),
