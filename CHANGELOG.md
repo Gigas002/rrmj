@@ -34,12 +34,14 @@ All notable changes to this project will be documented in this file.
   per-seat character portraits (PNG or SVG).
 - Isolated headless GUI screenshot verification script (`scripts/verify_gui.py`).
 - Live2D Cubism 3/4/5 character support in `rrmj-bevy` (`mocari` pure-Rust runtime and
-  CPU mask/blend renderer in `rrmj-bevy-infra`, `CharacterStage` and `SpeechBubble` in
-  `rrmj-bevy-ui`): animated Live2D host on the Main Menu and per-seat characters on the
-  Table that react to calls (`Pon!`, `Chi!`, `Kan!`), `Riichi!`, wins (`Ron!`, `Tsumo!`),
-  draws, and discards with custom `.motion3.json`/`.exp3.json` clips, procedural Cubism
-  animations (breathing, blinking, nods, lip-sync), and custom `pack.toml` phrases, plus
-  the `uv` pack helper `scripts/live2d_pack.py` for `shino369/live2d-from-image`.
+  CPU mask/blend renderer in `rrmj-bevy-infra`, `CharacterStage`, `SpeechBubble`, and
+  `CalloutCutin` in `rrmj-bevy-ui`): animated Live2D host on the Main Menu and enlarged
+  per-seat stages (`152×188` / `144×180` / `116×140` at `224×280` raster) on the Table with
+  non-repeating organic idle gaze/breathing, distinct per-call Cubism choreography, custom
+  `.motion3.json`/`.exp3.json` clips, custom `pack.toml` phrases and optional display font
+  (`table.display_font`), pure-vector SVG calligraphy callout banners (`assets/media/callouts/`),
+  and unique full-screen arcade cut-in overlays (`CHI!`, `PON!`, `KAN!`, `RIICHI!`, `RON!`,
+  `TSUMO!`), plus the `uv` pack helper `scripts/live2d_pack.py` for `shino369/live2d-from-image`.
 
 ### Changed
 
