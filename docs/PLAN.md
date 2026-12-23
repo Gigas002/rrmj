@@ -414,7 +414,7 @@ GPL/MIT-clean; a `uv`-based helper script packages models generated via
   rasterize deformed art meshes (sorted draw order, multiply/additive blends, clipping
   masks) into Bevy `Image` handles; extend `pack.toml` `[characters.<id>]` with per-call
   motions, expressions, and custom phrases.
-- [ ] 22.4 `rrmj-bevy-ui`: dedicated `CharacterStage` (~96×112 framed portrait window) and
+- [x] 22.4 `rrmj-bevy-ui`: dedicated `CharacterStage` (~96×112 framed portrait window) and
   `SpeechBubble` atoms/molecules synced with Penpot; headless Bevy tests.
 - [ ] 22.5 `rrmj-bevy`: per-seat Live2D instances on the Table and Main Menu host stage,
   event-driven callout triggers (`Event::Called`, `Event::RiichiDeclared`, `Event::Won`,

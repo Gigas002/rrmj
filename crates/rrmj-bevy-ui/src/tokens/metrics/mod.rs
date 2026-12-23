@@ -29,3 +29,5 @@ pub const TILE_RIVER: (f32, f32) = (34.0, 46.0);
 pub const TILE_DORA: (f32, f32) = (34.0, 46.0);
 /// Seat card portrait / avatar slot size (square).
 pub const AVATAR: f32 = 48.0;
+/// Framed Live2D / character portrait stage dimensions (width, height).
+pub const CHARACTER_STAGE: (f32, f32) = (96.0, 112.0);
