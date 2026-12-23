@@ -142,13 +142,11 @@ fn chuuren_suit_counts(tiles: &[Tile], suit: crate::tile::Suit) -> Option<[u8; 9
     }
 }
 
+/// Seven different pairs, in sorted `tiles`: four of a kind is not two pairs.
 fn is_chiitoitsu(tiles: &[Tile]) -> bool {
-    if tiles.len() != 14 {
-        return false;
-    }
-    tiles
-        .chunks(2)
-        .all(|pair| pair.len() == 2 && pair[0] == pair[1])
+    tiles.len() == 14
+        && tiles.chunks(2).all(|pair| pair[0] == pair[1])
+        && tiles.chunks(2).is_sorted_by(|a, b| a[0] < b[0])
 }
 
 fn can_form_mentsu_and_pair(tiles: &[Tile], sets_needed: usize) -> bool {

@@ -83,3 +83,24 @@ fn open_hand_tsumo_does_not_double_count_win_tile() {
 
     assert!(win::is_winning_hand(&hand, Some(Tile::sou(2))));
 }
+
+fn closed(spec: &str) -> Hand {
+    let tiles = spec.split(' ').map(|t| t.parse().unwrap()).collect();
+    Hand::new(Concealed::from_tiles(tiles), vec![]).unwrap()
+}
+
+/// Four of a kind counted as two pairs in the shape check, so a hand that can never win was
+/// tenpai: riichi was offered and noten payments collected on it.
+#[test]
+fn four_of_a_kind_is_not_two_pairs() {
+    assert!(!win::is_winning_hand(
+        &closed("1m 1m 1m 1m 4m 4m 7p 7p 9p 9p E E S S"),
+        None
+    ));
+    assert!(!win::is_tenpai(&closed(
+        "1m 1m 1m 1m 4m 4m 7p 7p 9p 9p E E S"
+    )));
+    assert!(win::is_tenpai(&closed(
+        "1m 1m 2s 2s 4m 4m 7p 7p 9p 9p E E S"
+    )));
+}
