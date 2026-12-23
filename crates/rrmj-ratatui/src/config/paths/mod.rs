@@ -1,7 +1,11 @@
 //! Where files live by default: `$XDG_CONFIG_HOME/rrmj` (or `~/.config/rrmj`) and
 //! `$XDG_DATA_HOME/rrmj` (or `~/.local/share/rrmj`), shared by every rrmj frontend.
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+
+#[cfg(test)]
+mod tests;
 
 /// The default locations, found once from the environment in `main` and passed down, so
 /// nothing below reads `HOME` or `XDG_*` and tests point them into a temp dir.
@@ -43,18 +47,26 @@ impl Locations {
 
 /// `$XDG_CONFIG_HOME/rrmj` or `~/.config/rrmj`.
 fn config_dir() -> PathBuf {
-    if let Some(dir) = std::env::var_os("XDG_CONFIG_HOME") {
-        return PathBuf::from(dir).join("rrmj");
-    }
-    home().join(".config").join("rrmj")
+    base_dir(std::env::var_os("XDG_CONFIG_HOME"), || {
+        home().join(".config")
+    })
 }
 
 /// `$XDG_DATA_HOME/rrmj` or `~/.local/share/rrmj`.
 fn data_dir() -> PathBuf {
-    if let Some(dir) = std::env::var_os("XDG_DATA_HOME") {
-        return PathBuf::from(dir).join("rrmj");
-    }
-    home().join(".local").join("share").join("rrmj")
+    base_dir(std::env::var_os("XDG_DATA_HOME"), || {
+        home().join(".local").join("share")
+    })
+}
+
+/// `rrmj` in the directory a variable names, or else in `default`. The XDG specification
+/// has an empty or relative value ignored: it would move with the working directory.
+fn base_dir(named: Option<OsString>, default: impl FnOnce() -> PathBuf) -> PathBuf {
+    named
+        .map(PathBuf::from)
+        .filter(|dir| dir.is_absolute())
+        .unwrap_or_else(default)
+        .join("rrmj")
 }
 
 fn home() -> PathBuf {
