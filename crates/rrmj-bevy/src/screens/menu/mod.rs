@@ -1,7 +1,7 @@
 //! Main Menu, New Game setup, Load Save picker, and Settings screen:
 //!
 //! - `mod.rs`: state (`MenuState`), Bevy `MenuPlugin`, keyboard navigation, and click actions.
-//! - `view_model/`: pure `build` from state + settings to plain [`MenuVm`].
+//! - `view_model/`: pure `build` from state + settings to plain [`view_model::MenuVm`].
 //! - `view/`: spawns Traditional Riichi Parlour screens from `rrmj-bevy-ui`.
 
 pub mod view;

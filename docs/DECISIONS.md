@@ -532,3 +532,10 @@ prototyped in Penpot (`rrmj` file) and mirrored 1:1 in `rrmj-bevy-ui::tokens`. *
 gives authentic riichi table contrast and a single visual spec for atoms, molecules, and
 screens. **Alternatives**: dark minimal slate or bright washi themes (can be added later as
 additional palettes or asset packs).
+
+## 2026-12-23 Allow `MIT-0` in `deny.toml`
+
+**Decision**: allow the OSI-approved `MIT-0` (MIT No Attribution) license in `deny.toml`.
+**Why**: Bevy 0.20's shader/GPU buffer layout dependency `encase` is licensed under `MIT-0`,
+which is strictly more permissive than `MIT` and compatible with `GPL-3.0-only`.
+**Alternatives**: none without dropping `bevy`.

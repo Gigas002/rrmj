@@ -2,7 +2,7 @@
 //!
 //! - `mod.rs`: `TableState`, `TablePlugin`, `rrmj_app::Match` driving loop, keyboard & click
 //!   handling.
-//! - `view_model/`: pure `build` from `Match` + `TableState` to plain [`TableVm`].
+//! - `view_model/`: pure `build` from `Match` + `TableState` to plain [`view_model::TableVm`].
 //! - `view/`: Traditional Riichi Parlour table layout built from `rrmj-bevy-ui` and
 //!   `rrmj-bevy-infra` SVG tiles & custom seat portraits.
 
