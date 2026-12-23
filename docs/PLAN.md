@@ -320,6 +320,30 @@ The AI, robustness, performance, usability, security and docs; the report is
 - [ ] 18.4 Theming: hex colours, more tokens, a preview in Settings.
 - [ ] 18.5 Rules UI: a richer reference than the overlay (tabs, search).
 
+### 20. Assets and localization
+
+Decided by the user (2026-12-23, in the QA selector): assets stay outside the program, one
+crate loads and checks them, Fluent through a `t!` macro, every text of the game with the
+engine's names, `language` in the config only ([DECISIONS.md](DECISIONS.md)). It comes
+before 18 and 19.
+
+```text
+rrmj-ratatui [--assets DIR] ...          the assets: DIR, else assets/ beside the program
+rrmj-assets check DIR                    every asset read as the game would; each error named
+rrmj-assets build DIR OUT                the same, then the files a release ships, in OUT
+assets/locales/<language>/*.ftl          the texts
+assets/cheatsheet/<language>.toml        the rules cheatsheet
+```
+
+- [ ] 20.1 `rrmj-i18n`: Fluent texts, `t!`, one language with English behind it; no IO.
+- [ ] 20.2 `rrmj-assets`: finds and reads `assets/`; the tool's `check` and `build`.
+- [ ] 20.3 `--assets` and `language`; the release archive ships `assets/`.
+- [ ] 20.4 The use cases' texts (`rrmj_app::text`) through `t!`.
+- [ ] 20.5 The terminal's texts through `t!`; test: every key used exists, none is unused.
+- [ ] 20.6 The engine's wording (yaku, limits, recommendations) to `rrmj_app::text`.
+- [ ] 20.7 The rules cheatsheet to `assets/cheatsheet/en.toml`.
+- [ ] 20.8 From the audit (17.2): Easy builds hands; the table shows furiten.
+
 ### 19. After the release
 
 - [ ] 19.1 The GUI: `rrmj-bevy-ui` and `rrmj-bevy`, on `rrmj-app` unchanged (crates join
