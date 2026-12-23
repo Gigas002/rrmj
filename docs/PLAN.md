@@ -405,7 +405,7 @@ GPL/MIT-clean; a `uv`-based helper script packages models generated via
 `shino369/live2d-from-image` into ready-to-use `rrmj` asset packs.
 
 - [x] 22.1 Plan, crate rules (`mocari` restricted to `rrmj-bevy-infra`), and decisions.
-- [ ] 22.2 `uv` helper script (`scripts/live2d_pack.py`) to run/package models from
+- [x] 22.2 `uv` helper script (`scripts/live2d_pack.py`) to run/package models from
   `shino369/live2d-from-image` (or any `.model3.json` folder) into a valid `rrmj` asset
   pack, plus `.gitignore` for local demo packs under `assets/packs/local-*`.
 - [ ] 22.3 `rrmj-bevy-infra::live2d`: load standard Cubism `.model3.json` + `.moc3` +

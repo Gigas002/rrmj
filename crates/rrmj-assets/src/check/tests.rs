@@ -79,6 +79,8 @@ fn media_and_pack_files_are_accepted_and_unknown_extensions_are_stray() {
         ("media/tiles/1m.svg", "<svg/>"),
         ("packs/sample/pack.toml", "name = \"sample\"\n"),
         ("packs/sample/seats/east.png", ""),
+        ("packs/sample/models/char/char.model3.json", "{}"),
+        ("packs/sample/models/char/char.moc3", ""),
         ("media/tiles/notes.txt", ""),
     ]);
     assert_eq!(

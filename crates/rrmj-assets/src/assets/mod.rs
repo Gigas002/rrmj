@@ -170,7 +170,7 @@ impl Assets {
 }
 
 /// Extensions the GUI media and asset-pack loaders read.
-const MEDIA_EXTENSIONS: &[&str] = &["svg", "png", "ogg", "ttf", "otf", "toml"];
+const MEDIA_EXTENSIONS: &[&str] = &["svg", "png", "ogg", "ttf", "otf", "toml", "moc3", "json"];
 
 fn collect_media(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), Error> {
     for path in list(dir)? {
