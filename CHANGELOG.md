@@ -22,6 +22,17 @@ All notable changes to this project will be documented in this file.
   chosen by the `language` key. There is English so far; what a translation lacks shows in
   English.
 - The table and the replay show `FURITEN` by your score while you can't ron.
+- Bevy GUI frontend (`rrmj-bevy`), Traditional Riichi Parlour design system (`rrmj-bevy-ui`),
+  and media/pack loader (`rrmj-bevy-infra`): Main Menu with tile showcase, New Game setup,
+  Load Save picker (sharing `~/.config/rrmj/config.toml` and `~/.local/share/rrmj/recordings/`
+  with `rrmj-ratatui`), Settings (`bevy.toml`), playable Table against CPUs (click or
+  keyboard discards, riichi, calls, dora, furiten, timers), and Pause/Save, Hand Result, and
+  Match Over overlays.
+- Pure-vector SVG mahjong tile set (all 34 faces, 3 red fives, tile back) and default seat
+  wind emblems under `assets/media/`, plus extensible user asset packs (`--pack`,
+  `~/.local/share/rrmj/packs/<name>/pack.toml`) for custom tiles, table backgrounds, and
+  per-seat character portraits (PNG or SVG).
+- Isolated headless GUI screenshot verification script (`scripts/verify_gui.py`).
 
 ### Changed
 
