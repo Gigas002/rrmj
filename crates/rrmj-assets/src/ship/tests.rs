@@ -5,7 +5,11 @@ const ENGLISH: (&str, &str) = ("locales/en/a.ftl", "ok = OK\n");
 
 #[test]
 fn the_files_a_game_reads_are_copied() {
-    let (_dir, assets) = assets(&[ENGLISH, ("locales/de/b.ftl", "ok = Gut\n")]);
+    let (_dir, assets) = assets(&[
+        ENGLISH,
+        ("locales/de/b.ftl", "ok = Gut\n"),
+        ("media/tiles/1m.svg", "<svg/>"),
+    ]);
     let parent = tempfile::tempdir().unwrap();
     let out = parent.path().join("release/assets");
     let reports = ship(&assets, &out).unwrap();
@@ -13,6 +17,7 @@ fn the_files_a_game_reads_are_copied() {
     let shipped = Assets::open(&out).unwrap();
     assert_eq!(check(&shipped).unwrap(), reports);
     assert_eq!(shipped.texts("de").unwrap().plain("ok"), Some("Gut"));
+    assert!(out.join("media/tiles/1m.svg").is_file());
 }
 
 #[test]

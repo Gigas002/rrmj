@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140">
+  <rect x="2" y="2" width="96" height="136" rx="11" fill="#DDD2B8" stroke="#C2B497" stroke-width="1.8"/>
+  <rect x="4" y="4" width="92" height="124" rx="9" fill="#F6F1E3"/>
+  <rect x="7" y="7" width="86" height="18" rx="6" fill="#FFFDF7" opacity="0.65"/>
+  
+  <g>
+    <rect x="26.5" y="18.0" width="11.0" height="40.0" rx="5.5" fill="#1F6E43"/>
+    <line x1="32.0" y1="21.0" x2="32.0" y2="55.0" stroke="#F6F1E3" stroke-width="1.8" stroke-linecap="round" opacity="0.85"/>
+    <rect x="25.0" y="35.8" width="14.0" height="4.4" rx="2" fill="#1F6E43" stroke="#F6F1E3" stroke-width="1.2"/>
+  </g>
+  <g>
+    <rect x="62.5" y="18.0" width="11.0" height="40.0" rx="5.5" fill="#1F6E43"/>
+    <line x1="68.0" y1="21.0" x2="68.0" y2="55.0" stroke="#F6F1E3" stroke-width="1.8" stroke-linecap="round" opacity="0.85"/>
+    <rect x="61.0" y="35.8" width="14.0" height="4.4" rx="2" fill="#1F6E43" stroke="#F6F1E3" stroke-width="1.2"/>
+  </g>
+  <g>
+    <rect x="26.5" y="74.0" width="11.0" height="40.0" rx="5.5" fill="#1F6E43"/>
+    <line x1="32.0" y1="77.0" x2="32.0" y2="111.0" stroke="#F6F1E3" stroke-width="1.8" stroke-linecap="round" opacity="0.85"/>
+    <rect x="25.0" y="91.8" width="14.0" height="4.4" rx="2" fill="#1F6E43" stroke="#F6F1E3" stroke-width="1.2"/>
+  </g>
+  <g>
+    <rect x="62.5" y="74.0" width="11.0" height="40.0" rx="5.5" fill="#1F6E43"/>
+    <line x1="68.0" y1="77.0" x2="68.0" y2="111.0" stroke="#F6F1E3" stroke-width="1.8" stroke-linecap="round" opacity="0.85"/>
+    <rect x="61.0" y="91.8" width="14.0" height="4.4" rx="2" fill="#1F6E43" stroke="#F6F1E3" stroke-width="1.2"/>
+  </g>
+</svg>

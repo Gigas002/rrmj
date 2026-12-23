@@ -4,6 +4,8 @@
 //! ```text
 //! assets/locales/<language>/*.ftl     the texts (Fluent)
 //! assets/cheatsheet/<language>.toml   the rules cheatsheet
+//! assets/media/...                    GUI media (SVG tiles, seat emblems, fonts)
+//! assets/packs/<name>/...             optional GUI asset packs
 //! ```
 //!
 //! [`Assets`] finds the folder and reads from it; every error names the file. [`check`]

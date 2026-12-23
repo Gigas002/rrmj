@@ -93,6 +93,7 @@ pub(crate) fn files(assets: &Assets) -> Result<Vec<PathBuf>, Error> {
             files.push(cheatsheet);
         }
     }
+    files.extend(assets.media_files()?);
     Ok(files)
 }
 
