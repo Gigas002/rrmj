@@ -15,6 +15,13 @@ All notable changes to this project will be documented in this file.
 - Every key can be bound in `keybinds.toml`: scrolling, the replay's and the scenario
   lists' keys joined it, in the sections `overlay`, `replay` and `scenarios`. The help lists
   keys by section, the current screen's first, and scrolls.
+- `assets/`: the game's texts and the rules cheatsheet are files it reads when it starts,
+  from `--assets DIR` or else `assets/` beside the program. Releases ship the folder, and
+  `rrmj-assets check` finds what is wrong in one.
+- The game can be translated: a language is a folder of Fluent files in `assets/locales/`,
+  chosen by the `language` key. There is English so far; what a translation lacks shows in
+  English.
+- The table and the replay show `FURITEN` by your score while you can't ron.
 
 ### Changed
 
@@ -57,6 +64,13 @@ All notable changes to this project will be documented in this file.
   `↑/↓`, `←/→`, `space`, `enter`, `esc`, `m`, `s`, `e`, `tab`), and the lists of saves,
   replays and scenarios show their back key; the quit key now also quits from an empty
   scenario list.
+- **The program needs its `assets/` folder**: without it, it exits with code 2 and says where
+  it looked. `cargo install` doesn't install the folder.
+- The Easy CPU builds its hand, with many careless discards and few calls (it played at
+  random and won one hand in a thousand).
+- `rrmj-core`: `Yaku::label`, `Recommendation`'s and `PathDecomposition`'s wording methods and
+  `EasyAgent::decide_with_rng` are gone; `ScoringResult` has `yaku_han`, and its `limit` is
+  the enum `Limit`.
 
 ### Fixed
 
@@ -88,6 +102,9 @@ All notable changes to this project will be documented in this file.
 - The config file is replaced whole or not at all, and a link to it stays a link.
 - An empty or relative `XDG_CONFIG_HOME` or `XDG_DATA_HOME` is ignored.
 - `scripts/stress.sh` fails when the tests don't build.
+- The ways to win name the seat a ron would be from ("Ron from West"), not its number.
+- "Press Enter or Esc to return", "press i to import" and "saved when you press Esc" name the
+  keys bound.
 
 ### Security
 
