@@ -11,10 +11,27 @@ All notable changes to this project will be documented in this file.
   scripts, issue forms and a pull request template.
 - `--log-file PATH` and the `log_file` key: where the log is appended. Without one, nothing
   is logged.
-- Every public item of `rrmj-core` is documented.
+- Every public item of `rrmj-core` is documented, and the crate's page has an example.
+- Every key can be bound in `keybinds.toml`: scrolling, the replay's and the scenario
+  lists' keys joined it, in the sections `overlay`, `replay` and `scenarios`. The help lists
+  keys by section, the current screen's first, and scrolls.
 
 ### Changed
 
+- The Hard CPU is stronger than Medium (they played alike): it keeps dora, folds cheap hands
+  against a riichi and doesn't open its hand against one without reaching tenpai.
+- CPUs decide about 25 times faster.
+- Seats are named by their wind in the hand being played and their place, "South (You)", in
+  the table, the results ("Ron from West"), the log and the saves; the final scores are
+  ranked.
+- The new-game form opens on "Start match", so Enter starts; `>` marks only the line under
+  the cursor.
+- A `cpu_step_delay_ms`, `turn_timer_ms` or `response_timer_ms` that isn't a preset is an
+  error that lists the presets (the default was used without a word).
+- Exit code 1 also when the last match's replay can't be written.
+- `rrmj-core`: `ScoreDelta`, `Yaku::{Dora, UraDora, AkaDora}`, `Recommendation::ura_dora`, the
+  result's wording methods and the empty feature `test-util` are gone; `SeatView` has
+  `called_discards`.
 - Tags no longer publish to crates.io for now: a release is on GitHub only.
 - The recordings' JSON format and their files moved from `rrmj-core` to the new `rrmj-app`
   crate (`rrmj_app::recordings`, `rrmj_app::scenarios`); `GameRecording::to_json`,
@@ -54,3 +71,31 @@ All notable changes to this project will be documented in this file.
   did nothing.
 - The log no longer prints over the game: it went to the terminal the game draws on, so a
   failed replay write, or any line at `RUST_LOG=debug`, garbled the screen.
+- The player's own hand always shows: on a short terminal it was cut off once the river had
+  a line. The tiles are spaced, so a red five reads on its own.
+- On a short terminal, long lists scroll with the cursor, dialogs keep their key hints, and
+  the replay shows its hand and lets its log be scrolled.
+- A key bound to several actions does the same thing on every start.
+- Furiten counts every wait, discards that were called, and passing on a win without a yaku.
+- Four of a kind no longer counts as two pairs for tenpai.
+- A kan robbed for a win (chankan) keeps its tile in the river: the replay of a match that
+  ended on one couldn't be opened.
+- Recommendations no longer count the ura dora, hidden until the win.
+- CPUs don't call into a hand that can't win for want of a yaku, and fold with tiles the
+  player in riichi discarded, called since or not.
+- A replay that can't be written is reported, and quitting right after a match waits for it.
+- A recording without a `recording_id` is saved over its own file.
+- The config file is replaced whole or not at all, and a link to it stays a link.
+- An empty or relative `XDG_CONFIG_HOME` or `XDG_DATA_HOME` is ignored.
+- `scripts/stress.sh` fails when the tests don't build.
+
+### Security
+
+- A save or scenario naming a seat past 3, a kakan reaction without its pon, a reaction in a
+  phase that has none, a kyoku outside 1-4, or points and sticks no match reaches is
+  rejected with an error naming the field. Such a file could crash the game.
+- A scenario's `recording_id` can no longer place its replay outside `recordings_dir` or
+  over another file there: an id is turned into a plain file name (`../x` saves as `_x`),
+  and a replay without a save of its own takes a free name (`-2`, `-3` ...).
+- Only regular files of at most 64 MiB are read as recordings: a pipe among the scenarios
+  froze the game.
