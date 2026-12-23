@@ -435,7 +435,7 @@ portrait; and replace repetitive looping idle motions with organic gaze/breathin
 distinct per-reaction Live2D choreography.
 
 - [x] 23.1 Record decisions in `docs/DECISIONS.md` and plan Milestone 23 in `docs/PLAN.md`.
-- [ ] 23.2 Hand-crafted pure-vector SVG calligraphy callout banners (`chi`, `pon`, `kan`,
+- [x] 23.2 Hand-crafted pure-vector SVG calligraphy callout banners (`chi`, `pon`, `kan`,
   `riichi`, `ron`, `tsumo`) in `assets/media/callouts/`, visually verified and checked by
   `rrmj-assets`.
 - [ ] 23.3 Upgrade `rrmj-bevy-infra` and `scripts/live2d_pack.py`: higher-res `224×280`

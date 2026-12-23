@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 220" width="900" height="220">
+  <defs>
+    <linearGradient id="txtGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFDF4"/>
+      <stop offset="52%" stop-color="#F6E09C"/>
+      <stop offset="100%" stop-color="#4EA885"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+    <clipPath id="bannerClip">
+      <rect x="0" y="0" width="900" height="220"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#bannerClip)">
+    
+    <ellipse cx="450" cy="110" rx="370" ry="88" fill="#133D2E" opacity="0.65"/>
+    <ellipse cx="450" cy="110" rx="345" ry="78" fill="none" stroke="#4EA885" stroke-width="5" opacity="0.55"/>
+    <ellipse cx="450" cy="110" rx="285" ry="64" fill="none" stroke="#E5B85C" stroke-width="3.5" opacity="0.65"/>
+    <rect x="60" y="106" width="780" height="8" fill="#E5B85C" opacity="0.35"/>
+    
+
+    <!-- Deep 3D impact drop shadow -->
+    <g transform="translate(8,10)" fill="#091610" stroke="#091610" stroke-width="18" stroke-linejoin="round" opacity="0.88">
+      <g transform="translate(249.4,47.2) skewX(-9.0) scale(1.080)">
+      <path d="M 4 4 L 54 4 C 79 4 92 17 92 38 C 92 61 77 75 51 75 L 28 75 L 28 116 L 4 116 Z M 28 24 L 28 55 L 49 55 C 61 55 67 49 67 39 C 67 29 61 24 49 24 Z" transform="translate(0.0,0)"/>
+      <path d="M 51 2 C 83 2 102 25 102 60 C 102 95 83 118 51 118 C 19 118 0 95 0 60 C 0 25 19 2 51 2 Z M 51 24 C 33 24 25 38 25 60 C 25 82 33 96 51 96 C 69 96 77 82 77 60 C 77 38 69 24 51 24 Z" transform="translate(102.0,0)"/>
+      <path d="M 4 4 L 28 4 L 72 76 L 72 4 L 95 4 L 95 116 L 71 116 L 27 44 L 27 116 L 4 116 Z" transform="translate(214.0,0)"/>
+      <path d="M 8 2 L 34 2 L 29 80 L 13 80 Z" transform="translate(322.0,0)"/>
+      <path d="M 10 92 L 32 92 L 32 116 L 10 116 Z" transform="translate(322.0,0)"/>
+    </g>
+    </g>
+
+    <!-- Outer lacquer / metallic stroke -->
+    <g fill="none" stroke="#12281F" stroke-width="16" stroke-linejoin="round">
+      <g transform="translate(249.4,47.2) skewX(-9.0) scale(1.080)">
+      <path d="M 4 4 L 54 4 C 79 4 92 17 92 38 C 92 61 77 75 51 75 L 28 75 L 28 116 L 4 116 Z M 28 24 L 28 55 L 49 55 C 61 55 67 49 67 39 C 67 29 61 24 49 24 Z" transform="translate(0.0,0)"/>
+      <path d="M 51 2 C 83 2 102 25 102 60 C 102 95 83 118 51 118 C 19 118 0 95 0 60 C 0 25 19 2 51 2 Z M 51 24 C 33 24 25 38 25 60 C 25 82 33 96 51 96 C 69 96 77 82 77 60 C 77 38 69 24 51 24 Z" transform="translate(102.0,0)"/>
+      <path d="M 4 4 L 28 4 L 72 76 L 72 4 L 95 4 L 95 116 L 71 116 L 27 44 L 27 116 L 4 116 Z" transform="translate(214.0,0)"/>
+      <path d="M 8 2 L 34 2 L 29 80 L 13 80 Z" transform="translate(322.0,0)"/>
+      <path d="M 10 92 L 32 92 L 32 116 L 10 116 Z" transform="translate(322.0,0)"/>
+    </g>
+    </g>
+
+    <!-- Inner bright rim stroke -->
+    <g fill="none" stroke="#F6F1E3" stroke-width="6" stroke-linejoin="round">
+      <g transform="translate(249.4,47.2) skewX(-9.0) scale(1.080)">
+      <path d="M 4 4 L 54 4 C 79 4 92 17 92 38 C 92 61 77 75 51 75 L 28 75 L 28 116 L 4 116 Z M 28 24 L 28 55 L 49 55 C 61 55 67 49 67 39 C 67 29 61 24 49 24 Z" transform="translate(0.0,0)"/>
+      <path d="M 51 2 C 83 2 102 25 102 60 C 102 95 83 118 51 118 C 19 118 0 95 0 60 C 0 25 19 2 51 2 Z M 51 24 C 33 24 25 38 25 60 C 25 82 33 96 51 96 C 69 96 77 82 77 60 C 77 38 69 24 51 24 Z" transform="translate(102.0,0)"/>
+      <path d="M 4 4 L 28 4 L 72 76 L 72 4 L 95 4 L 95 116 L 71 116 L 27 44 L 27 116 L 4 116 Z" transform="translate(214.0,0)"/>
+      <path d="M 8 2 L 34 2 L 29 80 L 13 80 Z" transform="translate(322.0,0)"/>
+      <path d="M 10 92 L 32 92 L 32 116 L 10 116 Z" transform="translate(322.0,0)"/>
+    </g>
+    </g>
+
+    <!-- Main calligraphic gradient fill -->
+    <g fill="url(#txtGrad)" fill-rule="evenodd">
+      <g transform="translate(249.4,47.2) skewX(-9.0) scale(1.080)">
+      <path d="M 4 4 L 54 4 C 79 4 92 17 92 38 C 92 61 77 75 51 75 L 28 75 L 28 116 L 4 116 Z M 28 24 L 28 55 L 49 55 C 61 55 67 49 67 39 C 67 29 61 24 49 24 Z" transform="translate(0.0,0)"/>
+      <path d="M 51 2 C 83 2 102 25 102 60 C 102 95 83 118 51 118 C 19 118 0 95 0 60 C 0 25 19 2 51 2 Z M 51 24 C 33 24 25 38 25 60 C 25 82 33 96 51 96 C 69 96 77 82 77 60 C 77 38 69 24 51 24 Z" transform="translate(102.0,0)"/>
+      <path d="M 4 4 L 28 4 L 72 76 L 72 4 L 95 4 L 95 116 L 71 116 L 27 44 L 27 116 L 4 116 Z" transform="translate(214.0,0)"/>
+      <path d="M 8 2 L 34 2 L 29 80 L 13 80 Z" transform="translate(322.0,0)"/>
+      <path d="M 10 92 L 32 92 L 32 116 L 10 116 Z" transform="translate(322.0,0)"/>
+    </g>
+    </g>
+
+    <!-- Diagonal specular gleam -->
+    <g fill="url(#sheen)" fill-rule="evenodd">
+      <g transform="translate(249.4,47.2) skewX(-9.0) scale(1.080)">
+      <path d="M 4 4 L 54 4 C 79 4 92 17 92 38 C 92 61 77 75 51 75 L 28 75 L 28 116 L 4 116 Z M 28 24 L 28 55 L 49 55 C 61 55 67 49 67 39 C 67 29 61 24 49 24 Z" transform="translate(0.0,0)"/>
+      <path d="M 51 2 C 83 2 102 25 102 60 C 102 95 83 118 51 118 C 19 118 0 95 0 60 C 0 25 19 2 51 2 Z M 51 24 C 33 24 25 38 25 60 C 25 82 33 96 51 96 C 69 96 77 82 77 60 C 77 38 69 24 51 24 Z" transform="translate(102.0,0)"/>
+      <path d="M 4 4 L 28 4 L 72 76 L 72 4 L 95 4 L 95 116 L 71 116 L 27 44 L 27 116 L 4 116 Z" transform="translate(214.0,0)"/>
+      <path d="M 8 2 L 34 2 L 29 80 L 13 80 Z" transform="translate(322.0,0)"/>
+      <path d="M 10 92 L 32 92 L 32 116 L 10 116 Z" transform="translate(322.0,0)"/>
+    </g>
+    </g>
+
+    
+    <polygon points="162.0,56.0 143.7,59.7 140.0,78.0 136.3,59.7 118.0,56.0 136.3,52.3 140.0,34.0 143.7,52.3" fill="#E5B85C" opacity="0.95"/>
+    <polygon points="782.0,58.0 767.1,61.1 764.0,76.0 760.9,61.1 746.0,58.0 760.9,54.9 764.0,40.0 767.1,54.9" fill="#8BF0C6" opacity="0.90"/>
+    <polygon points="764.0,164.0 745.7,167.7 742.0,186.0 738.3,167.7 720.0,164.0 738.3,160.3 742.0,142.0 745.7,160.3" fill="#E5B85C" opacity="0.95"/>
+    <polygon points="181.0,164.0 168.5,166.5 166.0,179.0 163.5,166.5 151.0,164.0 163.5,161.5 166.0,149.0 168.5,161.5" fill="#F6F1E3" opacity="0.85"/>
+    
+
+    <!-- Decorative hanko diamond accent -->
+    <polygon points="846,110 864,92 882,110 864,128" fill="#E5B85C" stroke="#F6F1E3" stroke-width="2.5" opacity="0.92"/>
+    <polygon points="18,110 36,92 54,110 36,128" fill="#E5B85C" stroke="#F6F1E3" stroke-width="2.5" opacity="0.92"/>
+  </g>
+</svg>

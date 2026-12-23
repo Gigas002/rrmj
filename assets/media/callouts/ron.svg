@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 220" width="900" height="220">
+  <defs>
+    <linearGradient id="txtGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFDF2"/>
+      <stop offset="52%" stop-color="#FF6B57"/>
+      <stop offset="100%" stop-color="#B81D13"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+    <clipPath id="bannerClip">
+      <rect x="0" y="0" width="900" height="220"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#bannerClip)">
+    
+    <rect x="0" y="6" width="900" height="208" fill="#1A0707" opacity="0.82"/>
+    <polygon points="510.0,110.0 930.0,110.0 927.7,156.5 509.7,115.8" fill="#D94436" opacity="0.34"/>
+  <polygon points="507.6,126.9 910.6,245.2 895.3,289.2 505.7,132.4" fill="#D94436" opacity="0.34"/>
+  <polygon points="500.5,142.4 853.8,369.5 826.7,407.4 497.1,147.2" fill="#D94436" opacity="0.34"/>
+  <polygon points="489.3,155.3 764.3,472.8 727.7,501.5 484.7,158.9" fill="#D94436" opacity="0.34"/>
+  <polygon points="474.9,164.6 649.4,546.6 606.1,563.9 469.5,166.7" fill="#D94436" opacity="0.34"/>
+  <polygon points="458.5,169.4 518.3,585.1 471.9,589.5 452.7,169.9" fill="#D94436" opacity="0.34"/>
+  <polygon points="441.5,169.4 381.7,585.1 335.9,576.3 435.7,168.3" fill="#D94436" opacity="0.34"/>
+  <polygon points="425.1,164.6 250.6,546.6 209.2,525.2 419.9,161.9" fill="#D94436" opacity="0.34"/>
+  <polygon points="410.7,155.3 135.7,472.8 102.0,440.6 406.5,151.3" fill="#D94436" opacity="0.34"/>
+  <polygon points="399.5,142.4 46.2,369.5 22.9,329.1 396.6,137.4" fill="#D94436" opacity="0.34"/>
+  <polygon points="392.4,126.9 -10.6,245.2 -21.5,199.9 391.1,121.2" fill="#D94436" opacity="0.34"/>
+  <polygon points="390.0,110.0 -30.0,110.0 -27.7,63.5 390.3,104.2" fill="#D94436" opacity="0.34"/>
+  <polygon points="392.4,93.1 -10.6,-25.2 4.7,-69.2 394.3,87.6" fill="#D94436" opacity="0.34"/>
+  <polygon points="399.5,77.6 46.2,-149.5 73.3,-187.4 402.9,72.8" fill="#D94436" opacity="0.34"/>
+  <polygon points="410.7,64.7 135.7,-252.8 172.3,-281.5 415.3,61.1" fill="#D94436" opacity="0.34"/>
+  <polygon points="425.1,55.4 250.6,-326.6 293.9,-343.9 430.5,53.3" fill="#D94436" opacity="0.34"/>
+  <polygon points="441.5,50.6 381.7,-365.1 428.1,-369.5 447.3,50.1" fill="#D94436" opacity="0.34"/>
+  <polygon points="458.5,50.6 518.3,-365.1 564.1,-356.3 464.3,51.7" fill="#D94436" opacity="0.34"/>
+  <polygon points="474.9,55.4 649.4,-326.6 690.8,-305.2 480.1,58.1" fill="#D94436" opacity="0.34"/>
+  <polygon points="489.3,64.7 764.3,-252.8 798.0,-220.6 493.5,68.7" fill="#D94436" opacity="0.34"/>
+  <polygon points="500.5,77.6 853.8,-149.5 877.1,-109.1 503.4,82.6" fill="#D94436" opacity="0.34"/>
+  <polygon points="507.6,93.1 910.6,-25.2 921.5,20.1 508.9,98.8" fill="#D94436" opacity="0.34"/>
+    <polygon points="540.0,110.0 910.0,110.0 901.4,198.8 538.3,127.4" fill="#E5B85C" opacity="0.24"/>
+  <polygon points="525.7,158.7 837.0,358.7 781.7,428.7 514.9,172.4" fill="#E5B85C" opacity="0.24"/>
+  <polygon points="487.4,191.9 641.1,528.4 556.7,557.4 470.9,197.5" fill="#E5B85C" opacity="0.24"/>
+  <polygon points="437.2,199.1 384.5,565.3 297.9,544.1 420.2,194.9" fill="#E5B85C" opacity="0.24"/>
+  <polygon points="391.1,178.0 148.8,457.6 87.3,393.0 379.0,165.4" fill="#E5B85C" opacity="0.24"/>
+  <polygon points="363.6,135.4 8.6,239.6 -8.1,152.0 360.4,118.2" fill="#E5B85C" opacity="0.24"/>
+  <polygon points="363.6,84.6 8.6,-19.6 41.9,-102.3 370.2,68.5" fill="#E5B85C" opacity="0.24"/>
+  <polygon points="391.1,42.0 148.8,-237.6 221.5,-289.2 405.3,31.9" fill="#E5B85C" opacity="0.24"/>
+  <polygon points="437.2,20.9 384.5,-345.3 473.6,-349.4 454.6,20.1" fill="#E5B85C" opacity="0.24"/>
+  <polygon points="487.4,28.1 641.1,-308.4 718.3,-263.7 502.5,36.9" fill="#E5B85C" opacity="0.24"/>
+  <polygon points="525.7,61.3 837.0,-138.7 877.7,-59.3 533.7,76.9" fill="#E5B85C" opacity="0.24"/>
+    <polygon points="0,170 900,32 900,66 0,198" fill="#D94436" opacity="0.48"/>
+    <polygon points="0,180 900,48 900,56 0,188" fill="#FFE08A" opacity="0.85"/>
+    
+
+    <!-- Deep 3D impact drop shadow -->
+    <g transform="translate(8,10)" fill="#0A0101" stroke="#0A0101" stroke-width="18" stroke-linejoin="round" opacity="0.88">
+      <g transform="translate(219.6,38.8) skewX(-11.0) scale(1.220)">
+      <path d="M 4 4 L 56 4 C 81 4 93 16 93 37 C 93 52 85 64 70 69 L 96 116 L 68 116 L 45 73 L 29 73 L 29 116 L 4 116 Z M 29 24 L 29 53 L 52 53 C 63 53 68 47 68 38 C 68 29 63 24 52 24 Z" transform="translate(0.0,0)"/>
+      <path d="M 51 2 C 83 2 102 25 102 60 C 102 95 83 118 51 118 C 19 118 0 95 0 60 C 0 25 19 2 51 2 Z M 51 24 C 33 24 25 38 25 60 C 25 82 33 96 51 96 C 69 96 77 82 77 60 C 77 38 69 24 51 24 Z" transform="translate(106.0,0)"/>
+      <path d="M 4 4 L 28 4 L 72 76 L 72 4 L 95 4 L 95 116 L 71 116 L 27 44 L 27 116 L 4 116 Z" transform="translate(218.0,0)"/>
+      <path d="M 8 2 L 34 2 L 29 80 L 13 80 Z" transform="translate(326.0,0)"/>
+      <path d="M 10 92 L 32 92 L 32 116 L 10 116 Z" transform="translate(326.0,0)"/>
+    </g>
+    </g>
+
+    <!-- Outer lacquer / metallic stroke -->
+    <g fill="none" stroke="#160303" stroke-width="16" stroke-linejoin="round">
+      <g transform="translate(219.6,38.8) skewX(-11.0) scale(1.220)">
+      <path d="M 4 4 L 56 4 C 81 4 93 16 93 37 C 93 52 85 64 70 69 L 96 116 L 68 116 L 45 73 L 29 73 L 29 116 L 4 116 Z M 29 24 L 29 53 L 52 53 C 63 53 68 47 68 38 C 68 29 63 24 52 24 Z" transform="translate(0.0,0)"/>
+      <path d="M 51 2 C 83 2 102 25 102 60 C 102 95 83 118 51 118 C 19 118 0 95 0 60 C 0 25 19 2 51 2 Z M 51 24 C 33 24 25 38 25 60 C 25 82 33 96 51 96 C 69 96 77 82 77 60 C 77 38 69 24 51 24 Z" transform="translate(106.0,0)"/>
+      <path d="M 4 4 L 28 4 L 72 76 L 72 4 L 95 4 L 95 116 L 71 116 L 27 44 L 27 116 L 4 116 Z" transform="translate(218.0,0)"/>
+      <path d="M 8 2 L 34 2 L 29 80 L 13 80 Z" transform="translate(326.0,0)"/>
+      <path d="M 10 92 L 32 92 L 32 116 L 10 116 Z" transform="translate(326.0,0)"/>
+    </g>
+    </g>
+
+    <!-- Inner bright rim stroke -->
+    <g fill="none" stroke="#FFD670" stroke-width="6" stroke-linejoin="round">
+      <g transform="translate(219.6,38.8) skewX(-11.0) scale(1.220)">
+      <path d="M 4 4 L 56 4 C 81 4 93 16 93 37 C 93 52 85 64 70 69 L 96 116 L 68 116 L 45 73 L 29 73 L 29 116 L 4 116 Z M 29 24 L 29 53 L 52 53 C 63 53 68 47 68 38 C 68 29 63 24 52 24 Z" transform="translate(0.0,0)"/>
+      <path d="M 51 2 C 83 2 102 25 102 60 C 102 95 83 118 51 118 C 19 118 0 95 0 60 C 0 25 19 2 51 2 Z M 51 24 C 33 24 25 38 25 60 C 25 82 33 96 51 96 C 69 96 77 82 77 60 C 77 38 69 24 51 24 Z" transform="translate(106.0,0)"/>
+      <path d="M 4 4 L 28 4 L 72 76 L 72 4 L 95 4 L 95 116 L 71 116 L 27 44 L 27 116 L 4 116 Z" transform="translate(218.0,0)"/>
+      <path d="M 8 2 L 34 2 L 29 80 L 13 80 Z" transform="translate(326.0,0)"/>
+      <path d="M 10 92 L 32 92 L 32 116 L 10 116 Z" transform="translate(326.0,0)"/>
+    </g>
+    </g>
+
+    <!-- Main calligraphic gradient fill -->
+    <g fill="url(#txtGrad)" fill-rule="evenodd">
+      <g transform="translate(219.6,38.8) skewX(-11.0) scale(1.220)">
+      <path d="M 4 4 L 56 4 C 81 4 93 16 93 37 C 93 52 85 64 70 69 L 96 116 L 68 116 L 45 73 L 29 73 L 29 116 L 4 116 Z M 29 24 L 29 53 L 52 53 C 63 53 68 47 68 38 C 68 29 63 24 52 24 Z" transform="translate(0.0,0)"/>
+      <path d="M 51 2 C 83 2 102 25 102 60 C 102 95 83 118 51 118 C 19 118 0 95 0 60 C 0 25 19 2 51 2 Z M 51 24 C 33 24 25 38 25 60 C 25 82 33 96 51 96 C 69 96 77 82 77 60 C 77 38 69 24 51 24 Z" transform="translate(106.0,0)"/>
+      <path d="M 4 4 L 28 4 L 72 76 L 72 4 L 95 4 L 95 116 L 71 116 L 27 44 L 27 116 L 4 116 Z" transform="translate(218.0,0)"/>
+      <path d="M 8 2 L 34 2 L 29 80 L 13 80 Z" transform="translate(326.0,0)"/>
+      <path d="M 10 92 L 32 92 L 32 116 L 10 116 Z" transform="translate(326.0,0)"/>
+    </g>
+    </g>
+
+    <!-- Diagonal specular gleam -->
+    <g fill="url(#sheen)" fill-rule="evenodd">
+      <g transform="translate(219.6,38.8) skewX(-11.0) scale(1.220)">
+      <path d="M 4 4 L 56 4 C 81 4 93 16 93 37 C 93 52 85 64 70 69 L 96 116 L 68 116 L 45 73 L 29 73 L 29 116 L 4 116 Z M 29 24 L 29 53 L 52 53 C 63 53 68 47 68 38 C 68 29 63 24 52 24 Z" transform="translate(0.0,0)"/>
+      <path d="M 51 2 C 83 2 102 25 102 60 C 102 95 83 118 51 118 C 19 118 0 95 0 60 C 0 25 19 2 51 2 Z M 51 24 C 33 24 25 38 25 60 C 25 82 33 96 51 96 C 69 96 77 82 77 60 C 77 38 69 24 51 24 Z" transform="translate(106.0,0)"/>
+      <path d="M 4 4 L 28 4 L 72 76 L 72 4 L 95 4 L 95 116 L 71 116 L 27 44 L 27 116 L 4 116 Z" transform="translate(218.0,0)"/>
+      <path d="M 8 2 L 34 2 L 29 80 L 13 80 Z" transform="translate(326.0,0)"/>
+      <path d="M 10 92 L 32 92 L 32 116 L 10 116 Z" transform="translate(326.0,0)"/>
+    </g>
+    </g>
+
+    
+    <polygon points="201.0,52.0 179.4,56.4 175.0,78.0 170.6,56.4 149.0,52.0 170.6,47.6 175.0,26.0 179.4,47.6" fill="#FFE08A" opacity="0.96"/>
+    <polygon points="752.0,166.0 730.4,170.4 726.0,192.0 721.6,170.4 700.0,166.0 721.6,161.6 726.0,140.0 730.4,161.6" fill="#FFE08A" opacity="0.96"/>
+    <polygon points="766.0,54.0 751.1,57.1 748.0,72.0 744.9,57.1 730.0,54.0 744.9,50.9 748.0,36.0 751.1,50.9" fill="#FF7A6B" opacity="0.90"/>
+    <polygon points="170.0,168.0 155.1,171.1 152.0,186.0 148.9,171.1 134.0,168.0 148.9,164.9 152.0,150.0 155.1,164.9" fill="#FF7A6B" opacity="0.90"/>
+    
+
+    <!-- Decorative hanko diamond accent -->
+    <polygon points="846,110 864,92 882,110 864,128" fill="#D94436" stroke="#F6F1E3" stroke-width="2.5" opacity="0.92"/>
+    <polygon points="18,110 36,92 54,110 36,128" fill="#D94436" stroke="#F6F1E3" stroke-width="2.5" opacity="0.92"/>
+  </g>
+</svg>
