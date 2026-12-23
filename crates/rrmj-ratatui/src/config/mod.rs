@@ -25,6 +25,8 @@ pub use paths::Locations;
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FileConfig {
+    /// `language`: one the assets have.
+    pub language: Option<String>,
     /// `theme`: a palette's id; an unknown one falls back to the default.
     pub theme: Option<String>,
     /// `rules_profile`: the rules for new matches.

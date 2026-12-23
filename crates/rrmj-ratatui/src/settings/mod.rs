@@ -19,6 +19,10 @@ mod tests;
 /// Fully resolved runtime settings: the only configuration type below this boundary.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
+    /// The assets folder `--assets` names; `None` is the one beside the program.
+    pub assets: Option<PathBuf>,
+    /// The language of the game's texts: one the assets have.
+    pub language: String,
     /// The palette's id.
     pub theme: String,
     /// The rules for new matches.
@@ -59,6 +63,8 @@ impl Default for Settings {
     /// saved or listed until [`Settings::load`] says where.
     fn default() -> Self {
         Self {
+            assets: None,
+            language: rrmj_i18n::SOURCE_LANGUAGE.into(),
             theme: "default".into(),
             rules_profile: RulesProfileId::Standard,
             default_difficulty: Difficulty::Medium,
@@ -122,6 +128,8 @@ impl Settings {
             })?;
         }
         Ok(Self {
+            assets: cli.assets.clone(),
+            language: file.language.clone().unwrap_or(defaults.language),
             theme: file.theme.clone().unwrap_or(defaults.theme),
             rules_profile: file.rules_profile.unwrap_or(defaults.rules_profile),
             default_difficulty: file
@@ -199,6 +207,7 @@ impl Settings {
 
     fn to_toml(&self) -> Result<String, toml::ser::Error> {
         let saved = SavedConfig {
+            language: &self.language,
             theme: &self.theme,
             rules_profile: self.rules_profile.as_str(),
             default_difficulty: difficulty_name(self.default_difficulty),
@@ -221,6 +230,7 @@ impl Settings {
 /// The keys the config file is written with; unset directories are left out.
 #[derive(serde::Serialize)]
 struct SavedConfig<'a> {
+    language: &'a str,
     theme: &'a str,
     rules_profile: &'a str,
     default_difficulty: &'a str,

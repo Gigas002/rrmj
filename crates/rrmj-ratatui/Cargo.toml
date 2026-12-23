@@ -20,7 +20,9 @@ debug-menu = []
 [dependencies]
 clap.workspace = true
 rrmj-app.workspace = true
+rrmj-assets.workspace = true
 rrmj-core = { workspace = true, features = ["ai", "serde"] }
+rrmj-i18n.workspace = true
 rrmj-ratatui-ui.workspace = true
 serde.workspace = true
 ratatui.workspace = true

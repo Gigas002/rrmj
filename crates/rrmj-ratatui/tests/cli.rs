@@ -6,8 +6,15 @@
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
-/// Runs the binary with `args` in `home`, as HOME and working directory.
+/// Runs the binary with `args` in `home`, as HOME and working directory, on the repository's
+/// assets.
 fn run(home: &Path, args: &[&str]) -> Output {
+    let assets = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets");
+    run_with(home, &[&["--assets", assets], args].concat())
+}
+
+/// Runs the binary with exactly `args`.
+fn run_with(home: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_rrmj-ratatui"))
         .args(args)
         .env_clear()
@@ -93,7 +100,13 @@ fn bad_usage_exits_2_and_help_exits_0() {
     let help = run(home.path(), &["--help"]);
     assert_eq!(help.status.code(), Some(0));
     let text = String::from_utf8(help.stdout).unwrap();
-    for flag in ["--config", "--no-config", "--keybinds", "--log-file"] {
+    for flag in [
+        "--config",
+        "--no-config",
+        "--keybinds",
+        "--assets",
+        "--log-file",
+    ] {
         assert!(text.contains(flag), "{flag} in:\n{text}");
     }
 }
@@ -160,4 +173,52 @@ fn the_example_config_and_keybinds_are_accepted() {
     // Both files load: only the missing terminal stops it.
     assert_eq!(stderr(&o), "error: rrmj-ratatui needs a terminal\n");
     assert_eq!(o.status.code(), Some(2));
+}
+
+#[test]
+fn missing_assets_say_where_and_how_to_name_them() {
+    let home = tempfile::tempdir().unwrap();
+    let o = run_with(home.path(), &["--assets", "nope"]);
+    assert_eq!(o.status.code(), Some(2));
+    let expected = "error: no assets folder at nope: name it with --assets DIR\n";
+    assert_eq!(stderr(&o), expected);
+
+    // Beside the program, wherever it is started from: here, the build folder has none.
+    let o = run_with(home.path(), &[]);
+    let program = Path::new(env!("CARGO_BIN_EXE_rrmj-ratatui"));
+    let beside = program.canonicalize().unwrap().with_file_name("assets");
+    if !beside.exists() {
+        let expected = format!(
+            "error: no assets folder at {}: name it with --assets DIR\n",
+            beside.display()
+        );
+        assert_eq!(stderr(&o), expected);
+    }
+}
+
+#[test]
+fn a_language_the_assets_lack_is_an_error_that_lists_them() {
+    let home = tempfile::tempdir().unwrap();
+    write_default(home.path(), "config.toml", "language = \"xx\"\n");
+    let o = run(home.path(), &[]);
+    assert_eq!(o.status.code(), Some(2));
+    let err = stderr(&o);
+    assert!(
+        err.contains("config.toml: language: no language `xx` in "),
+        "{err}"
+    );
+    assert!(err.ends_with("(there is: en)\n"), "{err}");
+    assert_eq!(err.lines().count(), 1, "{err}");
+}
+
+#[test]
+fn a_wrong_text_is_an_error_that_names_the_file_and_line() {
+    let home = tempfile::tempdir().unwrap();
+    let texts = home.path().join("mine/locales/en");
+    std::fs::create_dir_all(&texts).unwrap();
+    std::fs::write(texts.join("a.ftl"), "ok = OK\nok = Okay\n").unwrap();
+    let o = run_with(home.path(), &["--assets", "mine"]);
+    assert_eq!(o.status.code(), Some(2));
+    let expected = "error: mine/locales/en/a.ftl: line 2: `ok` is defined twice\n";
+    assert_eq!(stderr(&o), expected);
 }

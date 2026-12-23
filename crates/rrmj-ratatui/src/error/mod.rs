@@ -51,6 +51,12 @@ pub enum AppError {
         /// Why.
         source: std::io::Error,
     },
+    /// There is no assets folder.
+    #[error("no assets folder at {}: name it with --assets DIR", .0.display())]
+    NoAssets(PathBuf),
+    /// An asset is wrong or can't be read.
+    #[error(transparent)]
+    Assets(rrmj_assets::Error),
     /// Standard input or output isn't a terminal.
     #[error("rrmj-ratatui needs a terminal")]
     NoTerminal,
@@ -58,13 +64,15 @@ pub enum AppError {
 
 impl AppError {
     /// The exit code: 2 for bad usage (a config or keybinds file that is wrong or can't be
-    /// read, a log file that can't be opened, no terminal), 1 for a failure.
+    /// read, a log file that can't be opened, assets that are missing or wrong, no terminal), 1 for a failure.
     pub fn exit_code(&self) -> u8 {
         match self {
             Self::Read { .. }
             | Self::Keybinds { .. }
             | Self::Config { .. }
             | Self::LogFile { .. }
+            | Self::NoAssets(_)
+            | Self::Assets(_)
             | Self::NoTerminal => 2,
             Self::Engine(_) | Self::App(_) | Self::Terminal(_) => 1,
         }

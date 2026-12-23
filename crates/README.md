@@ -42,7 +42,9 @@ flowchart TD
     assets[rrmj-assets: the assets folder, and its tool]
 
     ratatui_frontend --> app
+    ratatui_frontend --> assets
     ratatui_frontend --> core
+    ratatui_frontend --> i18n
     ratatui_frontend --> ratatui_ui
     app --> core
     assets --> i18n
@@ -58,7 +60,7 @@ flowchart TD
 | `rrmj-assets` | `rrmj-i18n` | | `clap` |
 | `rrmj-app` | `rrmj-core` | | `serde_json` |
 | `rrmj-ratatui-ui` | | | `ratatui` |
-| `rrmj-ratatui` | `rrmj-app`, `rrmj-core`, `rrmj-ratatui-ui` | | `clap`, `ratatui`, `toml`, `tracing-subscriber` |
+| `rrmj-ratatui` | `rrmj-app`, `rrmj-assets`, `rrmj-core`, `rrmj-i18n`, `rrmj-ratatui-ui` | | `clap`, `ratatui`, `toml`, `tracing-subscriber` |
 <!-- crates:end -->
 
 - **Depends on**: the workspace crates a crate may use; **Tests also use**: the workspace

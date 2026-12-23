@@ -28,6 +28,8 @@ fn no_sources() -> Sources {
 #[test]
 fn default_settings_values() {
     let settings = Settings::default();
+    assert_eq!(settings.language, "en");
+    assert_eq!(settings.assets, None, "those beside the program");
     assert_eq!(settings.theme, "default");
     assert_eq!(settings.rules_profile, RulesProfileId::Standard);
     assert_eq!(settings.rules_config().profile, RulesProfileId::Standard);
@@ -245,4 +247,18 @@ fn a_tilde_in_a_configured_path_is_the_home_directory_and_saved_as_written() {
     let saved = FileConfig::read_required(&path).unwrap();
     assert_eq!(saved.recordings_dir.as_deref(), Some(Path::new("~/recs")));
     assert_eq!(saved.log_file.as_deref(), Some(Path::new("~/rrmj.log")));
+}
+
+#[test]
+fn the_language_is_kept_when_saving() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.toml");
+    std::fs::write(&path, "language = \"ja\"").unwrap();
+    let args = ["--config", path.to_str().unwrap(), "--assets", "mine"];
+    let settings = Settings::load(&cli(&args), locations(dir.path())).unwrap();
+    assert_eq!(settings.language, "ja");
+    assert_eq!(settings.assets.as_deref(), Some(Path::new("mine")));
+    settings.save_config().unwrap();
+    let saved = FileConfig::read_required(&path).unwrap();
+    assert_eq!(saved.language.as_deref(), Some("ja"));
 }

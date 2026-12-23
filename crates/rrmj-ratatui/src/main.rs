@@ -1,8 +1,9 @@
 //! `rrmj-ratatui`: riichi mahjong in a terminal. Parses the command line, resolves the
-//! settings, starts logging, hands over to [`app::run`] and turns the outcome into an exit
+//! settings, starts logging, loads the assets, hands over to [`app::run`] and turns the outcome into an exit
 //! code (docs/ARCHITECTURE.md §1.2); everything else is in modules.
 
 mod app;
+mod assets;
 mod cli;
 mod config;
 mod error;
@@ -30,6 +31,7 @@ fn main() -> ExitCode {
     let cli = Cli::parse();
     let outcome = Settings::load(&cli, Locations::from_env()).and_then(|settings| {
         logger::init(&settings)?;
+        assets::load(&settings)?;
         app::run(settings)
     });
     match outcome {

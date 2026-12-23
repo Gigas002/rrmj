@@ -20,6 +20,10 @@ pub struct Cli {
     #[arg(long, conflicts_with = "config")]
     pub no_config: bool,
 
+    /// The assets folder: the game's texts [default: assets/ beside the program].
+    #[arg(long, value_name = "DIR")]
+    pub assets: Option<PathBuf>,
+
     /// The keybinds file, which must exist [default: $XDG_CONFIG_HOME/rrmj/keybinds.toml,
     /// if it exists].
     #[arg(long, value_name = "PATH")]

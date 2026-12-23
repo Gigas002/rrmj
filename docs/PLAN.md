@@ -33,7 +33,7 @@ Before the restructure the plan was a list of phases; it is kept whole at
 **Commands**
 
 ```text
-rrmj-ratatui [--config PATH | --no-config] [--keybinds PATH] [--log-file PATH]   play in the terminal
+rrmj-ratatui [--config PATH | --no-config] [--keybinds PATH] [--assets DIR] [--log-file PATH]   play in the terminal
 ```
 
 The log goes to `--log-file` (or `log_file`) only; without one there is no log. A file named by
@@ -47,6 +47,7 @@ versions still read: `saves_dir` (`recordings_dir`), `reaction_pass_delay_ms`
 
 | Key | Default | Meaning | Flag |
 | --- | ------- | ------- | ---- |
+| `language` | `"en"` | The texts' language, one of `assets/locales/` | |
 | `theme` | `"default"` | Palette: `default`, `high-contrast` | |
 | `rules_profile` | `"standard"` | Rules for new games | |
 | `default_difficulty` | `"medium"` | CPU strength preset: `easy`, `medium`, `hard` | |
@@ -64,9 +65,11 @@ versions still read: `saves_dir` (`recordings_dir`), `reaction_pass_delay_ms`
 **Output**: the game on the terminal's alternate screen; nothing on stdout; errors on
 stderr as one line, `error: ...`. **Exit codes**: 0 on quitting, 1 when the terminal
 fails or the last match's replay can't be written; 2 for bad usage: an unknown flag, a
-config or keybinds file that is wrong or can't be read, and no terminal.
+config or keybinds file that is wrong or can't be read, assets that are missing or wrong, and
+no terminal.
 
-**Files**: reads the config and keybinds; writes the config from the Settings screen;
+**Files**: reads the config, the keybinds and the assets (`--assets`, else `assets/` beside the
+program); writes the config from the Settings screen;
 reads and writes recordings in `recordings_dir` and scenario packs in `scenarios_dir`
 ([REPLAY.md](REPLAY.md)).
 
@@ -93,7 +96,7 @@ from step R.8 on, with no exceptions; the `crates` gate keeps it so.
 | rrmj-ratatui-ui | `tokens/` | `Theme` (the palettes) and `Tone`: the one place the look is set |
 | rrmj-ratatui-ui | `atoms/` | `tile`, `hint`, `menu_item`, `field`, `badge`, `meter`, `text_input`, `label` |
 | rrmj-ratatui-ui | `molecules/` | `dialog`, `flow`, `hints`, `tile_row`, `form`, `scroll_view` |
-| rrmj-ratatui | `cli/` `config/` `settings/` `logger/` `error/` | Command line, config files, `Settings`, the log file, exit codes |
+| rrmj-ratatui | `cli/` `config/` `settings/` `logger/` `assets/` `error/` | Command line, config files, `Settings`, the log file, loading the assets, exit codes |
 | rrmj-ratatui | `app/` | Terminal check, setup and restore; the root: routes keys and drawing to the screen on top, acts on their outcomes through the use cases (`menus/`, `play/`, `replay/`, `scenarios/`, `debug/`) |
 | rrmj-ratatui | `ui/` | The loop (`Screen`, injected `Clock` and `Events`), `input/` (keys, keybinds) |
 | rrmj-ratatui | `screens/` | One folder per screen or overlay below: `mod.rs` + `view_model/` + `view/` |
@@ -340,7 +343,7 @@ assets/cheatsheet/<language>.toml        the rules cheatsheet
 
 - [x] 20.1 `rrmj-i18n`: Fluent texts, `t!`, one language with English behind it; no IO.
 - [x] 20.2 `rrmj-assets`: finds and reads `assets/`; the tool's `check` and `build`.
-- [ ] 20.3 `--assets` and `language`; the release archive ships `assets/`.
+- [x] 20.3 `--assets` and `language`; the release archive ships `assets/`.
 - [ ] 20.4 The use cases' texts (`rrmj_app::text`) through `t!`.
 - [ ] 20.5 The terminal's texts through `t!`; test: every key used exists, none is unused.
 - [ ] 20.6 The engine's wording (yaku, limits, recommendations) to `rrmj_app::text`.

@@ -15,6 +15,13 @@
 # when you press Esc.
 
 # ---------------------------------------------------------------------------
+# language — the language of the game's texts
+# ---------------------------------------------------------------------------
+# A folder of assets/locales/; "en" is the only one so far. What a translation
+# lacks shows in English; --help, errors before the game and the log always do.
+language = "en"
+
+# ---------------------------------------------------------------------------
 # theme — active color palette name
 # ---------------------------------------------------------------------------
 # Built-in palettes (see also examples/theme.toml for token reference):

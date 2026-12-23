@@ -9,6 +9,8 @@ saves, replays, scenarios, hand recommendations and a rules cheatsheet.
 | ----- | ---- |
 | [`rrmj-core`](crates/rrmj-core/README.md) | The rules engine, without IO ([the rules](docs/RULES.md)) |
 | [`rrmj-app`](crates/rrmj-app/README.md) | What every frontend does with the engine: a match in play, saves, replays, scenarios |
+| [`rrmj-i18n`](crates/rrmj-i18n/README.md) | The texts: Fluent, one language with English behind it |
+| [`rrmj-assets`](crates/rrmj-assets/README.md) | The assets folder: loading it, and the tool that checks and ships it |
 | [`rrmj-ratatui-ui`](crates/rrmj-ratatui-ui/README.md) | The terminal design system: the look and the reusable widgets |
 | [`rrmj-ratatui`](crates/rrmj-ratatui/README.md) | The terminal game |
 
@@ -16,14 +18,22 @@ How the crates fit together: [crates/README.md](crates/README.md).
 
 ## Install
 
+Unpack a [release](https://github.com/Gigas002/rrmj/releases): the program `rrmj-ratatui`
+and its `assets/` folder, which stay side by side. A package may put them apart and start
+the game with `--assets`.
+
+From source, naming the repository's assets:
+
 ```bash
-cargo install --path crates/rrmj-ratatui
+cargo run --release -p rrmj-ratatui -- --assets assets
 ```
+
+`cargo install` installs the program without its assets, so it too needs `--assets DIR`.
 
 ## Usage
 
 ```bash
-rrmj-ratatui [--config PATH | --no-config] [--keybinds PATH] [--log-file PATH]
+rrmj-ratatui [--config PATH | --no-config] [--keybinds PATH] [--assets DIR] [--log-file PATH]
 ```
 
 `h` lists the keys in the game, and `?` opens the rules cheatsheet.
@@ -40,7 +50,7 @@ the log is appended there at `log_level`, never shown on the terminal the game d
 
 | File            | Purpose                                                                           |
 | --------------- | --------------------------------------------------------------------------------- |
-| `config.toml`   | Theme, rules profile, CPU difficulty, seat, timers, optional data directories     |
+| `config.toml`   | Language, theme, rules profile, CPU difficulty, seat, timers, optional data directories     |
 | `keybinds.toml` | Hotkey map (`global`, `menu`, `table`, `overlay`, `replay`, `scenarios` sections) |
 
 Annotated examples: [examples/config.toml](examples/config.toml),
@@ -61,7 +71,7 @@ Repository fixtures for CI and debug builds: [examples/scenarios/](examples/scen
 
 `0` on quitting (Ctrl-C included); `1` when the terminal fails or the
 last match's replay can't be written; `2` for bad usage: an unknown flag, a config or
-keybinds file that is wrong or can't be read, or no terminal (standard input and output
+keybinds file that is wrong or can't be read, assets that are missing or wrong, or no terminal (standard input and output
 must both be one). Errors print on one line, `error: ...`.
 
 ## 3rd-party contents
