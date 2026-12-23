@@ -1,6 +1,3 @@
-#[cfg(test)]
-mod tests;
-
 use crate::tile::Tile;
 
 /// One grouped set in a hand path (sequence, triplet, pair, or open meld).
@@ -31,43 +28,5 @@ impl PathDecomposition {
             missing: Vec::new(),
             suggested_discard: None,
         }
-    }
-
-    /// Its lines for display: the suggested discard, the groups, what is missing.
-    pub fn format_lines(&self) -> Vec<String> {
-        let mut lines = Vec::new();
-        if let Some(discard) = self.suggested_discard {
-            lines.push(format!("Discard {discard} →"));
-        }
-        if !self.groups.is_empty() {
-            lines.push(
-                self.groups
-                    .iter()
-                    .map(format_group)
-                    .collect::<Vec<_>>()
-                    .join(" "),
-            );
-        }
-        if !self.missing.is_empty() {
-            let waits: String = self
-                .missing
-                .iter()
-                .map(|tile| format!("+{tile}"))
-                .collect::<Vec<_>>()
-                .join(" ");
-            lines.push(format!("Need {waits}"));
-        }
-        lines
-    }
-}
-
-fn format_group(group: &PathGroup) -> String {
-    let mut tiles = group.tiles.clone();
-    tiles.sort_by(|a, b| a.cmp_sort(*b));
-    let body: String = tiles.iter().map(|t| t.to_string()).collect();
-    if group.open {
-        format!("[{body}]")
-    } else {
-        body
     }
 }

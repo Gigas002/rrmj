@@ -29,7 +29,8 @@ May depend on: `rrmj-core`, `rrmj-i18n` ([crates/README.md](../README.md)).
   decision timers run on the clock it is given, the actions taken, saving, the replay
   written when it ends.
 - [`text`](src/text/mod.rs): wording every frontend shows about a match: seat, difficulty
-  and timer labels, an event in one line, a hand's outcome, a recording's label. The texts are Fluent messages
+  and timer labels, an event in one line, a hand's outcome, the yaku and the
+  limits, the ways a hand could win, a recording's label. The texts are Fluent messages
   (`assets/locales/<language>/game.ftl`).
 - [`error`](src/error/mod.rs): `Error`, naming the file each failure concerns.
 

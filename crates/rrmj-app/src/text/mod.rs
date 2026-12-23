@@ -13,12 +13,19 @@ use crate::decision::{SeatTimer, TimerKind};
 mod event;
 mod names;
 mod outcome;
+mod scoring;
 #[cfg(test)]
 mod tests;
+mod ways;
 
 pub use event::describe_event;
 pub use names::{SeatNames, Standing};
 pub use outcome::{HandResultSummary, summary_from_end_reason, summary_from_events};
+pub use scoring::{limit_name, yaku_name};
+pub use ways::{way_heading, way_shape, way_worth};
+
+use outcome::win_type;
+use scoring::han_lines;
 
 /// A seat's name before a match starts, by the wind it starts as: East, South, West, North.
 /// In a match its name changes with the dealer: [`SeatNames`].

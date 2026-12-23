@@ -1,3 +1,5 @@
+use super::Limit;
+
 /// How a hand was won.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -164,49 +166,6 @@ impl Yaku {
                 | Self::Junchan
         )
     }
-
-    /// Its name, as the player sees it.
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Riichi => "Riichi",
-            Self::DoubleRiichi => "Double riichi",
-            Self::Ippatsu => "Ippatsu",
-            Self::MenzenTsumo => "Menzen tsumo",
-            Self::Tanyao => "Tanyao",
-            Self::Pinfu => "Pinfu",
-            Self::Yakuhai => "Yakuhai",
-            Self::Chiitoitsu => "Chiitoitsu",
-            Self::Toitoi => "Toitoi",
-            Self::Sanankou => "Sanankou",
-            Self::Sankantsu => "Sankantsu",
-            Self::SanshokuDoukou => "Sanshoku doukou",
-            Self::Shousangen => "Shousangen",
-            Self::Honroutou => "Honroutou",
-            Self::Iipeikou => "Iipeikou",
-            Self::Ryanpeikou => "Ryanpeikou",
-            Self::Sanshoku => "Sanshoku doujun",
-            Self::Ittsu => "Ittsu",
-            Self::Honitsu => "Honitsu",
-            Self::Chinitsu => "Chinitsu",
-            Self::Chanta => "Chanta",
-            Self::Junchan => "Junchan",
-            Self::HaiteiHoutei => "Haitei / Houtei",
-            Self::Rinshan => "Rinshan kaihou",
-            Self::Chankan => "Chankan",
-            Self::Renhou => "Renhou",
-            Self::TenhouChiihou => "Tenhou / Chiihou",
-            Self::Kokushi => "Kokushi musou",
-            Self::Suuankou => "Suuankou",
-            Self::Daisangen => "Daisangen",
-            Self::Shousuushii => "Shousuushii",
-            Self::Daisuushii => "Daisuushii",
-            Self::Chuuren => "Chuuren poutou",
-            Self::Ryuuiisou => "Ryuuiisou",
-            Self::Suukantsu => "Suukantsu",
-            Self::Tsuuiisou => "Tsuuiisou",
-            Self::Chinroutou => "Chinroutou",
-        }
-    }
 }
 
 /// Points one seat pays another for a win.
@@ -255,38 +214,16 @@ pub struct ScoringResult {
 }
 
 impl ScoringResult {
-    /// The limit its han and fu reach, `Mangan` ... `Yakuman`; none below mangan.
-    pub fn limit(&self) -> Option<&'static str> {
-        super::limits::limit_label(self.han, self.fu, self.kiriage)
+    /// The limit its han and fu reach; none below mangan.
+    pub fn limit(&self) -> Option<Limit> {
+        super::limits::limit(self.han, self.fu, self.kiriage)
     }
 
-    /// One line per yaku with its han, the open-hand penalty applied.
-    pub fn yaku_lines(&self) -> Vec<String> {
-        self.yaku
-            .iter()
-            .map(|yaku| {
-                let han = if self.open && yaku.open_han_penalty() {
-                    yaku.closed_han().saturating_sub(1)
-                } else {
-                    yaku.closed_han()
-                };
-                format!("{} ({han} han)", yaku.label())
-            })
-            .collect()
-    }
-
-    /// One line per kind of dora that counted.
-    pub fn dora_lines(&self) -> Vec<String> {
-        let mut lines = Vec::new();
-        if self.dora > 0 {
-            lines.push(format!("Dora: {} han", self.dora));
-        }
-        if self.ura_dora > 0 {
-            lines.push(format!("Ura-dora: {} han", self.ura_dora));
-        }
-        if self.aka_dora > 0 {
-            lines.push(format!("Aka-dora: {} han", self.aka_dora));
-        }
-        lines
+    /// Each yaku with its han in this hand, one less for those an open hand reduces.
+    pub fn yaku_han(&self) -> impl Iterator<Item = (Yaku, u8)> + '_ {
+        self.yaku.iter().map(|&yaku| {
+            let penalty = u8::from(self.open && yaku.open_han_penalty());
+            (yaku, yaku.closed_han().saturating_sub(penalty))
+        })
     }
 }

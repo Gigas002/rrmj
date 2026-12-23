@@ -165,9 +165,7 @@ recommendations-title = Recommendations
 recommendations-heading = Win path recommendations
 recommendations-order = Sorted by expected points, then shanten.
 recommendations-none = No candidate paths for the current hand.
-recommendations-path = { $number }. { $shanten } — { $how }
-recommendations-dora = dora { $count }
-recommendations-aka = aka { $count }
+recommendations-way = { $number }. { $way }
 
 ## Replay
 

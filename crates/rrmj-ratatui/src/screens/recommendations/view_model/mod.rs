@@ -1,6 +1,7 @@
 //! The ways to win as plain values, read from the list's state; drawn by
 //! [`super::view`].
 
+use rrmj_app::text::{SeatNames, way_heading, way_shape, way_worth};
 use rrmj_core::rules::Recommendation;
 use rrmj_i18n::t;
 use rrmj_ratatui_ui::atoms::hint::Hint;
@@ -38,8 +39,8 @@ pub struct RecommendationsVm {
     pub hints: Vec<Hint>,
 }
 
-/// The lines for `candidates`.
-pub fn lines(candidates: &[Recommendation]) -> Vec<RecLine> {
+/// The lines for `candidates`, the seats called `names`.
+pub fn lines(candidates: &[Recommendation], names: SeatNames) -> Vec<RecLine> {
     let mut lines = vec![
         RecLine::Title(t!("recommendations-heading").into()),
         RecLine::Hint(t!("recommendations-order").into()),
@@ -48,30 +49,15 @@ pub fn lines(candidates: &[Recommendation]) -> Vec<RecLine> {
     if candidates.is_empty() {
         lines.push(RecLine::Text(t!("recommendations-none").into()));
     }
-    for (index, path) in candidates.iter().enumerate() {
+    for (index, way) in candidates.iter().enumerate() {
         lines.push(RecLine::Heading(t!(
-            "recommendations-path",
+            "recommendations-way",
             number = index + 1,
-            shanten = path.shanten_label(),
-            how = path.win_type_label()
+            way = way_heading(way, names)
         )));
-        lines.extend(
-            path.decomposition
-                .format_lines()
-                .into_iter()
-                .map(|shape| RecLine::Text(format!("   {shape}"))),
-        );
-        lines.push(RecLine::Text(format!("   {}", path.summary_line())));
-        let mut dora = Vec::new();
-        if path.dora > 0 {
-            dora.push(t!("recommendations-dora", count = path.dora));
-        }
-        if path.aka_dora > 0 {
-            dora.push(t!("recommendations-aka", count = path.aka_dora));
-        }
-        if !dora.is_empty() {
-            lines.push(RecLine::Text(format!("   {}", dora.join(", "))));
-        }
+        let details = way_shape(&way.decomposition).into_iter();
+        let details = details.chain(way_worth(way));
+        lines.extend(details.map(|line| RecLine::Text(format!("   {line}"))));
         lines.push(RecLine::Blank);
     }
     lines
@@ -80,7 +66,7 @@ pub fn lines(candidates: &[Recommendation]) -> Vec<RecLine> {
 /// The list's view of `list`, naming `keys`' keys.
 pub fn build(list: &Recommendations, keys: &Keybinds) -> RecommendationsVm {
     RecommendationsVm {
-        lines: lines(list.candidates()),
+        lines: lines(list.candidates(), list.names()),
         scroll: list.scroll(),
         hints: vec![
             key_hints::pair(

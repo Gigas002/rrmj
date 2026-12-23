@@ -5,7 +5,7 @@ use rrmj_core::scoring::{ScoringResult, WinType};
 use rrmj_core::state::HandEndReason;
 use rrmj_i18n::t;
 
-use super::{SeatNames, abortive_label};
+use super::{SeatNames, abortive_label, han_lines, limit_name};
 
 #[cfg(test)]
 mod tests;
@@ -125,8 +125,8 @@ fn delta_lines(deltas: &[i32; 4], names: SeatNames) -> Vec<String> {
 }
 
 /// `Tsumo`, or `Ron from West`.
-fn win_type(scoring: &ScoringResult, names: SeatNames) -> String {
-    match scoring.win_type {
+pub(super) fn win_type(win_type: WinType, names: SeatNames) -> String {
+    match win_type {
         WinType::Tsumo => t!("win-tsumo").into(),
         WinType::Ron { from } => t!("win-ron", seat = names.wind(from)),
     }
@@ -136,7 +136,12 @@ fn win_type(scoring: &ScoringResult, names: SeatNames) -> String {
 fn total(scoring: &ScoringResult) -> String {
     let (han, fu) = (scoring.han, scoring.fu);
     match scoring.limit() {
-        Some(limit) => t!("han-fu-limit", han = han, fu = fu, limit = limit),
+        Some(limit) => t!(
+            "han-fu-limit",
+            han = han,
+            fu = fu,
+            limit = limit_name(limit)
+        ),
         None => t!("han-fu", han = han, fu = fu),
     }
 }
@@ -149,14 +154,11 @@ fn win_summary(
 ) -> HandResultSummary {
     let mut lines = vec![
         t!("result-winner", seats = names.name(seat)),
-        t!("result-win-type", how = win_type(scoring, names)),
+        t!("result-win-type", how = win_type(scoring.win_type, names)),
         String::new(),
         t!("result-yaku").into(),
     ];
-    for line in scoring.yaku_lines() {
-        lines.push(format!("  {line}"));
-    }
-    for line in scoring.dora_lines() {
+    for line in han_lines(scoring) {
         lines.push(format!("  {line}"));
     }
     lines.push(String::new());
@@ -193,15 +195,10 @@ fn multi_win_summary(
         lines.push(t!(
             "result-winner-of-several",
             seat = names.name(*seat),
-            how = win_type(scoring, names),
+            how = win_type(scoring.win_type, names),
             total = total(scoring)
         ));
-        let yaku: Vec<String> = scoring
-            .yaku_lines()
-            .into_iter()
-            .chain(scoring.dora_lines())
-            .collect();
-        lines.push(format!("  {}", yaku.join(", ")));
+        lines.push(format!("  {}", han_lines(scoring).join(", ")));
     }
     lines.push(String::new());
     lines.push(t!("result-changes").into());

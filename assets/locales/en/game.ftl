@@ -102,3 +102,67 @@ replay-position = Event { $event }/{ $total } · { $state }
 replay-position-start = Event start / { $total } · { $state }
 replay-playing = playing
 replay-paused = paused
+
+## What a win is worth
+
+yaku-riichi = Riichi
+yaku-double-riichi = Double riichi
+yaku-ippatsu = Ippatsu
+yaku-menzen-tsumo = Menzen tsumo
+yaku-tanyao = Tanyao
+yaku-pinfu = Pinfu
+yaku-yakuhai = Yakuhai
+yaku-chiitoitsu = Chiitoitsu
+yaku-toitoi = Toitoi
+yaku-sanankou = Sanankou
+yaku-sankantsu = Sankantsu
+yaku-sanshoku-doukou = Sanshoku doukou
+yaku-shousangen = Shousangen
+yaku-honroutou = Honroutou
+yaku-iipeikou = Iipeikou
+yaku-ryanpeikou = Ryanpeikou
+yaku-sanshoku = Sanshoku doujun
+yaku-ittsu = Ittsu
+yaku-honitsu = Honitsu
+yaku-chinitsu = Chinitsu
+yaku-chanta = Chanta
+yaku-junchan = Junchan
+yaku-haitei-houtei = Haitei / Houtei
+yaku-rinshan = Rinshan kaihou
+yaku-chankan = Chankan
+yaku-renhou = Renhou
+yaku-tenhou-chiihou = Tenhou / Chiihou
+yaku-kokushi = Kokushi musou
+yaku-suuankou = Suuankou
+yaku-daisangen = Daisangen
+yaku-shousuushii = Shousuushii
+yaku-daisuushii = Daisuushii
+yaku-chuuren = Chuuren poutou
+yaku-ryuuiisou = Ryuuiisou
+yaku-suukantsu = Suukantsu
+yaku-tsuuiisou = Tsuuiisou
+yaku-chinroutou = Chinroutou
+yaku-han = { $yaku } ({ $han } han)
+dora-han = Dora: { $han } han
+ura-dora-han = Ura-dora: { $han } han
+aka-dora-han = Aka-dora: { $han } han
+limit-mangan = Mangan
+limit-haneman = Haneman
+limit-baiman = Baiman
+limit-sanbaiman = Sanbaiman
+limit-yakuman = Yakuman
+
+## The ways a hand could win
+
+way-heading = { $distance } — { $how }
+way-complete = Complete
+way-tenpai = Tenpai ({ $waits ->
+    [one] 1 wait
+   *[other] { $waits } waits
+})
+way-shanten = { $count }-shanten
+way-worth = { $yaku } — { $han } han / { $fu } fu — +{ $points }
+way-dora = dora { $count }
+way-aka-dora = aka { $count }
+way-discard = Discard { $tile } →
+way-need = Need { $tiles }

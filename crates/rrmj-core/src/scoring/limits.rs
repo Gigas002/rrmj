@@ -1,54 +1,42 @@
+/// A limit: from here on the points no longer grow with every han.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum LimitBand {
-    Normal,
+pub enum Limit {
+    /// 5 han, or enough fu with 3 or 4.
     Mangan,
+    /// 6 or 7 han.
     Haneman,
+    /// 8 to 10 han.
     Baiman,
+    /// 11 or 12 han.
     Sanbaiman,
+    /// 13 han or more.
     Yakuman,
 }
 
-fn limit_band(han: u8, fu: u8, kiriage: bool) -> LimitBand {
-    if han >= 13 {
-        LimitBand::Yakuman
-    } else if han >= 11 {
-        LimitBand::Sanbaiman
-    } else if han >= 8 {
-        LimitBand::Baiman
-    } else if han >= 6 {
-        LimitBand::Haneman
-    } else if han >= 5
-        || (han == 4 && fu >= 40)
+/// The limit `han` and `fu` reach; none below mangan. With `kiriage`, 4 han 30 fu and 3 han
+/// 60 fu are mangan.
+pub(crate) fn limit(han: u8, fu: u8, kiriage: bool) -> Option<Limit> {
+    let mangan = (han == 4 && fu >= 40)
         || (han == 3 && fu >= 70)
-        || (kiriage && ((han == 4 && fu >= 30) || (han == 3 && fu >= 60)))
-    {
-        LimitBand::Mangan
-    } else {
-        LimitBand::Normal
+        || (kiriage && ((han == 4 && fu >= 30) || (han == 3 && fu >= 60)));
+    match han {
+        13.. => Some(Limit::Yakuman),
+        11..=12 => Some(Limit::Sanbaiman),
+        8..=10 => Some(Limit::Baiman),
+        6..=7 => Some(Limit::Haneman),
+        5 => Some(Limit::Mangan),
+        _ => mangan.then_some(Limit::Mangan),
     }
-}
-
-/// The limit `han` and `fu` reach, `Mangan` ... `Yakuman`; none below mangan. With
-/// `kiriage`, 4 han 30 fu and 3 han 60 fu are mangan.
-pub(crate) fn limit_label(han: u8, fu: u8, kiriage: bool) -> Option<&'static str> {
-    Some(match limit_band(han, fu, kiriage) {
-        LimitBand::Normal => return None,
-        LimitBand::Mangan => "Mangan",
-        LimitBand::Haneman => "Haneman",
-        LimitBand::Baiman => "Baiman",
-        LimitBand::Sanbaiman => "Sanbaiman",
-        LimitBand::Yakuman => "Yakuman",
-    })
 }
 
 /// Basic points; `kiriage` rounds 4 han 30 fu and 3 han 60 fu up to mangan.
 pub(crate) fn base_points(han: u8, fu: u8, kiriage: bool) -> i32 {
-    match limit_band(han, fu, kiriage) {
-        LimitBand::Normal => fu as i32 * 2i32.pow((han + 2) as u32),
-        LimitBand::Mangan => 2_000,
-        LimitBand::Haneman => 3_000,
-        LimitBand::Baiman => 4_000,
-        LimitBand::Sanbaiman => 6_000,
-        LimitBand::Yakuman => 8_000,
+    match limit(han, fu, kiriage) {
+        None => fu as i32 * 2i32.pow((han + 2) as u32),
+        Some(Limit::Mangan) => 2_000,
+        Some(Limit::Haneman) => 3_000,
+        Some(Limit::Baiman) => 4_000,
+        Some(Limit::Sanbaiman) => 6_000,
+        Some(Limit::Yakuman) => 8_000,
     }
 }

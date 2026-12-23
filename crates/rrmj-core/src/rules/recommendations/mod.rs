@@ -35,40 +35,6 @@ pub struct Recommendation {
     pub decomposition: PathDecomposition,
 }
 
-impl Recommendation {
-    /// `Complete`, `Tenpai (N waits)`, or `N-shanten`.
-    pub fn shanten_label(&self) -> String {
-        match self.shanten {
-            -1 => "Complete".into(),
-            0 => format!("Tenpai ({} waits)", self.wait_count),
-            1 => "1-shanten".into(),
-            n => format!("{n}-shanten"),
-        }
-    }
-
-    /// `Tsumo`, or `Ron (seat N)` counting seats from 1.
-    pub fn win_type_label(&self) -> String {
-        match self.win_type {
-            WinType::Tsumo => "Tsumo".into(),
-            WinType::Ron { from } => format!("Ron (seat {})", from + 1),
-        }
-    }
-
-    /// Its yaku, han, fu and points on one line.
-    pub fn summary_line(&self) -> String {
-        let yaku = self
-            .yaku
-            .iter()
-            .map(|y| y.label())
-            .collect::<Vec<_>>()
-            .join(", ");
-        format!(
-            "{} — {} han / {} fu — +{}",
-            yaku, self.han, self.fu, self.expected_points
-        )
-    }
-}
-
 /// Sort by expected score, then closeness (shanten, wait count).
 pub fn sort_recommendations(paths: &mut [Recommendation]) {
     paths.sort_by(|a, b| {

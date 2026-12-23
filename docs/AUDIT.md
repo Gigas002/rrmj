@@ -133,9 +133,7 @@ Known and not fixed:
 - **The Settings screen** rewrites `config.toml`: comments in it are lost.
 - **The log** is appended to without limit; there is none unless asked for.
 - **Scenario assertions** can't say that an action must be absent.
-- **Wording in the engine** (`Yaku::label`, `yaku_lines`, the recommendations' lines) belongs
-  in `rrmj-app`'s `text/`, and several of the engine's modules are flat files without a
-  folder of their own.
+- **Flat modules**: several of the engine's modules are files without a folder of their own.
 - **`rrmj-ratatui`'s feature `ai`** changes nothing: recordings need the engine's `ai`.
 - **`calls::kamicha`** returns the seat after the discarder; its name reads backwards.
 

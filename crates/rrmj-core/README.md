@@ -16,7 +16,7 @@ What it may depend on: [crates/README.md](../README.md).
 | `action` | What a seat can do: `Action`, `KanIntent` |
 | `state` | One hand: phases, legal actions, calls and reactions, furiten, wins and draws |
 | `rules` | `RulesProfile` and the standard profile: yaku, fu, scores, dora, recommendations |
-| `scoring` | `ScoringResult`, `Yaku`, `WinType` and their labels |
+| `scoring` | `ScoringResult`, `Yaku`, `WinType`, `Limit` |
 | `game` | A match: hands in order, honba and sticks, `Game::step` with agents, the end |
 | `event` | `Event`: the match's log, one entry per thing that happened |
 | `agent` | `Agent`, `PlayerSlot`, `PlayerView` (what one seat may see) |

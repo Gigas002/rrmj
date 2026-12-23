@@ -346,7 +346,7 @@ assets/cheatsheet/<language>.toml        the rules cheatsheet
 - [x] 20.3 `--assets` and `language`; the release archive ships `assets/`.
 - [x] 20.4 The use cases' texts (`rrmj_app::text`) through `t!`.
 - [x] 20.5 The terminal's texts through `t!`; test: every key used exists, none is unused.
-- [ ] 20.6 The engine's wording (yaku, limits, recommendations) to `rrmj_app::text`.
+- [x] 20.6 The engine's wording (yaku, limits, recommendations) to `rrmj_app::text`.
 - [ ] 20.7 The rules cheatsheet to `assets/cheatsheet/en.toml`.
 - [ ] 20.8 From the audit (17.2): Easy builds hands; the table shows furiten.
 

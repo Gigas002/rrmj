@@ -47,9 +47,8 @@ fn pinfu_path_shows_sequences_and_wait() {
     let decomp = build_from_context(&ctx, 0, None);
     assert!(!decomp.groups.is_empty());
     assert_eq!(decomp.missing, vec![Tile::pin(2)]);
-    let lines = decomp.format_lines();
-    assert!(lines.iter().any(|line| line.contains("2m3m4m")));
-    assert!(lines.iter().any(|line| line.starts_with("Need +2p")));
+    let run = [Tile::man(2), Tile::man(3), Tile::man(4)];
+    assert!(decomp.groups.iter().any(|group| group.tiles == run));
 }
 
 #[test]
@@ -81,10 +80,4 @@ fn one_shanten_includes_suggested_discard() {
     );
     let decomp = build_from_context(&ctx, 1, Some(Tile::sou(9)));
     assert_eq!(decomp.suggested_discard, Some(Tile::sou(9)));
-    assert!(
-        decomp
-            .format_lines()
-            .first()
-            .is_some_and(|line| line.starts_with("Discard 9s"))
-    );
 }

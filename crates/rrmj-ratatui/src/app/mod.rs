@@ -285,7 +285,10 @@ impl App {
             && let Some(session) = self.session.as_ref()
         {
             let candidates = session.game().recommendations(session.human_seat(), 8);
-            self.overlay = Some(Overlay::Recommendations(Recommendations::new(candidates)));
+            self.overlay = Some(Overlay::Recommendations(Recommendations::new(
+                candidates,
+                self.names(),
+            )));
             return Ok(());
         }
 

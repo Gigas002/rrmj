@@ -374,7 +374,7 @@ impl App {
             .draw(&data, &self.settings.keybinds, theme, frame);
     }
     /// The seats' names in the hand the last event belongs to.
-    fn names(&self) -> SeatNames {
+    pub(super) fn names(&self) -> SeatNames {
         let shown = self.session.as_ref().map_or(0, Match::human_seat);
         SeatNames::new(self.dealer, shown)
     }

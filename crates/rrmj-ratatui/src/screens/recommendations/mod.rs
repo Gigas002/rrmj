@@ -19,6 +19,7 @@
 //! ```
 
 use ratatui::Frame;
+use rrmj_app::text::SeatNames;
 use rrmj_core::rules::Recommendation;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
@@ -47,14 +48,16 @@ pub enum Outcome {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Recommendations {
     candidates: Vec<Recommendation>,
+    names: SeatNames,
     scroll: usize,
 }
 
 impl Recommendations {
-    /// The list of `candidates`, scrolled to the top.
-    pub fn new(candidates: Vec<Recommendation>) -> Self {
+    /// The list of `candidates`, the seats called `names`, scrolled to the top.
+    pub fn new(candidates: Vec<Recommendation>, names: SeatNames) -> Self {
         Self {
             candidates,
+            names,
             scroll: 0,
         }
     }
@@ -64,13 +67,18 @@ impl Recommendations {
         &self.candidates
     }
 
+    /// The seats' names.
+    pub fn names(&self) -> SeatNames {
+        self.names
+    }
+
     /// The first line shown.
     pub fn scroll(&self) -> usize {
         self.scroll
     }
 
     fn scroll_by(&mut self, delta: isize) {
-        let last = view_model::lines(&self.candidates).len() - 1;
+        let last = view_model::lines(&self.candidates, self.names).len() - 1;
         self.scroll = self.scroll.saturating_add_signed(delta).min(last);
     }
 

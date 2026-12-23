@@ -61,7 +61,7 @@ pub use rules::{
     PathDecomposition, Recommendation, RulesConfig, RulesProfile, RulesProfileId, RulesRegistry,
     WinContext, WinTimingFlags, dora_tile, is_hand_dora, recommendations, sort_recommendations,
 };
-pub use scoring::{ScoringResult, WinType, Yaku};
+pub use scoring::{Limit, ScoringResult, WinType, Yaku};
 pub use state::{HandPhase, HandState, SEAT_COUNT};
 pub use tile::{Tile, TileIdentity, TileKind, standard_set};
 pub use wall::{DealResult, Wall};
