@@ -1,6 +1,7 @@
 use ratatui::crossterm::event::KeyCode;
 
 use super::*;
+use crate::app::Screen;
 use crate::app::tests::{app_in, press};
 use crate::screens::scenarios::Source;
 
