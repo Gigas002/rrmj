@@ -345,7 +345,7 @@ impl App {
             menu: &menu,
             pending: self.is_human_pending(),
             timer: self.human_decision_timer_label(),
-            aka_dora: self.settings.rules_config().aka_dora,
+            aka_dora: session.game().config().aka_dora,
             message: &self.status,
         };
         self.table
