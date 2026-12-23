@@ -249,25 +249,26 @@ impl App {
             return self.handle_dialog(key);
         }
 
-        let action = self.settings.keybinds.action_for(&key);
-        if matches!(action, Some(BindAction::Help)) {
+        // A forward lookup, in this order: a key bound to two of these always does the first.
+        let pressed = |action| {
+            let key = Key::new(key.code, key.modifiers);
+            self.settings.keybinds.pressed(key, action)
+        };
+        if pressed(BindAction::Help) {
             self.reference = Some(Reference::Help(Help::new(self.help_context())));
             return Ok(());
         }
-        let rules_hotkey = matches!(action, Some(BindAction::RulesReference))
-            || rules::is_y(Key::new(key.code, key.modifiers));
+        let rules_hotkey =
+            pressed(BindAction::RulesReference) || rules::is_y(Key::new(key.code, key.modifiers));
         if rules_hotkey {
             self.reference = Some(Reference::Rules(Rules::default()));
             return Ok(());
         }
-        if matches!(action, Some(BindAction::Scores))
-            && self.screen == Screen::Table
-            && self.overlay.is_none()
-        {
+        if pressed(BindAction::Scores) && self.screen == Screen::Table && self.overlay.is_none() {
             self.overlay = Some(Overlay::Scores(Scores));
             return Ok(());
         }
-        if matches!(action, Some(BindAction::Recommendations))
+        if pressed(BindAction::Recommendations)
             && self.is_human_pending()
             && self.overlay.is_none()
             && let Some(session) = self.session.as_ref()

@@ -8,7 +8,7 @@ fn every_binding_then_the_screen_under_it() {
         menu.lines[0],
         HelpLine::Text("Keybind help — press h or Esc to close".into())
     );
-    assert_eq!(menu.lines.len(), 2 + keys.entries().len());
+    assert_eq!(menu.lines.len(), 2 + BINDINGS.len());
 
     let table = build(&Help::new(Context::Table), &keys);
     assert!(

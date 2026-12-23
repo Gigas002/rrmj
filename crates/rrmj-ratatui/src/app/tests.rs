@@ -106,3 +106,18 @@ fn the_help_knows_the_screen_under_it_and_y_opens_the_rules() {
     press(&mut app, KeyCode::Char('y'));
     assert!(app.reference.is_none());
 }
+
+/// The keys were looked up in a map from key to action, built from a hash map: which of two
+/// actions on one key answered changed from start to start.
+#[test]
+fn two_actions_on_one_key_always_do_the_same() {
+    let dir = tempfile::tempdir().unwrap();
+    let text = "[overlay]\nscores = \"h\"\nrecommendations = \"h\"\nrules = \"h\"";
+    for _ in 0..20 {
+        let mut app = app_with_match(dir.path());
+        app.settings.keybinds =
+            crate::ui::input::Keybinds::parse(text, "keybinds.toml".as_ref()).unwrap();
+        press(&mut app, KeyCode::Char('h'));
+        assert!(matches!(app.reference, Some(Reference::Help(_))));
+    }
+}

@@ -2,7 +2,7 @@
 //! [`super::view`].
 
 use super::{Context, Help};
-use crate::ui::input::{BindAction, Keybinds, action_label, format_chord};
+use crate::ui::input::{BINDINGS, BindAction, Binding, Keybinds, format_chord};
 
 #[cfg(test)]
 mod tests;
@@ -25,12 +25,9 @@ pub struct HelpVm {
     pub lines: Vec<HelpLine>,
 }
 
-fn binding(keys: &Keybinds, action: BindAction) -> HelpLine {
-    HelpLine::Text(format!(
-        "{:28} {}",
-        action_label(action),
-        format_chord(keys.chord(action))
-    ))
+fn line(keys: &Keybinds, binding: &Binding) -> HelpLine {
+    let key = format_chord(keys.chord(binding.action));
+    HelpLine::Text(format!("{:28} {key}", binding.label))
 }
 
 fn section(lines: &mut Vec<HelpLine>, heading: &str) {
@@ -49,20 +46,20 @@ pub fn build(help: &Help, keys: &Keybinds) -> HelpVm {
         )),
         HelpLine::Blank,
     ];
-    lines.extend(
-        keys.entries()
-            .into_iter()
-            .map(|(action, _)| binding(keys, action)),
-    );
+    lines.extend(BINDINGS.iter().map(|b| line(keys, b)));
+    let binding = |action| {
+        let of_action = BINDINGS.iter().find(|b| b.action == action);
+        of_action.map_or(HelpLine::Blank, |b| line(keys, b))
+    };
     match help.context() {
         Context::Menu => {}
         Context::Table => {
             section(&mut lines, "At the table");
-            lines.push(binding(keys, BindAction::Back));
+            lines.push(binding(BindAction::Back));
             lines.push(text(
                 "  Pause menu: resume, save game, return to main menu, quit",
             ));
-            lines.push(binding(keys, BindAction::MainMenu));
+            lines.push(binding(BindAction::MainMenu));
             lines.push(text(
                 "  Return to main menu without saving (use pause menu to save)",
             ));
@@ -84,7 +81,7 @@ pub fn build(help: &Help, keys: &Keybinds) -> HelpVm {
                 BindAction::TileNext,
                 BindAction::MenuCycle,
             ] {
-                lines.push(binding(keys, action));
+                lines.push(binding(action));
             }
             lines.extend([
                 text("  Space — play / pause auto-step"),

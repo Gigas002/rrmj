@@ -1,10 +1,10 @@
 use std::io::Write;
 
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ratatui::crossterm::event::{KeyCode, KeyModifiers};
 use tempfile::NamedTempFile;
 
 use crate::ui::input::key::{BindAction, KeyChord, parse_key_spec};
-use crate::ui::input::keybinds::{Keybinds, format_chord};
+use crate::ui::input::keybinds::{BINDINGS, Keybinds, format_chord};
 
 #[test]
 fn default_map_is_complete() {
@@ -13,7 +13,9 @@ fn default_map_is_complete() {
         binds.chord(BindAction::Help),
         KeyChord::new(KeyCode::Char('h'), KeyModifiers::empty())
     );
-    assert!(binds.entries().len() >= 20);
+    for binding in BINDINGS {
+        binds.chord(binding.action); // panics without one
+    }
     assert_eq!(
         binds.chord(BindAction::MainMenu),
         KeyChord::new(KeyCode::Char('m'), KeyModifiers::empty())
@@ -52,9 +54,7 @@ unknown_action = "x"
 #[test]
 fn enter_binds_multiple_activate_actions() {
     let binds = Keybinds::default_map();
-    let enter = KeyEvent::new(KeyCode::Enter, KeyModifiers::empty());
-    assert!(binds.action_for(&enter).is_some());
-    let enter = KeyChord::new(enter.code, enter.modifiers);
+    let enter = KeyChord::new(KeyCode::Enter, KeyModifiers::NONE);
     assert!(binds.pressed(enter, BindAction::MenuSelect));
     assert!(binds.pressed(enter, BindAction::Confirm));
     assert!(binds.pressed(enter, BindAction::Continue));
@@ -100,4 +100,23 @@ fn the_space_key_is_named() {
         format_chord(KeyChord::new(KeyCode::Char(' '), KeyModifiers::CONTROL)),
         "Ctrl+Space"
     );
+}
+
+/// A capital, a sign typed with Shift (as Windows reports it) and Shift+Tab could be bound
+/// but never pressed: the terminal spells them otherwise than the file.
+#[test]
+fn a_key_matches_however_the_terminal_spells_it() {
+    let bound = |spec: &str, code, modifiers| {
+        let text = format!("[global]\nhelp = \"{spec}\"");
+        let keys = Keybinds::parse(&text, "keybinds.toml".as_ref()).unwrap();
+        keys.pressed(KeyChord::new(code, modifiers), BindAction::Help)
+    };
+    let (none, shift) = (KeyModifiers::NONE, KeyModifiers::SHIFT);
+    assert!(bound("shift+h", KeyCode::Char('H'), shift));
+    assert!(bound("shift+h", KeyCode::Char('H'), none));
+    assert!(!bound("h", KeyCode::Char('H'), shift));
+    assert!(bound("?", KeyCode::Char('?'), shift));
+    assert!(bound("shift+tab", KeyCode::BackTab, shift));
+    assert!(!bound("tab", KeyCode::BackTab, shift));
+    assert!(bound("ж", KeyCode::Char('ж'), none));
 }

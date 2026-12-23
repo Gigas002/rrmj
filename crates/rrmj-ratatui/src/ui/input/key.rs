@@ -47,6 +47,33 @@ impl KeyChord {
     pub const fn new(code: KeyCode, modifiers: KeyModifiers) -> Self {
         Self { code, modifiers }
     }
+
+    /// The one spelling of a key terminals report in several ways: a capital is its letter
+    /// with Shift, Shift says nothing about a sign (`?`), and `BackTab` is Shift+Tab.
+    pub fn normalized(self) -> Self {
+        let Self {
+            mut code,
+            mut modifiers,
+        } = self;
+        match code {
+            KeyCode::BackTab => {
+                code = KeyCode::Tab;
+                modifiers |= KeyModifiers::SHIFT;
+            }
+            KeyCode::Char(c) if c.is_uppercase() => {
+                let mut lower = c.to_lowercase();
+                if let (Some(c), None) = (lower.next(), lower.next()) {
+                    code = KeyCode::Char(c);
+                }
+                modifiers |= KeyModifiers::SHIFT;
+            }
+            KeyCode::Char(c) if !c.is_alphabetic() && c != ' ' => {
+                modifiers -= KeyModifiers::SHIFT;
+            }
+            _ => {}
+        }
+        Self { code, modifiers }
+    }
 }
 
 pub fn parse_key_spec(spec: &str) -> Result<KeyChord, String> {
@@ -99,10 +126,12 @@ fn parse_key_code(spec: &str) -> Result<KeyCode, String> {
         "pagedown" => Ok(KeyCode::PageDown),
         "home" => Ok(KeyCode::Home),
         "end" => Ok(KeyCode::End),
-        s if s.len() == 1 => {
-            let ch = s.chars().next().expect("single char");
-            Ok(KeyCode::Char(ch))
+        other => {
+            let mut chars = other.chars();
+            match (chars.next(), chars.next()) {
+                (Some(c), None) => Ok(KeyCode::Char(c)),
+                _ => Err(format!("unknown key '{other}'")),
+            }
         }
-        other => Err(format!("unknown key '{other}'")),
     }
 }

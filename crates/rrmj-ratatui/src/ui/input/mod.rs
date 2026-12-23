@@ -13,7 +13,7 @@ use std::time::Duration;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 pub use key::{BindAction, KeyChord};
-pub use keybinds::{Keybinds, action_label, format_chord};
+pub use keybinds::{BINDINGS, Binding, Keybinds, format_chord};
 
 #[cfg(test)]
 mod tests;

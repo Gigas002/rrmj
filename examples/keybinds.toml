@@ -16,8 +16,10 @@
 #                          pageup, pagedown, home, backspace
 #   Chords (modifiers+)  — ctrl+q, alt+enter, shift+tab
 #
-# Each physical key maps to one action. Duplicate chords in one file: last
-# wins. Unknown action names cause a parse error at startup.
+# One key may do several things on different screens. Where two actions of the same
+# screen share a key, the same one always answers: help, rules, scores and
+# recommendations come before the table's own keys. Unknown action names cause a parse
+# error at startup. A capital letter is written with shift: shift+q.
 #
 # Rules overlay: `y` also opens/closes the rules reference (hard-coded alternate
 # to overlay.rules); scrolling uses Up/Down while the overlay is open.
