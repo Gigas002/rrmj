@@ -439,3 +439,14 @@ function); generated functions (a generator to maintain).
 accepted: it is the official implementation, active, without an advisory, for a syntax that
 doesn't change. **Alternatives**: `fluent-templates` (current, but the same `fluent-bundle`
 underneath with a second loader). **Revisit**: if it is archived or gets an advisory.
+
+## 2026-12-23 Assets stay outside the program
+
+**Decision** (the user): the game reads its assets when it starts, from `--assets DIR` or
+else `assets/` beside the program, and nothing is compiled in. One crate, `rrmj-assets`,
+finds, reads and checks them; its tool (`check`, `build`) is behind the feature `tool`, so
+the game doesn't take `clap` through it. **Why**: a text or a translation can be changed
+without building anything, and the GUI's art will be too large to compile in. **Cost**:
+`cargo install` alone gives a program without its assets, and a release or a package ships
+both. **Alternatives**: built in, with a folder that overrides single files (two sources to
+load); built in only; a loader and a builder in two crates.

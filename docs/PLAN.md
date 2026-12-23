@@ -89,6 +89,7 @@ from step R.8 on, with no exceptions; the `crates` gate keeps it so.
 | rrmj-app | `playback/` | `Playback`: a finished recording stepped through, autoplay on the clock |
 | rrmj-app | `text/` | Wording every frontend shows: events, hand outcomes, seat, difficulty and timer labels |
 | rrmj-i18n | `texts/` `arg/` `error/` | `Texts`: one language's messages, checked, English behind it; `t!` |
+| rrmj-assets | `assets/` `check/` `ship/` | `Assets`: the folder, its languages and texts; everything wrong in it; the files a release ships. The tool `rrmj-assets` |
 | rrmj-ratatui-ui | `tokens/` | `Theme` (the palettes) and `Tone`: the one place the look is set |
 | rrmj-ratatui-ui | `atoms/` | `tile`, `hint`, `menu_item`, `field`, `badge`, `meter`, `text_input`, `label` |
 | rrmj-ratatui-ui | `molecules/` | `dialog`, `flow`, `hints`, `tile_row`, `form`, `scroll_view` |
@@ -338,7 +339,7 @@ assets/cheatsheet/<language>.toml        the rules cheatsheet
 ```
 
 - [x] 20.1 `rrmj-i18n`: Fluent texts, `t!`, one language with English behind it; no IO.
-- [ ] 20.2 `rrmj-assets`: finds and reads `assets/`; the tool's `check` and `build`.
+- [x] 20.2 `rrmj-assets`: finds and reads `assets/`; the tool's `check` and `build`.
 - [ ] 20.3 `--assets` and `language`; the release archive ships `assets/`.
 - [ ] 20.4 The use cases' texts (`rrmj_app::text`) through `t!`.
 - [ ] 20.5 The terminal's texts through `t!`; test: every key used exists, none is unused.

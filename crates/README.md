@@ -16,6 +16,7 @@ A crate is named `rrmj-<layer>`, and a design system or a frontend after its UI 
 | `rrmj-core` | Domain: the rules engine, its types and state; no IO |
 | `rrmj-app` | Use cases: what every frontend does with the engine, and the ports |
 | `rrmj-i18n` | The texts a player reads: Fluent, no IO |
+| `rrmj-assets` | The assets folder: found, read, checked; and the tool that ships it |
 | `rrmj-<toolkit>-ui` | Design system: one UI toolkit's look and reusable widgets, from plain values |
 | `rrmj-<toolkit>` | Frontend: a binary on that toolkit |
 
@@ -38,11 +39,13 @@ flowchart TD
     app[rrmj-app: use cases, ports]
     core[rrmj-core: domain, no IO]
     i18n[rrmj-i18n: texts, no IO]
+    assets[rrmj-assets: the assets folder, and its tool]
 
     ratatui_frontend --> app
     ratatui_frontend --> core
     ratatui_frontend --> ratatui_ui
     app --> core
+    assets --> i18n
 ```
 
 ## The rules
@@ -52,6 +55,7 @@ flowchart TD
 | ----- | ---------- | -------------- | ----------------------- |
 | `rrmj-core` | | `serde_json` | |
 | `rrmj-i18n` | | | `fluent-bundle` |
+| `rrmj-assets` | `rrmj-i18n` | | `clap` |
 | `rrmj-app` | `rrmj-core` | | `serde_json` |
 | `rrmj-ratatui-ui` | | | `ratatui` |
 | `rrmj-ratatui` | `rrmj-app`, `rrmj-core`, `rrmj-ratatui-ui` | | `clap`, `ratatui`, `toml`, `tracing-subscriber` |
@@ -77,6 +81,7 @@ flowchart TD
 | The rules engine: tiles, the wall, hands and calls, the rules profiles (yaku, fu, payments), match flow and its event log, agents and the AI, the recording's data model (snapshots, validation, restore, playback) | `rrmj-core` | anything with IO, a clock, a file format or UI |
 | Use cases: a match in play (seats, CPU pacing, decision timers, saving), resuming a save or a scenario, replay playback, the recordings library and scenario packs (IO on the directories it is given), the recordings' JSON format, the game preferences and their presets, the wording every frontend shares (event and outcome reports, labels); the ports (`Clock`) | `rrmj-app` | the core, the frontends (they call it) |
 | Texts by key: Fluent, the language in use, the fallback to English, `t!` | `rrmj-i18n` | anything that reads a file (its `repo-texts` feature, for tests, is the exception) |
+| `assets/`: where it is, its files' formats, checking them, what a release ships | `rrmj-assets` | the use cases, the design systems |
 | The terminal's look (tokens: the themes; atoms; molecules), no domain logic | `rrmj-ratatui-ui` | it never sees `rrmj-core` or `rrmj-app` |
 | The terminal frontend: the command line, config, settings, keybinds, logging, the loop and input, its screens, its widgets that know the domain | `rrmj-ratatui` | the core, the use cases, the design system |
 

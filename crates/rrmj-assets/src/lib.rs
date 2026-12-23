@@ -1,0 +1,29 @@
+//! rrmj's assets: the files a frontend reads when it starts, kept outside the program in an
+//! `assets/` folder.
+//!
+//! ```text
+//! assets/locales/<language>/*.ftl   the texts (Fluent)
+//! ```
+//!
+//! [`Assets`] finds the folder and reads from it; every error names the file. [`check`]
+//! reads all of it as a game would, and [`ship`] writes the checked files to a new folder:
+//! the tool `rrmj-assets` is these two on a command line (feature `tool`).
+//!
+//! ```no_run
+//! use rrmj_assets::Assets;
+//!
+//! // The folder the player named, or else `assets/` beside the program.
+//! let assets = Assets::find(None)?;
+//! rrmj_i18n::install(assets.texts("en")?);
+//! # Ok::<(), rrmj_assets::Error>(())
+//! ```
+
+mod assets;
+mod check;
+mod error;
+mod ship;
+
+pub use assets::Assets;
+pub use check::{LanguageReport, check};
+pub use error::Error;
+pub use ship::ship;
