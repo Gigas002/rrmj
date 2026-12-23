@@ -375,7 +375,7 @@ assets/media/seats/*.svg              default East/South/West/North seat emblems
 - [x] 21.1 Plan, crate rules (`crates/README.md`), and decisions (`docs/DECISIONS.md`).
 - [x] 21.2 SVG tile set (all 38 tiles + back) and default seat crests under `assets/media/`,
   recognized, validated, and shipped by `rrmj-assets`.
-- [ ] 21.3 `rrmj-bevy-infra`: media & pack catalog (`pack.toml` discovery and override
+- [x] 21.3 `rrmj-bevy-infra`: media & pack catalog (`pack.toml` discovery and override
   resolution for tiles, portraits/avatars, backgrounds, fonts), SVG rasterizer (`resvg`)
   and PNG loader into Bevy `Image` handles; headless unit tests.
 - [ ] 21.4 `rrmj-bevy-ui`: Traditional Riichi Parlour design system (`tokens/`, `atoms/`,
