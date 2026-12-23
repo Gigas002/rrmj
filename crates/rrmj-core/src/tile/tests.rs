@@ -1,3 +1,4 @@
+use crate::tile::TileKind;
 use std::str::FromStr;
 
 use super::{Dragon, Suit, Tile, Wind, standard_set};
@@ -55,4 +56,13 @@ fn invalid_tile_strings_are_rejected() {
     assert!(Tile::from_str("3mr").is_err());
     assert!(Tile::from_str("wd").is_ok());
     assert!(Tile::from_str("wdr").is_err());
+}
+
+#[test]
+fn faces_are_indexed_in_sort_order() {
+    let all: Vec<TileKind> = TileKind::all().collect();
+    assert_eq!(all.len(), TileKind::COUNT);
+    assert!(all.is_sorted());
+    let indices: Vec<usize> = all.iter().map(|kind| kind.index()).collect();
+    assert_eq!(indices, (0..TileKind::COUNT).collect::<Vec<_>>());
 }

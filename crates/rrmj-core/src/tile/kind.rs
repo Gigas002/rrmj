@@ -115,6 +115,31 @@ pub enum TileKind {
 }
 
 impl TileKind {
+    /// How many faces there are.
+    pub const COUNT: usize = 34;
+
+    /// Every face, in sort order (the order of [`TileKind::index`]).
+    pub fn all() -> impl Iterator<Item = Self> {
+        (1..=9)
+            .map(Self::Man)
+            .chain((1..=9).map(Self::Pin))
+            .chain((1..=9).map(Self::Sou))
+            .chain(Wind::ALL.map(Self::Wind))
+            .chain(Dragon::ALL.map(Self::Dragon))
+    }
+
+    /// Its place in sort order, 0 to 33: man 1-9, pin 1-9, sou 1-9, winds, dragons. For
+    /// counting tiles in an array.
+    pub const fn index(self) -> usize {
+        match self {
+            Self::Man(rank) => rank as usize - 1,
+            Self::Pin(rank) => 9 + rank as usize - 1,
+            Self::Sou(rank) => 18 + rank as usize - 1,
+            Self::Wind(wind) => 27 + wind as usize,
+            Self::Dragon(dragon) => 31 + dragon as usize,
+        }
+    }
+
     /// Its suit, for a numbered tile.
     pub fn suit(self) -> Option<Suit> {
         match self {

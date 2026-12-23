@@ -1,10 +1,5 @@
 use crate::agent::PlayerView;
-use crate::tile::{Tile, TileIdentity};
-
-use super::shanten::kind_index;
-
-/// How many tile kinds there are ([`kind_index`]).
-pub(crate) const KINDS: usize = 34;
+use crate::tile::{Tile, TileIdentity, TileKind};
 
 /// Every tile `view` shows: its own hand, every river, every meld.
 fn visible_tiles(view: &PlayerView) -> impl Iterator<Item = Tile> + '_ {
@@ -16,10 +11,10 @@ fn visible_tiles(view: &PlayerView) -> impl Iterator<Item = Tile> + '_ {
 }
 
 /// Copies of each kind not yet visible on the table or in the concealed hand.
-pub(crate) fn remaining_by_kind(view: &PlayerView) -> [u8; KINDS] {
-    let mut remaining = [4u8; KINDS];
+pub(crate) fn remaining_by_kind(view: &PlayerView) -> [u8; TileKind::COUNT] {
+    let mut remaining = [4u8; TileKind::COUNT];
     for tile in visible_tiles(view) {
-        let left = &mut remaining[kind_index(tile)];
+        let left = &mut remaining[tile.kind().index()];
         *left = left.saturating_sub(1);
     }
     remaining

@@ -3,10 +3,10 @@ use rand::seq::SliceRandom;
 use rand::{RngExt, SeedableRng};
 
 use super::*;
-use crate::ai::efficiency::KINDS;
 use crate::game::Game;
 use crate::hand::{Concealed, Meld};
 use crate::rules::RulesConfig;
+use crate::tile::Tile;
 
 fn hand(spec: &str, melds: Vec<Meld>) -> Hand {
     let tiles = spec
@@ -155,10 +155,9 @@ fn random_hands_agree_with_the_plain_search() {
     for round in 0..120 {
         let melds = rng.random_range(0..=3_usize);
         let kinds = [34, 34, 18, 9][round % 4];
-        let mut pool: Vec<Tile> = all_kinds()
-            .into_iter()
+        let mut pool: Vec<Tile> = TileKind::all()
             .take(kinds)
-            .flat_map(|tile| [tile; 4])
+            .flat_map(|kind| [Tile::new(kind, false); 4])
             .collect();
         pool.shuffle(&mut rng);
         let len = 13 - 3 * melds + round / 4 % 2;
@@ -180,21 +179,4 @@ fn random_hands_agree_with_the_plain_search() {
             );
         }
     }
-}
-
-/// One tile of each kind, in [`kind_index`] order.
-fn all_kinds() -> Vec<Tile> {
-    let suits = crate::tile::Suit::ALL
-        .into_iter()
-        .flat_map(|suit| (1..=9).map(move |rank| Tile::numbered(suit, rank)));
-    suits
-        .chain(Wind::ALL.map(Tile::wind))
-        .chain(Dragon::ALL.map(Tile::dragon))
-        .collect()
-}
-
-#[test]
-fn kinds_are_indexed_in_order() {
-    let indices: Vec<usize> = all_kinds().into_iter().map(kind_index).collect();
-    assert_eq!(indices, (0..KINDS).collect::<Vec<_>>());
 }

@@ -11,26 +11,17 @@ use std::ops::Range;
 
 use crate::agent::PlayerView;
 use crate::hand::Hand;
-use crate::tile::{Dragon, Tile, TileKind, Wind};
+use crate::tile::TileKind;
 
-use super::efficiency::{KINDS, remaining_by_kind};
+use super::efficiency::remaining_by_kind;
+
+const KINDS: usize = TileKind::COUNT;
 
 /// The kinds of each group: the three suits, then the honors.
 const GROUPS: [Range<usize>; 4] = [0..9, 9..18, 18..27, 27..34];
 
 /// The kinds kokushi needs.
 const TERMINALS_AND_HONORS: [usize; 13] = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
-
-/// Tile kinds 0..34: man 1–9, pin 1–9, sou 1–9, winds E S W N, dragons W G R.
-pub(crate) fn kind_index(tile: Tile) -> usize {
-    match tile.kind() {
-        TileKind::Man(rank) => usize::from(rank - 1),
-        TileKind::Pin(rank) => 9 + usize::from(rank - 1),
-        TileKind::Sou(rank) => 18 + usize::from(rank - 1),
-        TileKind::Wind(wind) => 27 + Wind::ALL.iter().position(|w| *w == wind).unwrap_or(0),
-        TileKind::Dragon(dragon) => 31 + Dragon::ALL.iter().position(|d| *d == dragon).unwrap_or(0),
-    }
-}
 
 /// Shanten: `-1` = complete hand, `0` = tenpai, `n` = n tiles from tenpai.
 ///
@@ -122,7 +113,7 @@ impl Shape {
     fn new(hand: &Hand) -> Self {
         let mut counts = [0; KINDS];
         for &tile in hand.concealed().tiles() {
-            counts[kind_index(tile)] += 1;
+            counts[tile.kind().index()] += 1;
         }
         Self {
             counts,
