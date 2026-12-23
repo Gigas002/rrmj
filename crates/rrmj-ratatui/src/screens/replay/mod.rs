@@ -18,7 +18,6 @@
 use std::time::Duration;
 
 use ratatui::Frame;
-use ratatui::crossterm::event::KeyCode;
 use rrmj_app::text::describe_event;
 use rrmj_app::{Playback, RecordingEntry};
 use rrmj_ratatui_ui::tokens::theme::Theme;
@@ -34,7 +33,7 @@ pub mod view_model;
 const VISIBLE: usize = 12;
 
 /// Log lines a page key scrolls.
-const PAGE: isize = 8;
+const PAGE: usize = 8;
 
 /// What a key did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -148,9 +147,9 @@ impl Replay {
         Ok(())
     }
 
-    /// Handles `key` at `now`: Space plays or pauses, the tile keys step, Home and End go
-    /// to either end, `n` and `b` to the next or previous hand, the cycle key and `1`-`4`
-    /// change the seat, the menu and page keys scroll the log, Esc goes back.
+    /// Handles `key` at `now`: the replay keys play or pause, go to either end or to the
+    /// next or previous hand and pick the seat, the tile keys step, the cycle key takes the
+    /// next seat, the scroll keys scroll the log, Esc goes back.
     ///
     /// # Errors
     ///
@@ -167,12 +166,12 @@ impl Replay {
         if keys.pressed(key, BindAction::Quit) {
             return Ok(Outcome::Quit);
         }
-        if key.code == KeyCode::Char(' ') {
+        if keys.pressed(key, BindAction::PlayPause) {
             self.playback.toggle(now);
             return Ok(Outcome::Stay);
         }
-        if let KeyCode::Char(seat @ '1'..='4') = key.code {
-            self.view_seat = usize::from(seat as u8 - b'1');
+        if let Some(seat) = (0..4).find(|seat| keys.pressed(key, BindAction::ViewSeat(*seat))) {
+            self.view_seat = seat;
             return Ok(Outcome::Stay);
         }
         if keys.pressed(key, BindAction::TilePrev) {
@@ -181,20 +180,16 @@ impl Replay {
             self.playback.step_forward()?;
         } else if keys.pressed(key, BindAction::MenuCycle) {
             self.view_seat = (self.view_seat + 1) % 4;
-        } else if keys.pressed(key, BindAction::MenuUp) {
-            self.scroll_by(-1);
-        } else if keys.pressed(key, BindAction::MenuDown) {
-            self.scroll_by(1);
+        } else if keys.pressed(key, BindAction::ReplayStart) {
+            self.playback.seek_start()?;
+        } else if keys.pressed(key, BindAction::ReplayEnd) {
+            self.playback.seek_end()?;
+        } else if keys.pressed(key, BindAction::NextHand) {
+            self.playback.seek_next_hand()?;
+        } else if keys.pressed(key, BindAction::PreviousHand) {
+            self.playback.seek_prev_hand()?;
         } else {
-            match key.code {
-                KeyCode::Home => self.playback.seek_start()?,
-                KeyCode::End => self.playback.seek_end()?,
-                KeyCode::Char('n') => self.playback.seek_next_hand()?,
-                KeyCode::Char('b') => self.playback.seek_prev_hand()?,
-                KeyCode::PageUp => self.scroll_by(-PAGE),
-                KeyCode::PageDown => self.scroll_by(PAGE),
-                _ => {}
-            }
+            self.scroll_by(keys.scrolls(key, PAGE));
         }
         self.follow_cursor();
         Ok(Outcome::Stay)

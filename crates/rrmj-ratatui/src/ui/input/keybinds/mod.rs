@@ -216,6 +216,118 @@ pub const BINDINGS: &[Binding] = &[
         default: "e",
         label: "Win path recommendations",
     },
+    Binding {
+        action: BindAction::RulesAlternate,
+        section: "overlay",
+        name: "rules_alternate",
+        default: "y",
+        label: "Rules, second key",
+    },
+    Binding {
+        action: BindAction::ScrollUp,
+        section: "overlay",
+        name: "scroll_up",
+        default: "up",
+        label: "Scroll up",
+    },
+    Binding {
+        action: BindAction::ScrollDown,
+        section: "overlay",
+        name: "scroll_down",
+        default: "down",
+        label: "Scroll down",
+    },
+    Binding {
+        action: BindAction::PageUp,
+        section: "overlay",
+        name: "page_up",
+        default: "pageup",
+        label: "Scroll a page up",
+    },
+    Binding {
+        action: BindAction::PageDown,
+        section: "overlay",
+        name: "page_down",
+        default: "pagedown",
+        label: "Scroll a page down",
+    },
+    Binding {
+        action: BindAction::PlayPause,
+        section: "replay",
+        name: "play_pause",
+        default: "space",
+        label: "Play / pause",
+    },
+    Binding {
+        action: BindAction::ReplayStart,
+        section: "replay",
+        name: "start",
+        default: "home",
+        label: "To the start",
+    },
+    Binding {
+        action: BindAction::ReplayEnd,
+        section: "replay",
+        name: "end",
+        default: "end",
+        label: "To the end",
+    },
+    Binding {
+        action: BindAction::NextHand,
+        section: "replay",
+        name: "next_hand",
+        default: "n",
+        label: "Next hand",
+    },
+    Binding {
+        action: BindAction::PreviousHand,
+        section: "replay",
+        name: "previous_hand",
+        default: "b",
+        label: "Previous hand",
+    },
+    Binding {
+        action: BindAction::ViewSeat(0),
+        section: "replay",
+        name: "view_seat_1",
+        default: "1",
+        label: "View seat 1",
+    },
+    Binding {
+        action: BindAction::ViewSeat(1),
+        section: "replay",
+        name: "view_seat_2",
+        default: "2",
+        label: "View seat 2",
+    },
+    Binding {
+        action: BindAction::ViewSeat(2),
+        section: "replay",
+        name: "view_seat_3",
+        default: "3",
+        label: "View seat 3",
+    },
+    Binding {
+        action: BindAction::ViewSeat(3),
+        section: "replay",
+        name: "view_seat_4",
+        default: "4",
+        label: "View seat 4",
+    },
+    Binding {
+        action: BindAction::FilterScenarios,
+        section: "scenarios",
+        name: "filter",
+        default: "f",
+        label: "Next tag filter",
+    },
+    Binding {
+        action: BindAction::ImportScenario,
+        section: "scenarios",
+        name: "import",
+        default: "i",
+        label: "Import from a path",
+    },
 ];
 
 /// The key bound to each action.
@@ -307,6 +419,21 @@ impl Keybinds {
     /// actions share answers for each of them.
     pub fn pressed(&self, key: KeyChord, action: BindAction) -> bool {
         self.chord(action).normalized() == key.normalized()
+    }
+
+    /// How many lines `key` scrolls a text by, `page` for the page keys; none for any
+    /// other key.
+    pub fn scrolls(&self, key: KeyChord, page: usize) -> isize {
+        let page = page.cast_signed();
+        [
+            (BindAction::ScrollUp, -1),
+            (BindAction::ScrollDown, 1),
+            (BindAction::PageUp, -page),
+            (BindAction::PageDown, page),
+        ]
+        .into_iter()
+        .find(|(action, _)| self.pressed(key, *action))
+        .map_or(0, |(_, lines)| lines)
     }
 
     /// Whether `key` selects, confirms or continues: what Enter does by default.

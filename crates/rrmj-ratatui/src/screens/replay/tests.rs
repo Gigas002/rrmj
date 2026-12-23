@@ -1,4 +1,4 @@
-use ratatui::crossterm::event::KeyModifiers;
+use ratatui::crossterm::event::{KeyCode, KeyModifiers};
 use rrmj_app::{Playback, RecordingEntry};
 
 use super::*;
@@ -69,4 +69,21 @@ fn space_plays_and_the_clock_moves_it_on() {
     assert!(replay.playback().is_playing());
     replay.update(Duration::from_secs(1)).unwrap();
     assert!(replay.cursor_line() > 0, "a step was played");
+}
+
+#[test]
+fn the_replay_keys_are_the_bound_ones() {
+    let text = "[replay]\nend = \"x\"\nview_seat_3 = \"z\"";
+    let keys = Keybinds::parse(text, "keybinds.toml".as_ref()).unwrap();
+    let mut replay = replay();
+    let mut press = |code| {
+        let key = Key::new(code, KeyModifiers::NONE);
+        replay.key(key, &keys, Duration::ZERO).unwrap();
+        (replay.cursor_line(), replay.view_seat())
+    };
+    let seat = press(KeyCode::End).1;
+    assert_eq!(press(KeyCode::Char('3')), (0, seat), "no longer bound");
+    let (cursor, _) = press(KeyCode::Char('x'));
+    assert!(cursor > 0);
+    assert_eq!(press(KeyCode::Char('z')), (cursor, 2));
 }

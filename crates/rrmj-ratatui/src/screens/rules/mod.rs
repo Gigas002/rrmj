@@ -1,5 +1,5 @@
 //! The riichi cheatsheet, over any screen: yaku with examples, scoring, the point tables,
-//! the tiles. The arrows and page keys scroll; its key, `y` or Esc closes it.
+//! the tiles. The arrows and page keys scroll; either of its keys (`?`, `y`) or Esc closes it.
 //!
 //! This module is its state and what keys do; [`content`] is the cheatsheet,
 //! [`view_model`] reads both into plain values, [`view`] draws them.
@@ -16,7 +16,6 @@
 //! ```
 
 use ratatui::Frame;
-use ratatui::crossterm::event::{KeyCode, KeyModifiers};
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
 use crate::ui::input::{BindAction, Key, Keybinds};
@@ -45,9 +44,9 @@ pub struct Rules {
     scroll: usize,
 }
 
-/// Whether `key` is `y`, the cheatsheet's second key.
-pub fn is_y(key: Key) -> bool {
-    key.code == KeyCode::Char('y') && key.modifiers == KeyModifiers::NONE
+/// Whether `key` is one of the cheatsheet's two keys.
+pub fn is_its_key(key: Key, keys: &Keybinds) -> bool {
+    keys.pressed(key, BindAction::RulesReference) || keys.pressed(key, BindAction::RulesAlternate)
 }
 
 impl Rules {
@@ -56,33 +55,22 @@ impl Rules {
         self.scroll
     }
 
-    fn scroll_to(&mut self, line: usize) {
-        self.scroll = line.min(content::line_count().saturating_sub(1));
-    }
-
-    /// Handles `key`: its key, `y`, Esc or the quit key closes it; the arrows scroll a line
-    /// and the page keys a page.
+    /// Handles `key`: its key, either of its keys, Esc or the quit key closes it; the scroll keys
+    /// scroll a line or a page.
     pub fn key(&mut self, key: Key, keys: &Keybinds) -> Outcome {
-        let closes = [
-            BindAction::RulesReference,
-            BindAction::Back,
-            BindAction::Quit,
-        ];
-        if is_y(key) || closes.iter().any(|action| keys.pressed(key, *action)) {
+        let closes = [BindAction::Back, BindAction::Quit];
+        if is_its_key(key, keys) || closes.iter().any(|action| keys.pressed(key, *action)) {
             return Outcome::Close;
         }
-        match key.code {
-            KeyCode::Up => self.scroll_to(self.scroll.saturating_sub(1)),
-            KeyCode::Down => self.scroll_to(self.scroll + 1),
-            KeyCode::PageUp => self.scroll_to(self.scroll.saturating_sub(PAGE)),
-            KeyCode::PageDown => self.scroll_to(self.scroll + PAGE),
-            _ => {}
-        }
+        self.scroll = self
+            .scroll
+            .saturating_add_signed(keys.scrolls(key, PAGE))
+            .min(content::line_count().saturating_sub(1));
         Outcome::Stay
     }
 
     /// Draws the cheatsheet: its view model, built now, through its view.
-    pub fn draw(&self, theme: &Theme, frame: &mut Frame) {
-        view::draw(&view_model::build(self), theme, frame);
+    pub fn draw(&self, keys: &Keybinds, theme: &Theme, frame: &mut Frame) {
+        view::draw(&view_model::build(self, keys), theme, frame);
     }
 }

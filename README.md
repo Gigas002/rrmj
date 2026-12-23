@@ -38,10 +38,10 @@ or a value out of range, is an error that names the file, the line and the key.
 Nothing is logged unless `--log-file PATH` (or `log_file` in `config.toml`) names a file;
 the log is appended there at `log_level`, never shown on the terminal the game draws on.
 
-| File            | Purpose                                                                       |
-| --------------- | ----------------------------------------------------------------------------- |
-| `config.toml`   | Theme, rules profile, CPU difficulty, seat, timers, optional data directories |
-| `keybinds.toml` | Hotkey map (`global`, `menu`, `table`, `overlay` sections)                    |
+| File            | Purpose                                                                           |
+| --------------- | --------------------------------------------------------------------------------- |
+| `config.toml`   | Theme, rules profile, CPU difficulty, seat, timers, optional data directories     |
+| `keybinds.toml` | Hotkey map (`global`, `menu`, `table`, `overlay`, `replay`, `scenarios` sections) |
 
 Annotated examples: [examples/config.toml](examples/config.toml),
 [examples/keybinds.toml](examples/keybinds.toml). [examples/theme.toml](examples/theme.toml)

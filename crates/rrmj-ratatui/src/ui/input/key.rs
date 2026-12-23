@@ -34,6 +34,22 @@ pub enum BindAction {
     RulesReference,
     Scores,
     Recommendations,
+    RulesAlternate,
+    ScrollUp,
+    ScrollDown,
+    PageUp,
+    PageDown,
+    // replay
+    PlayPause,
+    ReplayStart,
+    ReplayEnd,
+    NextHand,
+    PreviousHand,
+    /// Look from a seat, by its index.
+    ViewSeat(usize),
+    // scenario lists
+    FilterScenarios,
+    ImportScenario,
 }
 
 /// A parsed key chord.

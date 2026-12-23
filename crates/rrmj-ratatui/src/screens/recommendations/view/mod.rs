@@ -3,7 +3,9 @@
 
 use ratatui::Frame;
 use ratatui::text::{Line, Span};
-use rrmj_ratatui_ui::molecules::dialog::{Dialog, centered_percent};
+use rrmj_ratatui_ui::molecules::dialog::centered_percent;
+use rrmj_ratatui_ui::molecules::hints::Hints;
+use rrmj_ratatui_ui::molecules::scroll_view::ScrollView;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
 use super::view_model::{RecLine, RecommendationsVm};
@@ -24,13 +26,9 @@ fn line(line: &RecLine, theme: &Theme) -> Line<'static> {
 /// Draws `vm` in the middle of the frame.
 pub fn draw(vm: &RecommendationsVm, theme: &Theme, frame: &mut Frame) {
     let area = centered_percent(80, 70, frame.area());
-    let visible = usize::from(area.height.saturating_sub(2));
-    let lines: Vec<Line> = vm
-        .lines
-        .iter()
-        .skip(vm.scroll)
-        .take(visible)
-        .map(|l| line(l, theme))
-        .collect();
-    frame.render_widget(Dialog::new("Recommendations", lines, theme), area);
+    let width = usize::from(area.width.saturating_sub(2));
+    let lines: Vec<Line> = vm.lines.iter().map(|l| line(l, theme)).collect();
+    let list = ScrollView::new("Recommendations", lines, vm.scroll, theme)
+        .footer(Hints::new(&vm.hints, theme).line(Some(width)));
+    frame.render_widget(list, area);
 }

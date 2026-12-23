@@ -1,6 +1,6 @@
 //! Scenario packs: the player's (`scenarios_dir`), or in debug builds the repository's
-//! (`examples/scenarios`). Enter picks the seat and starts one; `f` cycles a tag filter;
-//! `i` imports one from a path; Esc goes back to the main menu.
+//! (`examples/scenarios`). Enter picks the seat and starts one; one key cycles a tag
+//! filter, another imports one from a path; Esc goes back to the main menu.
 //!
 //! This module is its state and what keys do; [`view_model`] reads it into plain values,
 //! [`view`] draws them.
@@ -8,17 +8,14 @@
 //! ```text
 //! ┌ Scenarios ─────────────────────────────────┐
 //! │ > [calls] Chi from the left — kamicha only │
-//! │   [yaku] Pinfu ron — ryanmen wait          │
-//! │                                            │
-//! │ [calls] f cycle tag filter  i import       │
+//! │   [calls] Pon on a dragon — any seat       │
 //! └────────────────────────────────────────────┘
-//!   Up/Down navigate  Enter select  Esc back  h help  ? rules
+//!   Up/Down navigate  Enter select  Esc back  f filter: calls  i import  h help  ? rules
 //! ```
 
 use std::path::PathBuf;
 
 use ratatui::Frame;
-use ratatui::crossterm::event::KeyCode;
 use rrmj_app::ScenarioEntry;
 use rrmj_app::scenarios;
 use rrmj_ratatui_ui::tokens::theme::Theme;
@@ -126,17 +123,16 @@ impl Scenarios {
         self.selected = 0;
     }
 
-    /// Handles `key`: the cursor moves, the filter cycles (`f`), a scenario is chosen,
-    /// an import asked for (`i`), the list closes (Esc, or Enter when nothing is shown),
+    /// Handles `key`: the cursor moves, the filter cycles, a scenario is chosen,
+    /// an import asked for, the list closes (Esc, or Enter when nothing is shown),
     /// or the player quits.
     pub fn key(&mut self, key: Key, keys: &Keybinds) -> Outcome {
-        match key.code {
-            KeyCode::Char('i') => return Outcome::Import,
-            KeyCode::Char('f') => {
-                self.cycle_filter();
-                return Outcome::Stay;
-            }
-            _ => {}
+        if keys.pressed(key, BindAction::ImportScenario) {
+            return Outcome::Import;
+        }
+        if keys.pressed(key, BindAction::FilterScenarios) {
+            self.cycle_filter();
+            return Outcome::Stay;
         }
         if keys.pressed(key, BindAction::Back) {
             return Outcome::Back;

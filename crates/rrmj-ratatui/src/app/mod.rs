@@ -208,7 +208,7 @@ impl App {
         match &self.reference {
             None => {}
             Some(Reference::Help(help)) => help.draw(keys, &theme, frame),
-            Some(Reference::Rules(rules)) => rules.draw(&theme, frame),
+            Some(Reference::Rules(rules)) => rules.draw(keys, &theme, frame),
         }
     }
 
@@ -258,9 +258,7 @@ impl App {
             self.reference = Some(Reference::Help(Help::new(self.help_context())));
             return Ok(());
         }
-        let rules_hotkey =
-            pressed(BindAction::RulesReference) || rules::is_y(Key::new(key.code, key.modifiers));
-        if rules_hotkey {
+        if rules::is_its_key(Key::new(key.code, key.modifiers), &self.settings.keybinds) {
             self.reference = Some(Reference::Rules(Rules::default()));
             return Ok(());
         }

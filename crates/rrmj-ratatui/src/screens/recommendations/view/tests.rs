@@ -17,7 +17,11 @@ fn the_list_starts_at_the_scroll() {
     let lines: Vec<RecLine> = (0..30)
         .map(|i| RecLine::Text(format!("line {i}")))
         .collect();
-    let rows = screen(&RecommendationsVm { lines, scroll: 5 });
+    let rows = screen(&RecommendationsVm {
+        lines,
+        scroll: 5,
+        hints: Vec::new(),
+    });
     let top = rows.iter().position(|r| r.contains('┌')).expect("a dialog");
     assert!(rows[top].contains("┌Recommendations"), "{rows:?}");
     assert!(rows[top + 1].contains("│line 5 "), "{rows:?}");

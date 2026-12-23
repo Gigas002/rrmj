@@ -21,10 +21,7 @@ fn each_way_to_win_has_a_numbered_heading() {
         vm.lines[0],
         RecLine::Title("Win path recommendations".into())
     );
-    assert_eq!(
-        vm.lines.last(),
-        Some(&RecLine::Hint("e / Esc to close  ↑↓ scroll".into()))
-    );
+    assert_eq!(vm.hints[2], Hint::new("e/Esc", "close"));
 }
 
 #[test]

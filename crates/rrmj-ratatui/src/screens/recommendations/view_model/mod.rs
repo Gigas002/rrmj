@@ -2,9 +2,11 @@
 //! [`super::view`].
 
 use rrmj_core::rules::Recommendation;
+use rrmj_ratatui_ui::atoms::hint::Hint;
 
 use super::Recommendations;
-use crate::ui::input::{BindAction, Keybinds, format_chord};
+use crate::ui::input::{BindAction, Keybinds};
+use crate::widgets::key_hints;
 
 #[cfg(test)]
 mod tests;
@@ -27,13 +29,15 @@ pub enum RecLine {
 /// What the list shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RecommendationsVm {
-    /// Every line, the closing hint last.
+    /// Every line.
     pub lines: Vec<RecLine>,
     /// The first line shown.
     pub scroll: usize,
+    /// How to scroll and close it.
+    pub hints: Vec<Hint>,
 }
 
-/// The lines for `candidates`, without the closing hint.
+/// The lines for `candidates`.
 pub fn lines(candidates: &[Recommendation]) -> Vec<RecLine> {
     let mut lines = vec![
         RecLine::Title("Win path recommendations".into()),
@@ -78,14 +82,13 @@ pub fn lines(candidates: &[Recommendation]) -> Vec<RecLine> {
 
 /// The list's view of `list`, naming `keys`' keys.
 pub fn build(list: &Recommendations, keys: &Keybinds) -> RecommendationsVm {
-    let mut lines = lines(list.candidates());
-    lines.push(RecLine::Hint(format!(
-        "{} / {} to close  ↑↓ scroll",
-        format_chord(keys.chord(BindAction::Recommendations)),
-        format_chord(keys.chord(BindAction::Back))
-    )));
     RecommendationsVm {
-        lines,
+        lines: lines(list.candidates()),
         scroll: list.scroll(),
+        hints: vec![
+            key_hints::pair(keys, BindAction::ScrollUp, BindAction::ScrollDown, "scroll"),
+            key_hints::pair(keys, BindAction::PageUp, BindAction::PageDown, "page"),
+            key_hints::pair(keys, BindAction::Recommendations, BindAction::Back, "close"),
+        ],
     }
 }

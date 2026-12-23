@@ -1,7 +1,7 @@
 //! A list of scenarios as plain values, read from its state; drawn by [`super::view`].
 
 use super::{Scenarios, Source};
-use crate::ui::input::Keybinds;
+use crate::ui::input::{BindAction, Keybinds};
 use crate::widgets::key_hints;
 use crate::widgets::menu_frame::{self, MenuLine};
 use crate::widgets::scenario_list;
@@ -25,8 +25,6 @@ pub fn build(list: &Scenarios, keys: &Keybinds) -> ScenariosVm {
                 MenuLine::Text("No scenarios found.".into()),
                 MenuLine::Hint(format!("Directory: {}", dir.display())),
                 MenuLine::Hint("Set scenarios_dir in config.toml or copy JSON packs there.".into()),
-                MenuLine::Blank,
-                MenuLine::Hint("i import from path  Enter or Esc to return".into()),
             ],
         ),
         #[cfg(feature = "debug-menu")]
@@ -35,16 +33,21 @@ pub fn build(list: &Scenarios, keys: &Keybinds) -> ScenariosVm {
             vec![
                 MenuLine::Text("No scenarios found.".into()),
                 MenuLine::Hint("Repo fixtures: examples/scenarios (debug build only)".into()),
-                MenuLine::Blank,
-                MenuLine::Hint("i import from path  Enter or Esc to return".into()),
             ],
         ),
     };
+    let filter = format!("filter: {}", list.filter().unwrap_or("all"));
+    let mut hints = key_hints::list(keys);
+    let own = [
+        key_hints::hint(keys, BindAction::FilterScenarios, &filter),
+        key_hints::hint(keys, BindAction::ImportScenario, "import"),
+    ];
+    hints.splice(3..3, own);
     ScenariosVm {
         frame: menu_frame::Props {
             title: title.into(),
-            lines: scenario_list::props(&list.shown(), list.selected(), list.filter(), empty),
-            hints: key_hints::list(keys),
+            lines: scenario_list::props(&list.shown(), list.selected(), empty),
+            hints,
         },
     }
 }

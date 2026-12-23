@@ -1,3 +1,5 @@
+use ratatui::crossterm::event::{KeyCode, KeyModifiers};
+
 use super::*;
 
 fn key(code: KeyCode) -> Key {

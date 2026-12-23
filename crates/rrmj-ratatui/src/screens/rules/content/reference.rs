@@ -48,7 +48,6 @@ pub(crate) fn reference_lines() -> Vec<CheatLine> {
 pub(crate) fn footer_lines() -> Vec<CheatLine> {
     vec![
         CheatLine::blank(),
-        CheatLine::footer("Press ? or Esc to close.  ↑↓ PgUp/PgDn scroll."),
         CheatLine::footer("Full rules: docs/RULES.md in the repository."),
     ]
 }

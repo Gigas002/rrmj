@@ -1,8 +1,12 @@
 //! The cheatsheet as plain values: its lines from the scroll on; drawn by
 //! [`super::view`].
 
+use rrmj_ratatui_ui::atoms::hint::Hint;
+
 use super::Rules;
 use super::content::{self, CheatLine};
+use crate::ui::input::{BindAction, Keybinds};
+use crate::widgets::key_hints;
 
 #[cfg(test)]
 mod tests;
@@ -14,12 +18,19 @@ pub struct RulesVm {
     pub lines: Vec<CheatLine>,
     /// The first line shown.
     pub scroll: usize,
+    /// How to scroll and close it.
+    pub hints: Vec<Hint>,
 }
 
-/// The cheatsheet's view of `rules`.
-pub fn build(rules: &Rules) -> RulesVm {
+/// The cheatsheet's view of `rules`, its hints naming `keys`' keys.
+pub fn build(rules: &Rules, keys: &Keybinds) -> RulesVm {
     RulesVm {
         lines: content::all_cheat_lines(),
         scroll: rules.scroll(),
+        hints: vec![
+            key_hints::pair(keys, BindAction::ScrollUp, BindAction::ScrollDown, "scroll"),
+            key_hints::pair(keys, BindAction::PageUp, BindAction::PageDown, "page"),
+            key_hints::pair(keys, BindAction::RulesReference, BindAction::Back, "close"),
+        ],
     }
 }

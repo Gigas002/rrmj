@@ -31,6 +31,7 @@ pub struct ScrollView<'a> {
     title: String,
     lines: Vec<Line<'a>>,
     offset: usize,
+    footer: Option<Line<'a>>,
     theme: &'a Theme,
 }
 
@@ -46,20 +47,29 @@ impl<'a> ScrollView<'a> {
             title: title.into(),
             lines,
             offset,
+            footer: None,
             theme,
         }
+    }
+
+    /// With `footer` (its key hints) on the last row.
+    #[must_use]
+    pub fn footer(mut self, footer: Line<'a>) -> Self {
+        self.footer = Some(footer);
+        self
     }
 }
 
 impl Widget for ScrollView<'_> {
     fn render(self, area: Rect, buf: &mut Buffer) {
-        let visible = usize::from(area.height.saturating_sub(2));
-        let lines: Vec<Line> = self
-            .lines
-            .into_iter()
-            .skip(self.offset)
-            .take(visible)
-            .collect();
-        Dialog::new(self.title, lines, self.theme).render(area, buf);
+        let footer = usize::from(self.footer.is_some());
+        let visible = usize::from(area.height.saturating_sub(2)).saturating_sub(footer);
+        let offset = self.offset.min(max_offset(self.lines.len(), visible));
+        let lines = self.lines.into_iter().skip(offset).take(visible).collect();
+        let mut dialog = Dialog::new(self.title, lines, self.theme);
+        if let Some(footer) = self.footer {
+            dialog = dialog.footer(footer);
+        }
+        dialog.render(area, buf);
     }
 }

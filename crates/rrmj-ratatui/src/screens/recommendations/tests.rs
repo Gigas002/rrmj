@@ -1,4 +1,4 @@
-use ratatui::crossterm::event::KeyModifiers;
+use ratatui::crossterm::event::{KeyCode, KeyModifiers};
 use rrmj_core::game::Game;
 use rrmj_core::rules::RulesConfig;
 
@@ -17,7 +17,7 @@ fn list() -> Recommendations {
 fn scrolling_stops_at_both_ends() {
     let keys = Keybinds::default_map();
     let mut list = list();
-    let last = view_model::lines(list.candidates()).len();
+    let last = view_model::lines(list.candidates()).len() - 1;
     list.key(key(KeyCode::Up), &keys);
     assert_eq!(list.scroll(), 0);
     list.key(key(KeyCode::Down), &keys);

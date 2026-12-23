@@ -6,6 +6,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Clear, Paragraph, Wrap};
 use rrmj_ratatui_ui::molecules::dialog::centered_percent;
+use rrmj_ratatui_ui::molecules::hints::Hints;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
 use super::content::{CheatLine, LineKind, SectionTone};
@@ -62,13 +63,15 @@ pub fn draw(vm: &RulesVm, theme: &Theme, frame: &mut Frame) {
         .take(usize::from(area.height.saturating_sub(2)))
         .map(|l| line(l, theme))
         .collect();
+    let width = usize::from(area.width.saturating_sub(2));
     frame.render_widget(Clear, area);
     frame.render_widget(
         Paragraph::new(visible).wrap(Wrap { trim: false }).block(
             Block::default()
                 .borders(Borders::ALL)
                 .border_style(theme.block_style())
-                .title("Riichi Mahjong Cheatsheet"),
+                .title("Riichi Mahjong Cheatsheet")
+                .title_bottom(Hints::new(&vm.hints, theme).line(Some(width))),
         ),
         area,
     );

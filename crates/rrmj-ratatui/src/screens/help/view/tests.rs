@@ -1,6 +1,8 @@
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 
+use rrmj_ratatui_ui::atoms::hint::Hint;
+
 use super::*;
 
 #[test]
@@ -11,6 +13,8 @@ fn the_lines_in_a_dialog() {
             HelpLine::Blank,
             HelpLine::Heading("At the table".into()),
         ],
+        scroll: 0,
+        hints: vec![Hint::new("h/Esc", "close")],
     };
     let mut terminal = Terminal::new(TestBackend::new(60, 20)).unwrap();
     let Ok(_) = terminal.draw(|f| draw(&vm, &Theme::dark(), f));
@@ -20,4 +24,5 @@ fn the_lines_in_a_dialog() {
     assert!(row(top).contains("┌Help"), "{}", row(top));
     assert!(row(top + 1).contains("│Keybind help"), "{}", row(top + 1));
     assert!(row(top + 3).contains("│At the table"), "{}", row(top + 3));
+    assert!((0..20).any(|y| row(y).contains("│h/Esc close")));
 }

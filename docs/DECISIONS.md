@@ -382,3 +382,13 @@ versions; the manifests change for a new major. **Alternatives**: full `x.y.z`
 requirements (every update edits the manifests). **Cost**: the manifests no longer state
 the lowest version the code works with; a minimal-versions resolution could pick a release
 without an API the code uses.
+
+## 2026-12-23 Every key is bindable
+
+**Decision** (the user, in the audit's questions): the keys that were fixed in the code
+(the replay's, scrolling, the rules' `y`, the scenario lists' `f` and `i`) are actions in
+`keybinds.toml` like the rest, with the same keys as defaults, and the help and the hints
+name the bound keys. **Why**: a rebound key worked on some screens and not on others.
+**Alternatives**: document the fixed keys (still surprising). Text typed into a prompt and
+Ctrl-C stay fixed: the first must take every letter, the second must always stop the
+program.

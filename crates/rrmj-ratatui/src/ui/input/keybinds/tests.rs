@@ -22,6 +22,19 @@ fn default_map_is_complete() {
     );
 }
 
+/// The shipped example lists every action, bound to its built-in key.
+#[test]
+fn the_example_file_is_the_built_in_map() {
+    let text = include_str!("../../../../../../examples/keybinds.toml");
+    let table: toml::Table = toml::from_str(text).unwrap();
+    for binding in BINDINGS {
+        let key = table.get(binding.section).and_then(|s| s.get(binding.name));
+        assert!(key.is_some(), "{}.{}", binding.section, binding.name);
+    }
+    let example = Keybinds::parse(text, "keybinds.toml".as_ref()).unwrap();
+    assert_eq!(example, Keybinds::default_map());
+}
+
 #[test]
 fn parse_key_spec_supports_named_keys() {
     let chord = parse_key_spec("enter").unwrap();

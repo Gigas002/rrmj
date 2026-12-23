@@ -67,11 +67,12 @@ pub fn build(replay: &Replay, keys: &Keybinds) -> ReplayVm {
     };
     let key = |action| format_chord(keys.chord(action));
     let status = format!(
-        "{} · View {} · {} · {} · Space play/pause · {}/{} step · {} seat · {} back",
+        "{} · View {} · {} · {} · {} play/pause · {}/{} step · {} seat · {} back",
         playback.position_label(),
         seat_label(replay.view_seat(), replay.view_seat()),
         phase_label(game.hand().phase()),
         replay.title(),
+        key(BindAction::PlayPause),
         key(BindAction::TilePrev),
         key(BindAction::TileNext),
         key(BindAction::MenuCycle),
@@ -100,9 +101,22 @@ pub fn build(replay: &Replay, keys: &Keybinds) -> ReplayVm {
     info.extend([
         InfoLine::Blank,
         InfoLine::Text("Playback:".into()),
-        InfoLine::Text("  Home/End — start/end".into()),
-        InfoLine::Text("  n / b — next/prev hand".into()),
-        InfoLine::Text("  1-4 — view seat".into()),
+        InfoLine::Text(format!(
+            "  {}/{} — start/end",
+            key(BindAction::ReplayStart),
+            key(BindAction::ReplayEnd)
+        )),
+        InfoLine::Text(format!(
+            "  {}/{} — next/previous hand",
+            key(BindAction::NextHand),
+            key(BindAction::PreviousHand)
+        )),
+        InfoLine::Text(format!(
+            "  {} — view seat",
+            [0, 1, 2, 3]
+                .map(|seat| key(BindAction::ViewSeat(seat)))
+                .join("/")
+        )),
     ]);
     if let Some(description) = recording.meta.description.as_ref()
         && !description.is_empty()
@@ -127,8 +141,8 @@ pub fn build(replay: &Replay, keys: &Keybinds) -> ReplayVm {
         info,
         log_title: format!(
             "Event log ({}/{} scroll, {} total)",
-            key(BindAction::MenuUp),
-            key(BindAction::MenuDown),
+            key(BindAction::ScrollUp),
+            key(BindAction::ScrollDown),
             log.len()
         ),
         log,

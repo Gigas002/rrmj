@@ -19,7 +19,6 @@
 //! ```
 
 use ratatui::Frame;
-use ratatui::crossterm::event::KeyCode;
 use rrmj_core::rules::Recommendation;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
@@ -71,13 +70,12 @@ impl Recommendations {
     }
 
     fn scroll_by(&mut self, delta: isize) {
-        // The closing hint follows these lines: it is the last one the scroll reaches.
-        let last = view_model::lines(&self.candidates).len();
+        let last = view_model::lines(&self.candidates).len() - 1;
         self.scroll = self.scroll.saturating_add_signed(delta).min(last);
     }
 
     /// Handles `key`: the recommendations key or Esc closes, the quit key quits, the
-    /// arrows scroll a line and the page keys a page.
+    /// scroll keys scroll a line or a page.
     pub fn key(&mut self, key: Key, keys: &Keybinds) -> Outcome {
         if keys.pressed(key, BindAction::Quit) {
             return Outcome::Quit;
@@ -85,13 +83,7 @@ impl Recommendations {
         if keys.pressed(key, BindAction::Recommendations) || keys.pressed(key, BindAction::Back) {
             return Outcome::Close;
         }
-        match key.code {
-            KeyCode::Up => self.scroll_by(-1),
-            KeyCode::Down => self.scroll_by(1),
-            KeyCode::PageUp => self.scroll_by(-(PAGE as isize)),
-            KeyCode::PageDown => self.scroll_by(PAGE as isize),
-            _ => {}
-        }
+        self.scroll_by(keys.scrolls(key, PAGE));
         Outcome::Stay
     }
 
