@@ -388,9 +388,9 @@ assets/media/seats/*.svg              default East/South/West/North seat emblems
   dora indicators), human hand with drawn-tile separation & click/keyboard selection,
   action bar (discards, riichi, chi/pon/kan, ron/tsumo, pass, timers, furiten badge), and
   Overlays (Pause + Save, Hand Result, Match Over).
-- [ ] 21.7 Headless Bevy gameplay tests + `scripts/verify_gui.py` (isolated headless
+- [x] 21.7 Headless Bevy gameplay tests + `scripts/verify_gui.py` (isolated headless
   Sway/Xwayland screenshot verification) + manual screenshot inspection.
-- [ ] 21.8 Docs pass (`README.md`, crate READMEs, asset pack guide) and full gates.
+- [x] 21.8 Docs pass (`README.md`, crate READMEs, asset pack guide) and full gates.
 
 ### 19. After the release
 
@@ -411,6 +411,7 @@ assets/media/seats/*.svg              default East/South/West/North seat emblems
 | --------- | --------------- | ----------------------------- |
 | R | Every screen of the sketches above in a pseudo-terminal (`script -qfec rrmj-ratatui /dev/null`) with `HOME` in a scratch dir: a new match to its first hand result, save and load, a scenario, a replay, settings written back; `rrmj-ratatui < /dev/null` exits 2 | A CPU-only match from deal to end, before and after the restructure: unchanged within noise |
 | 17 | AUDIT.md §1 | AUDIT.md §3 |
+| 21 | `scripts/verify_gui.py` on an isolated headless Sway/Xwayland session (`rrmj-bevy --no-config --assets assets`): inspected live PNG screenshots of Main Menu, New Game Setup, playable Table, post-discard drawn-tile separation, Pause, and shared save creation | — |
 
 ## Progress
 
@@ -485,3 +486,10 @@ assets/media/seats/*.svg              default East/South/West/North seat emblems
   (exit 0, the terminal restored). What it found predates the restructure and is in
   AUDIT.md: the own hand cut off on short terminals, a clipped result popup (§7.1), the
   new-game dialog's Enter (§7.6), seat numbering and the "Normal" label (§7.10).
+- [x] 21.1–21.8 Bevy GUI vertical slice: Penpot prototype (`rrmj` file: tokens, components,
+  menu/dialogs, table/overlays), 38 pure-vector SVG tiles + 4 seat emblems in
+  `assets/media/` checked/shipped by `rrmj-assets`, `rrmj-bevy-infra` (resvg SVG rasterizer,
+  PNG loader, `pack.toml` asset packs with per-seat portrait slots), `rrmj-bevy-ui`
+  (Traditional Riichi Parlour design system), `rrmj-bevy` (Main Menu, New Game, Load Save,
+  Settings, playable Table, Pause/Save, Hand Result, Match Over, preview example), CLI
+  integration tests, and `scripts/verify_gui.py` screenshot verification.

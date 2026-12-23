@@ -1,7 +1,8 @@
 # rrmj
 
-Riichi mahjong in Rust: a rules engine, and a terminal game against CPU opponents with
-saves, replays, scenarios, hand recommendations and a rules cheatsheet.
+Riichi mahjong in Rust: a rules engine, a terminal game (`rrmj-ratatui`), and a Bevy GUI
+(`rrmj-bevy`) against CPU opponents with shared saves, replays, scenarios, hand
+recommendations, a rules cheatsheet, and customizable asset packs.
 
 ![](examples/preview.png)
 
@@ -13,6 +14,9 @@ saves, replays, scenarios, hand recommendations and a rules cheatsheet.
 | [`rrmj-assets`](crates/rrmj-assets/README.md) | The assets folder: loading it, and the tool that checks and ships it |
 | [`rrmj-ratatui-ui`](crates/rrmj-ratatui-ui/README.md) | The terminal design system: the look and the reusable widgets |
 | [`rrmj-ratatui`](crates/rrmj-ratatui/README.md) | The terminal game |
+| [`rrmj-bevy-infra`](crates/rrmj-bevy-infra/README.md) | Bevy media IO: SVG tile rasterization, PNG loading, and user asset packs |
+| [`rrmj-bevy-ui`](crates/rrmj-bevy-ui/README.md) | The Bevy design system: Traditional Riichi Parlour tokens, atoms, and molecules |
+| [`rrmj-bevy`](crates/rrmj-bevy/README.md) | The Bevy GUI game |
 
 How the crates fit together: [crates/README.md](crates/README.md).
 
@@ -26,6 +30,7 @@ From source, naming the repository's assets:
 
 ```bash
 cargo run --release -p rrmj-ratatui -- --assets assets
+cargo run --release -p rrmj-bevy -- --assets assets
 ```
 
 `cargo install` installs the program without its assets, so it too needs `--assets DIR`.
@@ -34,9 +39,22 @@ cargo run --release -p rrmj-ratatui -- --assets assets
 
 ```bash
 rrmj-ratatui [--config PATH | --no-config] [--keybinds PATH] [--assets DIR] [--log-file PATH]
+rrmj-bevy [--config PATH | --no-config] [--assets DIR] [--pack NAME|PATH] [--log-file PATH]
 ```
 
-`h` lists the keys in the game, and `?` opens the rules cheatsheet.
+In `rrmj-ratatui`, `h` lists the keys in the game, and `?` opens the rules cheatsheet.
+In `rrmj-bevy`, click tiles and buttons or play from the keyboard (`Left`/`Right` + `Enter`
+to discard, `I` riichi, `T` tsumo, `R` ron, `P` pon, `C` chi, `K` kan, `Space`/`X` pass,
+`Esc` pause).
+
+## Asset packs (GUI)
+
+`rrmj-bevy` ships a pure-vector SVG tile set and default wind emblems under `assets/media/`.
+Players can drop custom packs into `~/.local/share/rrmj/packs/<name>/` (or pass
+`--pack PATH`) with a `pack.toml` manifest to replace tile sprites, table backgrounds, the
+main-menu host portrait, and per-seat character portraits (PNG or SVG). See
+[crates/rrmj-bevy-infra/README.md](crates/rrmj-bevy-infra/README.md) for the `pack.toml`
+format.
 
 ## Configuration
 
@@ -50,8 +68,9 @@ the log is appended there at `log_level`, never shown on the terminal the game d
 
 | File            | Purpose                                                                           |
 | --------------- | --------------------------------------------------------------------------------- |
-| `config.toml`   | Language, theme, rules profile, CPU difficulty, seat, timers, optional data directories     |
-| `keybinds.toml` | Hotkey map (`global`, `menu`, `table`, `overlay`, `replay`, `scenarios` sections) |
+| `config.toml`   | Language, theme, rules profile, CPU difficulty, seat, timers, optional data directories |
+| `keybinds.toml` | Terminal hotkey map (`global`, `menu`, `table`, `overlay`, `replay`, `scenarios` sections) |
+| `bevy.toml`     | GUI preferences (`pack`, `reduced_motion`)                                        |
 
 Annotated examples: [examples/config.toml](examples/config.toml),
 [examples/keybinds.toml](examples/keybinds.toml). [examples/theme.toml](examples/theme.toml)
@@ -63,6 +82,7 @@ documents palette tokens for the built-in themes; custom theme files are not loa
 | ------------- | ------------------------------------------------------------------------------------- |
 | `recordings/` | In-progress saves and finished replays (`game_status` filters which menu lists them) |
 | `scenarios/`  | User scenario packs (import from the Scenarios menu or copy JSON here)                |
+| `packs/`      | Optional GUI asset packs (`pack.toml`, custom tiles, backgrounds, seat portraits)     |
 
 Every rrmj frontend shares these directories. The file format: [docs/REPLAY.md](docs/REPLAY.md).
 Repository fixtures for CI and debug builds: [examples/scenarios/](examples/scenarios/).
