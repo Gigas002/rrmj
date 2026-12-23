@@ -20,6 +20,7 @@ use rrmj_app::prefs::{cycle_cpu, cycle_difficulty, cycle_response, cycle_turn};
 use rrmj_app::recordings::Library;
 use rrmj_app::{Match, MatchSetup, RecordingEntry, ResumeSetup};
 use rrmj_bevy_infra::catalog::MediaCatalog;
+use rrmj_bevy_infra::live2d::Live2dStage;
 use rrmj_bevy_infra::media::TableMedia;
 use rrmj_bevy_infra::packs::{PackSummary, load_pack};
 use rrmj_bevy_ui::tokens::metrics::{BASE_HEIGHT, BASE_WIDTH};
@@ -226,6 +227,7 @@ fn keyboard(
     keys: Res<ButtonInput<KeyCode>>,
     mut menu: ResMut<MenuState>,
     mut settings: ResMut<Settings>,
+    mut context: ResMut<AssetContext>,
     targets: Res<MenuTargets>,
     actions: Query<&MenuAction>,
     mut focus: ResMut<InputFocus>,
@@ -233,6 +235,7 @@ fn keyboard(
     mut next_screen: ResMut<NextState<AppScreen>>,
     mut exit: MessageWriter<AppExit>,
     mut media: ResMut<TableMedia>,
+    mut live2d: ResMut<Live2dStage>,
     mut images: ResMut<Assets<Image>>,
 ) {
     if keys.just_pressed(KeyCode::Escape) && menu.page != MenuPage::Home {
@@ -240,10 +243,12 @@ fn keyboard(
             MenuAction::Back,
             &mut menu,
             &mut settings,
+            &mut context,
             &mut active_match,
             &mut next_screen,
             &mut exit,
             &mut media,
+            &mut live2d,
             &mut images,
         );
         return;
@@ -304,10 +309,12 @@ fn keyboard(
                 action,
                 &mut menu,
                 &mut settings,
+                &mut context,
                 &mut active_match,
                 &mut next_screen,
                 &mut exit,
                 &mut media,
+                &mut live2d,
                 &mut images,
             );
         }
@@ -322,10 +329,12 @@ fn on_activate(
     targets: Res<MenuTargets>,
     mut menu: ResMut<MenuState>,
     mut settings: ResMut<Settings>,
+    mut context: ResMut<AssetContext>,
     mut active_match: ResMut<ActiveMatch>,
     mut next_screen: ResMut<NextState<AppScreen>>,
     mut exit: MessageWriter<AppExit>,
     mut media: ResMut<TableMedia>,
+    mut live2d: ResMut<Live2dStage>,
     mut images: ResMut<Assets<Image>>,
 ) {
     if *screen.get() != AppScreen::Menu {
@@ -341,10 +350,12 @@ fn on_activate(
         action,
         &mut menu,
         &mut settings,
+        &mut context,
         &mut active_match,
         &mut next_screen,
         &mut exit,
         &mut media,
+        &mut live2d,
         &mut images,
     );
 }
@@ -354,10 +365,12 @@ pub(crate) fn apply_action(
     action: MenuAction,
     menu: &mut MenuState,
     settings: &mut Settings,
+    context: &mut AssetContext,
     active_match: &mut ActiveMatch,
     next_screen: &mut NextState<AppScreen>,
     exit: &mut MessageWriter<AppExit>,
     media: &mut TableMedia,
+    live2d: &mut Live2dStage,
     images: &mut Assets<Image>,
 ) {
     match action {
@@ -478,7 +491,7 @@ pub(crate) fn apply_action(
             menu.dirty();
         }
         MenuAction::SettingPack => {
-            cycle_pack(menu, settings, media, images);
+            cycle_pack(menu, settings, context, media, live2d, images);
             menu.dirty();
         }
     }
@@ -487,7 +500,9 @@ pub(crate) fn apply_action(
 fn cycle_pack(
     menu: &mut MenuState,
     settings: &mut Settings,
+    context: &mut AssetContext,
     media: &mut TableMedia,
+    live2d: &mut Live2dStage,
     images: &mut Assets<Image>,
 ) {
     if menu.packs.is_empty() {
@@ -518,6 +533,12 @@ fn cycle_pack(
     match TableMedia::load(&catalog, images) {
         Ok(new_media) => {
             *media = new_media;
+            let (new_stage, errs) = Live2dStage::load_from_catalog(&catalog, images);
+            for err in errs {
+                tracing::warn!("Live2D model skipped on pack reload: {err}");
+            }
+            *live2d = new_stage;
+            context.catalog = catalog;
             settings.pack = next;
             menu.notice.clear();
         }

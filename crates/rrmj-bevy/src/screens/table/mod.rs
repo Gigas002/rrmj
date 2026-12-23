@@ -23,14 +23,30 @@ use rrmj_app::text::{
     HandResultSummary, SeatNames, Standing, describe_event, format_decision_timer,
     summary_from_end_reason, summary_from_events,
 };
+use rrmj_bevy_infra::live2d::{Live2dStage, ReactionKind};
+use rrmj_bevy_ui::atoms::speech_bubble::SpeechTone;
 use rrmj_core::action::{Action, KanIntent};
 use rrmj_core::agent::PlayerView;
 use rrmj_core::event::Event;
+use rrmj_core::hand::MeldKind;
+use rrmj_core::scoring::WinType;
 use rrmj_core::tile::Tile;
 use rrmj_i18n::t;
 
+use crate::app::AssetContext;
 use crate::screens::{ActiveMatch, AppScreen};
 use crate::settings::Settings;
+
+/// Active speech bubble shown beside a seat's Live2D character stage.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SeatCallout {
+    /// Callout phrase (custom pack override or localized default).
+    pub text: String,
+    /// Visual tone matching the event (call, riichi, or win).
+    pub tone: SpeechTone,
+    /// Remaining display lifetime in seconds.
+    pub remaining_secs: f32,
+}
 
 /// Sub-mode when the human is choosing a discard or special declaration.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -69,6 +85,8 @@ pub struct TableState {
     pub message: String,
     /// Formatted active decision timer (`"turn 28s"`, `"call 4s"`).
     pub timer_label: Option<String>,
+    /// Active speech callout bubble per absolute seat (`0..4`).
+    pub callouts: [Option<SeatCallout>; 4],
     /// Monotonic revision bumped whenever the table UI must rebuild.
     pub revision: u64,
     /// Background replay writer handle after match end.
@@ -148,10 +166,14 @@ impl Plugin for TablePlugin {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn enter_table(
     mut active: ResMut<ActiveMatch>,
     mut table: ResMut<TableState>,
     settings: Res<Settings>,
+    context: Res<AssetContext>,
+    mut live2d: ResMut<Live2dStage>,
+    mut images: ResMut<Assets<Image>>,
 ) {
     *table = TableState {
         message: active.initial_message.clone(),
@@ -159,8 +181,10 @@ fn enter_table(
         ..TableState::default()
     };
     if let Some(session) = active.session.as_mut() {
+        rebind_live2d_for_session(session, &context, &mut live2d, &mut images);
         match session.settle() {
             Ok(Some((reason, events))) => {
+                apply_event_reactions(&events, &mut table, &mut live2d);
                 let names = SeatNames::new(session.game().dealer(), session.human_seat());
                 let summary = summary_from_events(&events, names)
                     .unwrap_or_else(|| summary_from_end_reason(&reason, names));
@@ -193,12 +217,20 @@ fn exit_table(
     *table = TableState::default();
 }
 
+#[allow(clippy::too_many_arguments)]
 fn tick_match(
     time: Res<Time<Real>>,
     settings: Res<Settings>,
+    context: Res<AssetContext>,
     mut active: ResMut<ActiveMatch>,
     mut table: ResMut<TableState>,
+    mut live2d: ResMut<Live2dStage>,
+    mut images: ResMut<Assets<Image>>,
 ) {
+    let dt = time.delta_secs();
+    if tick_callouts(&mut table.callouts, dt) {
+        table.dirty();
+    }
     let Some(session) = active.session.as_mut() else {
         return;
     };
@@ -228,7 +260,13 @@ fn tick_match(
     }
 
     if !events.is_empty() {
-        handle_events(session, &events, &settings, &mut table);
+        let hand_started = events
+            .iter()
+            .any(|ev| matches!(ev, Event::HandStarted { .. }));
+        handle_events(session, &events, &settings, &mut table, &mut live2d);
+        if hand_started {
+            rebind_live2d_for_session(session, &context, &mut live2d, &mut images);
+        }
     }
 
     let next_timer = session
@@ -241,11 +279,13 @@ fn tick_match(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn keyboard(
     keys: Res<ButtonInput<KeyCode>>,
     settings: Res<Settings>,
     mut active: ResMut<ActiveMatch>,
     mut table: ResMut<TableState>,
+    mut live2d: ResMut<Live2dStage>,
     mut next_screen: ResMut<NextState<AppScreen>>,
     mut exit: MessageWriter<AppExit>,
 ) {
@@ -275,6 +315,7 @@ fn keyboard(
                     session,
                     &settings,
                     &mut table,
+                    &mut live2d,
                     &mut next_screen,
                     &mut exit,
                 );
@@ -294,6 +335,7 @@ fn keyboard(
                     session,
                     &settings,
                     &mut table,
+                    &mut live2d,
                     &mut next_screen,
                     &mut exit,
                 );
@@ -313,6 +355,7 @@ fn keyboard(
                     session,
                     &settings,
                     &mut table,
+                    &mut live2d,
                     &mut next_screen,
                     &mut exit,
                 );
@@ -373,6 +416,7 @@ fn keyboard(
             session,
             &settings,
             &mut table,
+            &mut live2d,
             &mut next_screen,
             &mut exit,
         );
@@ -387,6 +431,7 @@ fn on_activate(
     settings: Res<Settings>,
     mut active: ResMut<ActiveMatch>,
     mut table: ResMut<TableState>,
+    mut live2d: ResMut<Live2dStage>,
     mut next_screen: ResMut<NextState<AppScreen>>,
     mut exit: MessageWriter<AppExit>,
 ) {
@@ -404,6 +449,7 @@ fn on_activate(
         session,
         &settings,
         &mut table,
+        &mut live2d,
         &mut next_screen,
         &mut exit,
     );
@@ -414,6 +460,7 @@ pub(crate) fn apply_table_action(
     session: &mut rrmj_app::Match,
     settings: &Settings,
     table: &mut TableState,
+    live2d: &mut Live2dStage,
     next_screen: &mut NextState<AppScreen>,
     exit: &mut MessageWriter<AppExit>,
 ) {
@@ -542,7 +589,7 @@ pub(crate) fn apply_table_action(
     match session.act_pending(engine_action) {
         Ok(events) => {
             table.mode = TableMode::Normal;
-            handle_events(session, &events, settings, table);
+            handle_events(session, &events, settings, table, live2d);
         }
         Err(err) => {
             table.message = t!("status-error", error = err.to_string());
@@ -556,7 +603,9 @@ fn handle_events(
     events: &[Event],
     settings: &Settings,
     table: &mut TableState,
+    live2d: &mut Live2dStage,
 ) {
+    apply_event_reactions(events, table, live2d);
     let names = SeatNames::new(session.game().dealer(), session.human_seat());
     if let Some(last) = events.last() {
         table.message = describe_event(last, names);
@@ -570,6 +619,138 @@ fn handle_events(
     }
     clamp_cursor(session, table);
     table.dirty();
+}
+
+/// Maps engine [`Event`] items to per-seat Live2D reaction animations and speech bubbles.
+pub(crate) fn apply_event_reactions(
+    events: &[Event],
+    table: &mut TableState,
+    live2d: &mut Live2dStage,
+) {
+    for event in events {
+        match event {
+            Event::HandStarted { .. } => {
+                table.callouts = Default::default();
+            }
+            Event::Drawn { seat, .. } | Event::RinshanDrawn { seat, .. } => {
+                live2d.trigger_seat(*seat, ReactionKind::Draw);
+            }
+            Event::Discarded { seat, .. } => {
+                live2d.trigger_seat(*seat, ReactionKind::Discard);
+            }
+            Event::Called { seat, meld, .. } => {
+                let kind = match meld {
+                    MeldKind::Chi => ReactionKind::Chi,
+                    MeldKind::Pon => ReactionKind::Pon,
+                    MeldKind::Kan(_) => ReactionKind::Kan,
+                };
+                trigger_callout(*seat, kind, SpeechTone::Call, 2.4, table, live2d);
+            }
+            Event::KakanDeclared { seat, .. } => {
+                trigger_callout(
+                    *seat,
+                    ReactionKind::Kan,
+                    SpeechTone::Call,
+                    2.4,
+                    table,
+                    live2d,
+                );
+            }
+            Event::RiichiDeclared { seat, .. } => {
+                trigger_callout(
+                    *seat,
+                    ReactionKind::Riichi,
+                    SpeechTone::Riichi,
+                    2.6,
+                    table,
+                    live2d,
+                );
+            }
+            Event::Won { seat, scoring } => {
+                let kind = match scoring.win_type {
+                    WinType::Tsumo => ReactionKind::Tsumo,
+                    WinType::Ron { .. } => ReactionKind::Ron,
+                };
+                trigger_callout(*seat, kind, SpeechTone::Win, 3.2, table, live2d);
+            }
+            _ => {}
+        }
+    }
+}
+
+fn trigger_callout(
+    seat: usize,
+    kind: ReactionKind,
+    tone: SpeechTone,
+    duration_secs: f32,
+    table: &mut TableState,
+    live2d: &mut Live2dStage,
+) {
+    live2d.trigger_seat(seat, kind);
+    let text = live2d
+        .seat_phrase(seat, kind)
+        .map(str::to_owned)
+        .unwrap_or_else(|| default_call_phrase(kind).to_owned());
+    if let Some(slot) = table.callouts.get_mut(seat) {
+        *slot = Some(SeatCallout {
+            text,
+            tone,
+            remaining_secs: duration_secs,
+        });
+    }
+}
+
+fn default_call_phrase(kind: ReactionKind) -> &'static str {
+    match kind {
+        ReactionKind::Pon => t!("bevy-call-pon"),
+        ReactionKind::Chi => t!("bevy-call-chi"),
+        ReactionKind::Kan => t!("bevy-call-kan"),
+        ReactionKind::Riichi => t!("bevy-call-riichi"),
+        ReactionKind::Ron => t!("bevy-call-ron"),
+        ReactionKind::Tsumo => t!("bevy-call-tsumo"),
+        ReactionKind::Idle | ReactionKind::Draw | ReactionKind::Discard => "",
+    }
+}
+
+pub(crate) fn tick_callouts(callouts: &mut [Option<SeatCallout>; 4], dt: f32) -> bool {
+    let step = if dt.is_finite() { dt.max(0.0) } else { 0.0 };
+    let mut changed = false;
+    for slot in callouts {
+        if let Some(callout) = slot {
+            callout.remaining_secs -= step;
+            if callout.remaining_secs <= 0.0 {
+                *slot = None;
+                changed = true;
+            }
+        }
+    }
+    changed
+}
+
+fn rebind_live2d_for_session(
+    session: &rrmj_app::Match,
+    context: &AssetContext,
+    live2d: &mut Live2dStage,
+    images: &mut Assets<Image>,
+) {
+    let dealer = session.game().dealer();
+    let winds = std::array::from_fn(|seat| match (seat + 4 - dealer) % 4 {
+        0 => "east",
+        1 => "south",
+        2 => "west",
+        _ => "north",
+    });
+    let mut errors = Vec::new();
+    live2d.rebind_seats(
+        &context.catalog,
+        winds,
+        session.human_seat(),
+        images,
+        &mut errors,
+    );
+    for err in errors {
+        tracing::warn!("Live2D seat bind skipped: {err}");
+    }
 }
 
 fn maybe_write_replay(session: &mut rrmj_app::Match, settings: &Settings, table: &mut TableState) {

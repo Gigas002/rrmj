@@ -3,6 +3,7 @@
 
 use bevy::input_focus::{FocusCause, InputFocus};
 use bevy::prelude::*;
+use rrmj_bevy_infra::live2d::Live2dStage;
 use rrmj_bevy_infra::media::TableMedia;
 use rrmj_bevy_ui::atoms::button::{ButtonKind, button};
 use rrmj_bevy_ui::atoms::text::label;
@@ -32,6 +33,7 @@ pub fn sync(
     settings: Res<Settings>,
     theme: Res<Theme>,
     media: Res<TableMedia>,
+    live2d: Res<Live2dStage>,
     roots: Query<Entity, With<MenuRoot>>,
     mut targets: ResMut<MenuTargets>,
     mut focus: ResMut<InputFocus>,
@@ -76,7 +78,7 @@ pub fn sync(
                     Pickable::IGNORE,
                 ));
             }
-            draw_home_frame(root, &theme, &media, &vm, &mut focus_list);
+            draw_home_frame(root, &theme, &media, &live2d, &vm, &mut focus_list);
             match vm.page {
                 MenuPage::Home => {}
                 MenuPage::NewGame => {
@@ -108,6 +110,7 @@ fn draw_home_frame(
     parent: &mut ChildSpawnerCommands,
     theme: &Theme,
     media: &TableMedia,
+    live2d: &Live2dStage,
     vm: &MenuVm,
     targets: &mut Vec<Entity>,
 ) {
@@ -214,7 +217,9 @@ fn draw_home_frame(
                                 }
                             });
 
-                            // Optional custom pack host portrait / avatar showcase slot
+                            // Optional custom pack host Live2D character or static portrait slot
+                            let host_image = live2d.host_image().or_else(|| media.host_portrait());
+                            let portrait_pad = if host_image.is_some() { 0.0 } else { SPACE[2] };
                             let mut portrait = mid.spawn((
                                 Node {
                                     width: px(176.0),
@@ -222,7 +227,7 @@ fn draw_home_frame(
                                     flex_direction: FlexDirection::Column,
                                     align_items: AlignItems::Center,
                                     justify_content: JustifyContent::Center,
-                                    padding: UiRect::all(px(SPACE[2])),
+                                    padding: UiRect::all(px(portrait_pad)),
                                     row_gap: px(SPACE[2]),
                                     border: UiRect::all(px(1.5)),
                                     border_radius: BorderRadius::all(px(PANEL_RADIUS)),
@@ -233,8 +238,18 @@ fn draw_home_frame(
                                 BorderColor::all(GOLD),
                                 Pickable::IGNORE,
                             ));
-                            if let Some(host) = media.host_portrait() {
-                                portrait.insert(ImageNode::new(host));
+                            if let Some(host) = host_image {
+                                portrait.with_children(|slot| {
+                                    slot.spawn((
+                                        Node {
+                                            width: percent(100.0),
+                                            height: percent(100.0),
+                                            ..default()
+                                        },
+                                        ImageNode::new(host),
+                                        Pickable::IGNORE,
+                                    ));
+                                });
                             } else {
                                 portrait.with_children(|slot| {
                                     if let Some(emblem) = media.seat_portrait("east", false) {

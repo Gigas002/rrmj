@@ -2,6 +2,8 @@ use std::path::Path;
 
 use bevy::asset::Assets;
 use bevy::image::Image;
+use rrmj_bevy_infra::catalog::MediaCatalog;
+use rrmj_bevy_infra::live2d::Live2dStage;
 use rrmj_bevy_infra::media::TableMedia;
 
 use super::*;
@@ -16,6 +18,11 @@ fn opening_new_game_focuses_start_and_starting_transitions_to_table() {
         .insert_resource(Settings {
             assets: Some(dir.clone()),
             ..Settings::default()
+        })
+        .insert_resource(AssetContext {
+            assets_dir: dir.clone(),
+            catalog: MediaCatalog::new(&dir, None),
+            packs: Vec::new(),
         })
         .insert_resource(MenuState {
             page: MenuPage::Home,
@@ -34,25 +41,30 @@ fn opening_new_game_focuses_start_and_starting_transitions_to_table() {
         })
         .insert_resource(ActiveMatch::default())
         .insert_resource(TableMedia::default())
+        .insert_resource(Live2dStage::default())
         .init_resource::<Assets<Image>>()
         .add_systems(
             Update,
             (
                 |mut menu: ResMut<MenuState>,
                  mut settings: ResMut<Settings>,
+                 mut context: ResMut<AssetContext>,
                  mut active: ResMut<ActiveMatch>,
                  mut next: ResMut<NextState<AppScreen>>,
                  mut exit: MessageWriter<AppExit>,
                  mut media: ResMut<TableMedia>,
+                 mut live2d: ResMut<Live2dStage>,
                  mut images: ResMut<Assets<Image>>| {
                     apply_action(
                         MenuAction::OpenNewGame,
                         &mut menu,
                         &mut settings,
+                        &mut context,
                         &mut active,
                         &mut next,
                         &mut exit,
                         &mut media,
+                        &mut live2d,
                         &mut images,
                     );
                     assert_eq!(menu.page, MenuPage::NewGame);
@@ -61,10 +73,12 @@ fn opening_new_game_focuses_start_and_starting_transitions_to_table() {
                         MenuAction::StartMatch,
                         &mut menu,
                         &mut settings,
+                        &mut context,
                         &mut active,
                         &mut next,
                         &mut exit,
                         &mut media,
+                        &mut live2d,
                         &mut images,
                     );
                 },

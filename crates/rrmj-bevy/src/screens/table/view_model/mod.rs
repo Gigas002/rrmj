@@ -7,6 +7,7 @@ mod tests;
 use rrmj_app::Match;
 use rrmj_app::text::{SeatNames, hand_label, meld_label};
 use rrmj_bevy_ui::atoms::button::ButtonKind;
+use rrmj_bevy_ui::atoms::speech_bubble::SpeechTone;
 use rrmj_core::agent::PlayerView;
 use rrmj_core::rules::is_hand_dora;
 use rrmj_core::tile::{Tile, Wind};
@@ -48,6 +49,8 @@ pub struct MeldVm {
 /// View model for one seat (in relative order: You, Right, Across, Left).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SeatVm {
+    /// Absolute table seat index (`0..4`) for Live2D texture lookup.
+    pub seat_index: usize,
     /// Localized seat name (e.g. `"East (You)"`).
     pub name: String,
     /// Wind key for portrait lookup (`"east"`, `"south"`, `"west"`, `"north"`).
@@ -66,6 +69,8 @@ pub struct SeatVm {
     pub furiten: bool,
     /// Whether it is this seat's turn.
     pub active: bool,
+    /// Active speech callout `(phrase, tone)`, if any.
+    pub speech: Option<(String, SpeechTone)>,
     /// Seat's discard river.
     pub river: Vec<TileVm>,
     /// Seat's melds.
@@ -185,6 +190,7 @@ pub fn build(session: &Match, state: &TableState) -> TableVm {
             })
             .collect();
         SeatVm {
+            seat_index: seat,
             name: names.name(seat),
             wind_key: wind_key(wind),
             wind_short: wind.as_str(),
@@ -194,6 +200,9 @@ pub fn build(session: &Match, state: &TableState) -> TableVm {
             riichi: seat_view.riichi,
             furiten: rel == 0 && furiten,
             active: pending_seat == Some(seat),
+            speech: state.callouts[seat]
+                .as_ref()
+                .map(|c| (clean_glyphs(&c.text), c.tone)),
             river,
             melds,
             concealed_count: seat_view.concealed_count,

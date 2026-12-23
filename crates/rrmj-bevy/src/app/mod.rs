@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use bevy::prelude::*;
 use rrmj_assets::Assets as GameAssets;
 use rrmj_bevy_infra::catalog::MediaCatalog;
+use rrmj_bevy_infra::live2d::Live2dStage;
 use rrmj_bevy_infra::media::TableMedia;
 use rrmj_bevy_infra::packs::{PackSummary, discover_packs, load_pack};
 use rrmj_bevy_ui::atoms::button::Controls;
@@ -117,7 +118,8 @@ fn launch(
         }))
         .init_state::<AppScreen>()
         .add_plugins((Controls, MenuPlugin, TablePlugin))
-        .add_systems(Startup, setup_scene);
+        .add_systems(Startup, setup_scene)
+        .add_systems(Update, tick_live2d);
 
     if app.run().is_error() {
         return Err(AppError::GuiExit);
@@ -140,4 +142,27 @@ fn setup_scene(
             commands.insert_resource(TableMedia::default());
         }
     }
+    let (live2d, live2d_errors) = Live2dStage::load_from_catalog(&context.catalog, &mut images);
+    for err in live2d_errors {
+        tracing::warn!("Live2D model skipped: {err}");
+    }
+    commands.insert_resource(live2d);
+}
+
+fn tick_live2d(
+    time: Res<Time<Real>>,
+    screen: Res<State<AppScreen>>,
+    settings: Res<Settings>,
+    mut live2d: ResMut<Live2dStage>,
+    mut images: ResMut<Assets<Image>>,
+) {
+    let on_menu = *screen.get() == AppScreen::Menu;
+    let on_table = *screen.get() == AppScreen::Table;
+    live2d.tick(
+        time.delta_secs(),
+        settings.reduced_motion,
+        on_menu,
+        on_table,
+        &mut images,
+    );
 }

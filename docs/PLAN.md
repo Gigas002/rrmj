@@ -416,7 +416,7 @@ GPL/MIT-clean; a `uv`-based helper script packages models generated via
   motions, expressions, and custom phrases.
 - [x] 22.4 `rrmj-bevy-ui`: dedicated `CharacterStage` (~96×112 framed portrait window) and
   `SpeechBubble` atoms/molecules synced with Penpot; headless Bevy tests.
-- [ ] 22.5 `rrmj-bevy`: per-seat Live2D instances on the Table and Main Menu host stage,
+- [x] 22.5 `rrmj-bevy`: per-seat Live2D instances on the Table and Main Menu host stage,
   event-driven callout triggers (`Event::Called`, `Event::RiichiDeclared`, `Event::Won`,
   `Event::Kakan`), speech bubble lifetimes, and per-frame Live2D texture updates.
 - [ ] 22.6 Real Cubism `.moc3` live screenshot verification via `scripts/verify_gui.py`

@@ -3,14 +3,19 @@
 //! action bar, and Pause / Hand Result / Match Over overlays strictly from [`TableVm`].
 
 use bevy::prelude::*;
+use rrmj_bevy_infra::live2d::Live2dStage;
 use rrmj_bevy_infra::media::TableMedia;
 use rrmj_bevy_ui::atoms::button::{ButtonKind, button, compact_button};
 use rrmj_bevy_ui::atoms::meter::wall_meter;
 use rrmj_bevy_ui::atoms::text::label;
 use rrmj_bevy_ui::atoms::tile::{TileState, tile_card};
+use rrmj_bevy_ui::molecules::character_stage::{
+    CharacterStageLayout, CharacterStageProps, character_stage,
+};
 use rrmj_bevy_ui::molecules::dialog::dialog;
-use rrmj_bevy_ui::molecules::seat_card::{SeatCardProps, seat_card};
-use rrmj_bevy_ui::tokens::metrics::{PANEL_RADIUS, SPACE, TILE_DORA, TILE_HAND, TILE_RIVER};
+use rrmj_bevy_ui::tokens::metrics::{
+    CHARACTER_STAGE, PANEL_RADIUS, SPACE, TILE_DORA, TILE_HAND, TILE_RIVER,
+};
 use rrmj_bevy_ui::tokens::palette::{
     FELT, FELT_CENTER, GOLD, IVORY, MIST, TRIM, WALNUT, WALNUT_RAISED,
 };
@@ -33,6 +38,7 @@ pub fn sync(
     table: Res<TableState>,
     theme: Res<Theme>,
     media: Res<TableMedia>,
+    live2d: Res<Live2dStage>,
     roots: Query<Entity, With<TableRoot>>,
     mut last: Local<DrawnTableRevision>,
 ) {
@@ -91,8 +97,8 @@ pub fn sync(
                 BorderColor::all(TRIM),
             ))
             .with_children(|rail| {
-                // 1. Across (Top) seat + river
-                draw_across(rail, &theme, &media, &vm);
+                // 1. Across (Top) seat character stage + river & melds
+                draw_across(rail, &theme, &media, &live2d, &vm);
 
                 // 2. Middle row: Left seat & river | Center compass | Right river & seat
                 rail.spawn(Node {
@@ -104,25 +110,40 @@ pub fn sync(
                     ..default()
                 })
                 .with_children(|mid| {
-                    draw_side_seat(mid, &theme, &media, &vm.seats[3], &vm, true);
+                    draw_side_seat(mid, &theme, &media, &live2d, &vm.seats[3], &vm, true);
                     draw_center(mid, &theme, &media, &vm.center);
-                    draw_side_seat(mid, &theme, &media, &vm.seats[1], &vm, false);
+                    draw_side_seat(mid, &theme, &media, &live2d, &vm.seats[1], &vm, false);
                 });
 
-                // 3. Human river (centered above action bar)
-                draw_river_row(rail, &theme, &media, &vm.seats[0].river, 12);
-
-                // 4. Bottom band: Human seat card + Action bar
+                // 3. Bottom band: Human Live2D character stage (left) + River & Action bar (right)
                 rail.spawn(Node {
                     width: percent(100.0),
-                    align_items: AlignItems::Center,
+                    align_items: AlignItems::FlexEnd,
                     justify_content: JustifyContent::SpaceBetween,
                     column_gap: px(SPACE[3]),
                     ..default()
                 })
                 .with_children(|band| {
-                    draw_seat_card(band, &theme, &media, &vm.seats[0], &vm);
-                    draw_action_bar(band, &theme, &vm);
+                    draw_seat_stage(
+                        band,
+                        &theme,
+                        &media,
+                        &live2d,
+                        &vm.seats[0],
+                        &vm,
+                        CHARACTER_STAGE,
+                        CharacterStageLayout::HorizontalLeft,
+                    );
+                    band.spawn(Node {
+                        flex_grow: 1.0,
+                        flex_direction: FlexDirection::Column,
+                        row_gap: px(SPACE[1]),
+                        ..default()
+                    })
+                    .with_children(|right_col| {
+                        draw_river_row(right_col, &theme, &media, &vm.seats[0].river, 12);
+                        draw_action_bar(right_col, &theme, &vm);
+                    });
                 });
 
                 // 5. Human hand + open melds
@@ -195,18 +216,30 @@ pub fn sync(
         });
 }
 
-fn draw_seat_card(
+#[allow(clippy::too_many_arguments)]
+fn draw_seat_stage(
     parent: &mut ChildSpawnerCommands,
     theme: &Theme,
     media: &TableMedia,
+    live2d: &Live2dStage,
     seat: &SeatVm,
     vm: &TableVm,
+    live2d_size: (f32, f32),
+    layout: CharacterStageLayout,
 ) {
-    let props = SeatCardProps {
+    let live2d_img = live2d.seat_image(seat.seat_index);
+    let stage_size = if live2d_img.is_some() {
+        live2d_size
+    } else {
+        (56.0, 56.0)
+    };
+    let portrait = live2d_img.or_else(|| media.seat_portrait(seat.wind_key, seat.is_human));
+    let props = CharacterStageProps {
         name: seat.name.clone(),
         wind_short: seat.wind_short.to_owned(),
         score: seat.score.clone(),
-        portrait: media.seat_portrait(seat.wind_key, seat.is_human),
+        portrait,
+        stage_size,
         dealer: seat.dealer,
         riichi: seat.riichi,
         furiten: seat.furiten,
@@ -214,31 +247,57 @@ fn draw_seat_card(
         dealer_label: vm.dealer_badge.clone(),
         riichi_label: vm.riichi_badge.clone(),
         furiten_label: vm.furiten_badge.clone(),
+        speech: seat.speech.clone(),
+        layout,
     };
-    seat_card(parent, theme, &props);
+    character_stage(parent, theme, &props);
 }
 
-fn draw_across(parent: &mut ChildSpawnerCommands, theme: &Theme, media: &TableMedia, vm: &TableVm) {
+fn draw_across(
+    parent: &mut ChildSpawnerCommands,
+    theme: &Theme,
+    media: &TableMedia,
+    live2d: &Live2dStage,
+    vm: &TableVm,
+) {
     let across = &vm.seats[2];
     parent
         .spawn(Node {
             width: percent(100.0),
-            flex_direction: FlexDirection::Column,
             align_items: AlignItems::Center,
-            row_gap: px(SPACE[1]),
+            justify_content: JustifyContent::Center,
+            column_gap: px(SPACE[3]),
             ..default()
         })
-        .with_children(|col| {
-            col.spawn(Node {
-                align_items: AlignItems::Center,
-                column_gap: px(SPACE[3]),
+        .with_children(|row| {
+            draw_seat_stage(
+                row,
+                theme,
+                media,
+                live2d,
+                across,
+                vm,
+                (80.0, 92.0),
+                CharacterStageLayout::HorizontalLeft,
+            );
+            row.spawn(Node {
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::FlexStart,
+                row_gap: px(SPACE[0]),
                 ..default()
             })
-            .with_children(|row| {
-                draw_seat_card(row, theme, media, across, vm);
-                draw_melds(row, theme, media, &across.melds);
+            .with_children(|col| {
+                draw_river_row(col, theme, media, &across.river, 12);
+                if !across.melds.is_empty() {
+                    col.spawn(Node {
+                        column_gap: px(SPACE[1]),
+                        ..default()
+                    })
+                    .with_children(|melds| {
+                        draw_melds(melds, theme, media, &across.melds);
+                    });
+                }
             });
-            draw_river_row(col, theme, media, &across.river, 12);
         });
 }
 
@@ -246,33 +305,74 @@ fn draw_side_seat(
     parent: &mut ChildSpawnerCommands,
     theme: &Theme,
     media: &TableMedia,
+    live2d: &Live2dStage,
     seat: &SeatVm,
     vm: &TableVm,
     left_side: bool,
 ) {
     parent
         .spawn(Node {
-            width: px(390.0),
-            flex_direction: FlexDirection::Column,
-            align_items: if left_side {
-                AlignItems::FlexStart
+            width: px(416.0),
+            align_items: AlignItems::Center,
+            justify_content: if left_side {
+                JustifyContent::FlexStart
             } else {
-                AlignItems::FlexEnd
+                JustifyContent::FlexEnd
             },
-            row_gap: px(SPACE[1]),
+            column_gap: px(SPACE[2]),
             ..default()
         })
-        .with_children(|col| {
-            draw_seat_card(col, theme, media, seat, vm);
-            draw_river_row(col, theme, media, &seat.river, 6);
-            if !seat.melds.is_empty() {
-                col.spawn(Node {
-                    column_gap: px(SPACE[1]),
+        .with_children(|row| {
+            let spawn_tiles = |p: &mut ChildSpawnerCommands| {
+                p.spawn(Node {
+                    flex_direction: FlexDirection::Column,
+                    align_items: if left_side {
+                        AlignItems::FlexStart
+                    } else {
+                        AlignItems::FlexEnd
+                    },
+                    row_gap: px(SPACE[1]),
+                    max_width: px(250.0),
                     ..default()
                 })
-                .with_children(|row| {
-                    draw_melds(row, theme, media, &seat.melds);
+                .with_children(|col| {
+                    draw_river_row(col, theme, media, &seat.river, 6);
+                    if !seat.melds.is_empty() {
+                        col.spawn(Node {
+                            column_gap: px(SPACE[1]),
+                            ..default()
+                        })
+                        .with_children(|melds| {
+                            draw_melds(melds, theme, media, &seat.melds);
+                        });
+                    }
                 });
+            };
+
+            if left_side {
+                draw_seat_stage(
+                    row,
+                    theme,
+                    media,
+                    live2d,
+                    seat,
+                    vm,
+                    (88.0, 102.0),
+                    CharacterStageLayout::Stacked,
+                );
+                spawn_tiles(row);
+            } else {
+                spawn_tiles(row);
+                draw_seat_stage(
+                    row,
+                    theme,
+                    media,
+                    live2d,
+                    seat,
+                    vm,
+                    (88.0, 102.0),
+                    CharacterStageLayout::Stacked,
+                );
             }
         });
 }
