@@ -185,8 +185,11 @@ fn an_entry_takes_the_recordings_id_or_else_the_file_stem() {
     assert_eq!(entry.recording_id, "match-7");
 
     recording.meta.recording_id = None;
-    let entry = RecordingEntry::new(Path::new("/r/x.json"), &recording);
-    assert_eq!(entry.recording_id, "x");
+    // `x.rrmj` as the id saved `x.rrmj.json` again as `x.rrmj.rrmj.json`, beside it.
+    for name in ["/r/x.json", "/r/x.rrmj.json"] {
+        let entry = RecordingEntry::new(Path::new(name), &recording);
+        assert_eq!(entry.recording_id, "x");
+    }
 }
 
 #[test]

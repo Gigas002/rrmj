@@ -129,7 +129,7 @@ pub fn with_extension(path: PathBuf) -> PathBuf {
 pub struct RecordingEntry {
     /// Its file.
     pub path: PathBuf,
-    /// Its id: the recording's own, or else the file's stem.
+    /// Its id: the recording's own, or else the file's name without the suffix.
     pub recording_id: String,
     /// Its title, or where in the match it was saved ([`text::recording_label`]).
     pub label: String,
@@ -141,9 +141,11 @@ impl RecordingEntry {
     /// The entry for `recording`, read from `path`.
     pub fn new(path: &Path, recording: &GameRecording) -> Self {
         let recording_id = recording.meta.recording_id.clone().unwrap_or_else(|| {
-            path.file_stem()
-                .map(|stem| stem.to_string_lossy().into_owned())
-                .unwrap_or_default()
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            let stem = name.strip_suffix(&format!(".{EXTENSION}"));
+            stem.or_else(|| name.strip_suffix(".json"))
+                .unwrap_or(&name)
+                .to_owned()
         });
         Self {
             path: path.to_path_buf(),
