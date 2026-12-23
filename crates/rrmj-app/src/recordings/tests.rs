@@ -135,7 +135,8 @@ fn the_library_lists_by_status() {
     let replays = library.list(GameStatus::Finished).unwrap();
     assert_eq!(replays.len(), 1);
     assert!(replays[0].path.ends_with("done.json"));
-    assert!(replays[0].detail.contains("hands"));
+    let detail = &replays[0].detail;
+    assert!(detail.starts_with("1 hand · "), "{detail}");
 }
 
 #[test]

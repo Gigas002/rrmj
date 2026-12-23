@@ -32,6 +32,7 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 
 [dev-dependencies]
+rrmj-i18n = { workspace = true, features = ["repo-texts"] }
 tempfile.workspace = true
 
 [lints]

@@ -7,7 +7,7 @@ line, never a config file), the recordings' JSON format, and the **ports** front
 what a test can't use for real sits behind a small trait with a real implementation and a
 hand-written fake (docs/ARCHITECTURE.md §7.7).
 
-May depend on: `rrmj-core` ([crates/README.md](../README.md)).
+May depend on: `rrmj-core`, `rrmj-i18n` ([crates/README.md](../README.md)).
 
 - [`clock`](src/clock/mod.rs): the `Clock` port, `SystemClock` and `ManualClock` (the fake
   tests drive).
@@ -29,7 +29,8 @@ May depend on: `rrmj-core` ([crates/README.md](../README.md)).
   decision timers run on the clock it is given, the actions taken, saving, the replay
   written when it ends.
 - [`text`](src/text/mod.rs): wording every frontend shows about a match: seat, difficulty
-  and timer labels, an event in one line, a hand's outcome, a recording's label.
+  and timer labels, an event in one line, a hand's outcome, a recording's label. The texts are Fluent messages
+  (`assets/locales/<language>/game.ftl`).
 - [`error`](src/error/mod.rs): `Error`, naming the file each failure concerns.
 
 ```rust,no_run

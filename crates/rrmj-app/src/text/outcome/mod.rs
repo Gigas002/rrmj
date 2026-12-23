@@ -3,6 +3,7 @@
 use rrmj_core::event::Event;
 use rrmj_core::scoring::{ScoringResult, WinType};
 use rrmj_core::state::HandEndReason;
+use rrmj_i18n::t;
 
 use super::{SeatNames, abortive_label};
 
@@ -48,21 +49,21 @@ pub fn summary_from_events(events: &[Event], names: SeatNames) -> Option<HandRes
                 .map(|seat| names.name(seat))
                 .collect();
             if seats.is_empty() {
-                "—".into()
+                t!("result-no-seats").into()
             } else {
                 seats.join(", ")
             }
         };
         let mut lines = vec![
-            "No winner — the wall ran out".into(),
-            format!("Tenpai: {}", seats(true)),
-            format!("Noten: {}", seats(false)),
+            t!("result-no-winner").into(),
+            t!("result-tenpai", seats = seats(true)),
+            t!("result-noten", seats = seats(false)),
             String::new(),
-            "Score changes:".into(),
+            t!("result-changes").into(),
         ];
         lines.extend(delta_lines(&deltas, names));
         return Some(HandResultSummary {
-            title: "Exhaustive draw".into(),
+            title: t!("result-exhaustive-draw").into(),
             lines,
         });
     }
@@ -72,8 +73,8 @@ pub fn summary_from_events(events: &[Event], names: SeatNames) -> Option<HandRes
         .find(|e| matches!(e, Event::AbortiveDraw { .. }))
     {
         return Some(HandResultSummary {
-            title: "Abortive draw".into(),
-            lines: vec![format!("Kind: {}", abortive_label(*kind))],
+            title: t!("result-abortive-draw").into(),
+            lines: vec![t!("result-kind", kind = abortive_label(*kind))],
         });
     }
 
@@ -83,29 +84,23 @@ pub fn summary_from_events(events: &[Event], names: SeatNames) -> Option<HandRes
 /// Summary for a loaded game whose hand had already ended (no event log for
 /// that ending, only the reason).
 pub fn summary_from_end_reason(reason: &HandEndReason, names: SeatNames) -> HandResultSummary {
-    let note = "This hand had already ended when it was loaded.".to_string();
+    let seats = |seats: &[usize]| {
+        let names: Vec<String> = seats.iter().map(|&seat| names.name(seat)).collect();
+        names.join(", ")
+    };
+    let note = t!("result-ended-before").to_string();
     match reason {
         HandEndReason::Win { winners } => HandResultSummary {
-            title: "Hand won".into(),
-            lines: vec![
-                format!(
-                    "Winner: {}",
-                    winners
-                        .iter()
-                        .map(|&seat| names.name(seat))
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                ),
-                note,
-            ],
+            title: t!("result-won").into(),
+            lines: vec![t!("result-winner", seats = seats(winners)), note],
         },
         HandEndReason::ExhaustiveDraw => HandResultSummary {
-            title: "Exhaustive draw".into(),
-            lines: vec!["No winner — the wall ran out".into(), note],
+            title: t!("result-exhaustive-draw").into(),
+            lines: vec![t!("result-no-winner").into(), note],
         },
         HandEndReason::AbortiveDraw(kind) => HandResultSummary {
-            title: "Abortive draw".into(),
-            lines: vec![format!("Kind: {}", abortive_label(*kind)), note],
+            title: t!("result-abortive-draw").into(),
+            lines: vec![t!("result-kind", kind = abortive_label(*kind)), note],
         },
     }
 }
@@ -116,10 +111,14 @@ fn delta_lines(deltas: &[i32; 4], names: SeatNames) -> Vec<String> {
         .iter()
         .enumerate()
         .filter(|(_, delta)| **delta != 0)
-        .map(|(seat, delta)| format!("  {}: {delta:+}", names.name(seat)))
+        .map(|(seat, delta)| {
+            let points = format!("{delta:+}");
+            let change = t!("result-change", seat = names.name(seat), points = points);
+            format!("  {change}")
+        })
         .collect();
     if lines.is_empty() {
-        vec!["  No change".into()]
+        vec![format!("  {}", t!("result-no-change"))]
     } else {
         lines
     }
@@ -128,17 +127,17 @@ fn delta_lines(deltas: &[i32; 4], names: SeatNames) -> Vec<String> {
 /// `Tsumo`, or `Ron from West`.
 fn win_type(scoring: &ScoringResult, names: SeatNames) -> String {
     match scoring.win_type {
-        WinType::Tsumo => "Tsumo".into(),
-        WinType::Ron { from } => format!("Ron from {}", names.wind(from)),
+        WinType::Tsumo => t!("win-tsumo").into(),
+        WinType::Ron { from } => t!("win-ron", seat = names.wind(from)),
     }
 }
 
 /// `3 han, 40 fu`, with the limit reached if any: `5 han, 30 fu (Mangan)`.
 fn total(scoring: &ScoringResult) -> String {
-    let total = format!("{} han, {} fu", scoring.han, scoring.fu);
+    let (han, fu) = (scoring.han, scoring.fu);
     match scoring.limit() {
-        Some(limit) => format!("{total} ({limit})"),
-        None => total,
+        Some(limit) => t!("han-fu-limit", han = han, fu = fu, limit = limit),
+        None => t!("han-fu", han = han, fu = fu),
     }
 }
 
@@ -149,10 +148,10 @@ fn win_summary(
     names: SeatNames,
 ) -> HandResultSummary {
     let mut lines = vec![
-        format!("Winner: {}", names.name(seat)),
-        format!("Win type: {}", win_type(scoring, names)),
+        t!("result-winner", seats = names.name(seat)),
+        t!("result-win-type", how = win_type(scoring, names)),
         String::new(),
-        "Yaku:".into(),
+        t!("result-yaku").into(),
     ];
     for line in scoring.yaku_lines() {
         lines.push(format!("  {line}"));
@@ -161,22 +160,23 @@ fn win_summary(
         lines.push(format!("  {line}"));
     }
     lines.push(String::new());
-    lines.push(format!("Total: {}", total(scoring)));
+    lines.push(t!("result-total", total = total(scoring)));
     lines.push(String::new());
-    lines.push("Payments:".into());
+    lines.push(t!("result-payments").into());
     lines.extend(scoring.payments.iter().map(|payment| {
-        format!(
-            "  {} pays {}: {}",
-            names.name(payment.payer),
-            names.name(payment.payee),
-            payment.points
-        )
+        let payment = t!(
+            "result-payment",
+            payer = names.name(payment.payer),
+            payee = names.name(payment.payee),
+            points = payment.points
+        );
+        format!("  {payment}")
     }));
     lines.push(String::new());
-    lines.push("Score changes:".into());
+    lines.push(t!("result-changes").into());
     lines.extend(delta_lines(&adjusted.unwrap_or(scoring.deltas), names));
     HandResultSummary {
-        title: "Hand won".into(),
+        title: t!("result-won").into(),
         lines,
     }
 }
@@ -190,11 +190,11 @@ fn multi_win_summary(
 ) -> HandResultSummary {
     let mut lines = Vec::new();
     for (seat, scoring) in wins {
-        lines.push(format!(
-            "{} — {}: {}",
-            names.name(*seat),
-            win_type(scoring, names),
-            total(scoring)
+        lines.push(t!(
+            "result-winner-of-several",
+            seat = names.name(*seat),
+            how = win_type(scoring, names),
+            total = total(scoring)
         ));
         let yaku: Vec<String> = scoring
             .yaku_lines()
@@ -204,7 +204,7 @@ fn multi_win_summary(
         lines.push(format!("  {}", yaku.join(", ")));
     }
     lines.push(String::new());
-    lines.push("Score changes:".into());
+    lines.push(t!("result-changes").into());
     let combined = adjusted.unwrap_or_else(|| {
         let mut sum = [0; 4];
         for (_, scoring) in wins {
@@ -217,9 +217,9 @@ fn multi_win_summary(
     lines.extend(delta_lines(&combined, names));
     HandResultSummary {
         title: if wins.len() == 3 {
-            "Triple ron".into()
+            t!("result-triple-ron").into()
         } else {
-            "Double ron".into()
+            t!("result-double-ron").into()
         },
         lines,
     }

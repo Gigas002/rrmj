@@ -344,7 +344,7 @@ assets/cheatsheet/<language>.toml        the rules cheatsheet
 - [x] 20.1 `rrmj-i18n`: Fluent texts, `t!`, one language with English behind it; no IO.
 - [x] 20.2 `rrmj-assets`: finds and reads `assets/`; the tool's `check` and `build`.
 - [x] 20.3 `--assets` and `language`; the release archive ships `assets/`.
-- [ ] 20.4 The use cases' texts (`rrmj_app::text`) through `t!`.
+- [x] 20.4 The use cases' texts (`rrmj_app::text`) through `t!`.
 - [ ] 20.5 The terminal's texts through `t!`; test: every key used exists, none is unused.
 - [ ] 20.6 The engine's wording (yaku, limits, recommendations) to `rrmj_app::text`.
 - [ ] 20.7 The rules cheatsheet to `assets/cheatsheet/en.toml`.

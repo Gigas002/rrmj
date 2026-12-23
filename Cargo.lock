@@ -1348,6 +1348,7 @@ name = "rrmj-app"
 version = "0.1.0"
 dependencies = [
  "rrmj-core",
+ "rrmj-i18n",
  "serde_json",
  "tempfile",
  "thiserror 2.0.23",

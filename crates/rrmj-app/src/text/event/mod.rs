@@ -1,6 +1,7 @@
 //! What an engine event says, in one line: the status bar and the replay log.
 
 use rrmj_core::event::Event;
+use rrmj_i18n::t;
 
 use super::{SeatNames, abortive_label, hand_label, meld_label};
 
@@ -11,68 +12,80 @@ mod tests;
 /// `names` are the seats' names before it.
 pub fn describe_event(event: &Event, names: SeatNames) -> String {
     let names = names.after(event);
+    let name = |seat: &usize| names.name(*seat);
     match event {
-        Event::Dealt { dealer } => format!("Dealt — dealer {}", names.name(*dealer)),
-        Event::Drawn { seat, tile } => format!("{} drew {tile}", names.name(*seat)),
-        Event::Discarded { seat, tile } => format!("{} discarded {tile}", names.name(*seat)),
+        Event::Dealt { dealer } => t!("event-dealt", dealer = name(dealer)),
+        Event::Drawn { seat, tile } => {
+            t!("event-drew", seat = name(seat), tile = tile.to_string())
+        }
+        Event::Discarded { seat, tile } => {
+            t!(
+                "event-discarded",
+                seat = name(seat),
+                tile = tile.to_string()
+            )
+        }
         Event::RiichiDeclared { seat, discard } => {
-            format!("{} declared riichi on {discard}", names.name(*seat))
+            t!(
+                "event-riichi",
+                seat = name(seat),
+                tile = discard.to_string()
+            )
         }
         Event::Called {
             seat,
             from,
             meld,
             tiles,
-        } => format!(
-            "{} called {} from {} ({})",
-            names.name(*seat),
-            meld_label(*meld),
-            names.name(*from),
-            tiles
-                .iter()
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-                .join(" ")
-        ),
-        Event::DoraRevealed { tile } => format!("Dora revealed — indicator {tile}"),
-        Event::RinshanDrawn { seat, tile } => {
-            format!("{} drew {tile} from the dead wall", names.name(*seat))
-        }
-        Event::KakanDeclared { seat, tile, .. } => {
-            format!("{} added {tile} to a pon (kakan)", names.name(*seat))
-        }
-        Event::Won { seat, scoring } => {
-            format!(
-                "{} won — {} han {} fu",
-                names.name(*seat),
-                scoring.han,
-                scoring.fu
+        } => {
+            let tiles: Vec<String> = tiles.iter().map(ToString::to_string).collect();
+            t!(
+                "event-called",
+                seat = name(seat),
+                meld = meld_label(*meld),
+                from = name(from),
+                tiles = tiles.join(" ")
             )
         }
-        Event::ScoresAdjusted { deltas } => format!("Scores adjusted: {}", names.deltas(deltas)),
+        Event::DoraRevealed { tile } => t!("event-dora", tile = tile.to_string()),
+        Event::RinshanDrawn { seat, tile } => {
+            t!(
+                "event-dead-wall",
+                seat = name(seat),
+                tile = tile.to_string()
+            )
+        }
+        Event::KakanDeclared { seat, tile, .. } => {
+            t!("event-kakan", seat = name(seat), tile = tile.to_string())
+        }
+        Event::Won { seat, scoring } => t!(
+            "event-won",
+            seat = name(seat),
+            han = scoring.han,
+            fu = scoring.fu
+        ),
+        Event::ScoresAdjusted { deltas } => {
+            t!("event-scores", changes = names.deltas(deltas))
+        }
         Event::ExhaustiveDraw { deltas, .. } => {
-            format!("Exhaustive draw: {}", names.deltas(deltas))
+            t!("event-exhaustive-draw", changes = names.deltas(deltas))
         }
         Event::HandStarted {
             dealer,
             round_wind,
             kyoku,
             honba,
-        } => format!(
-            "Hand started — {}, honba {honba}, dealer {}",
-            hand_label(*round_wind, *kyoku),
-            names.name(*dealer)
+        } => t!(
+            "event-hand-started",
+            hand = hand_label(*round_wind, *kyoku),
+            honba = *honba,
+            dealer = name(dealer)
         ),
         Event::AbortiveDraw { kind } => {
-            format!("Abortive draw — {}", abortive_label(*kind))
+            t!("event-abortive-draw", kind = abortive_label(*kind))
         }
         Event::GameEnded { scores } => {
-            let standings: Vec<String> = names
-                .standings(scores)
-                .iter()
-                .map(|standing| format!("{} {}", standing.name, standing.score))
-                .collect();
-            format!("Game ended — {}", standings.join(", "))
+            t!("event-game-ended", standings = names.scores(scores))
         }
     }
 }

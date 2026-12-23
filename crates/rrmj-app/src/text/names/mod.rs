@@ -3,6 +3,7 @@
 //! the dealer; the places stay.
 
 use rrmj_core::event::Event;
+use rrmj_i18n::t;
 
 use super::seat_name;
 
@@ -33,12 +34,12 @@ impl SeatNames {
     /// The seat's wind and place: `South (You)`.
     pub fn name(&self, seat: usize) -> String {
         let place = match (seat % 4 + 4 - self.shown) % 4 {
-            0 => "You",
-            1 => "Right",
-            2 => "Across",
-            _ => "Left",
+            0 => t!("place-you"),
+            1 => t!("place-right"),
+            2 => t!("place-across"),
+            _ => t!("place-left"),
         };
-        format!("{} ({place})", self.wind(seat))
+        t!("seat-name", wind = self.wind(seat), place = place)
     }
 
     /// The names once `event` happened: a new hand's dealer changes them.
@@ -56,13 +57,24 @@ impl SeatNames {
     pub fn deltas(&self, deltas: &[i32; 4]) -> String {
         let changed = deltas.iter().enumerate().filter(|(_, delta)| **delta != 0);
         let parts: Vec<String> = changed
-            .map(|(seat, delta)| format!("{} {delta:+}", self.name(seat)))
+            .map(|(seat, delta)| {
+                let points = format!("{delta:+}");
+                t!("seat-points", seat = self.name(seat), points = points)
+            })
             .collect();
         if parts.is_empty() {
-            "no change".into()
+            t!("points-unchanged").into()
         } else {
             parts.join(", ")
         }
+    }
+
+    /// `South (You) 31000, West (Right) 25000`: the seats and their scores, by score.
+    pub fn scores(&self, scores: &[i32; 4]) -> String {
+        let standings = self.standings(scores).into_iter();
+        let parts = standings
+            .map(|standing| t!("seat-points", seat = standing.name, points = standing.score));
+        parts.collect::<Vec<_>>().join(", ")
     }
 
     /// `1. South (You) 31000`: the seats by score, equal ones by who dealt first.
