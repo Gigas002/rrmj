@@ -442,7 +442,7 @@ distinct per-reaction Live2D choreography.
   portraits, organic non-repeating `LookAt` + idle drift, distinct per-reaction Cubism
   choreography, distinct sample motions, callout SVG catalog/loading, and optional pack
   `display_font`.
-- [ ] 23.4 Add `CalloutCutin` full-screen overlay molecule (`CutinKind` animations &
+- [x] 23.4 Add `CalloutCutin` full-screen overlay molecule (`CutinKind` animations &
   palettes) and enlarged stage metrics to `rrmj-bevy-ui` with headless tests.
 - [ ] 23.5 Wire enlarged seat stages, 60 FPS full-screen cut-in overlays (with deferred
   `HandResult` on `Ron`/`Tsumo` and click/key skip), and pack `display_font` into
