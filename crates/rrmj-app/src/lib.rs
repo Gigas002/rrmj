@@ -6,6 +6,7 @@
 pub mod clock;
 pub mod decision;
 pub mod error;
+pub mod files;
 pub mod playback;
 pub mod prefs;
 pub mod recordings;

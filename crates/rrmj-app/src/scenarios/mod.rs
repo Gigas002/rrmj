@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use rrmj_core::replay::GameRecording;
 
 use crate::error::Error;
+use crate::files;
 use crate::recordings;
 
 #[cfg(test)]
@@ -121,14 +122,7 @@ pub fn import(dir: &Path, source: &Path) -> Result<PathBuf, Error> {
     }) {
         return Ok(source.to_path_buf());
     }
-    fs::create_dir_all(dir).map_err(|source| Error::Write {
-        path: dir.to_path_buf(),
-        source,
-    })?;
-    let bytes = fs::read(source).map_err(|err| Error::Read {
-        path: source.to_path_buf(),
-        source: err,
-    })?;
+    let text = files::read_text(source)?;
     let name = source
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
@@ -144,23 +138,15 @@ pub fn import(dir: &Path, source: &Path) -> Result<PathBuf, Error> {
         } else {
             dir.join(format!("{stem}-{n}{ext}"))
         };
-        match fs::read(&candidate) {
-            Ok(existing) if existing == bytes => return Ok(candidate),
-            Ok(_) => n += 1,
-            Err(err) if err.kind() == io::ErrorKind::NotFound => {
-                fs::write(&candidate, &bytes).map_err(|source| Error::Write {
-                    path: candidate.clone(),
-                    source,
-                })?;
-                return Ok(candidate);
-            }
-            Err(source) => {
-                return Err(Error::Read {
-                    path: candidate,
-                    source,
-                });
-            }
+        if !candidate.exists() {
+            files::write_text(&candidate, &text)?;
+            return Ok(candidate);
         }
+        // Whatever else has the name, a directory or a file that can't be read, stays.
+        if files::read_text(&candidate).is_ok_and(|existing| existing == text) {
+            return Ok(candidate);
+        }
+        n += 1;
     }
 }
 

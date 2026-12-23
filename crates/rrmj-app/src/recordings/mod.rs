@@ -9,6 +9,7 @@ use std::thread::{self, JoinHandle};
 use rrmj_core::replay::{FORMAT_VERSION, GameRecording, GameStatus};
 
 use crate::error::Error;
+use crate::files;
 use crate::text;
 
 #[cfg(test)]
@@ -81,21 +82,17 @@ fn migrate(value: &mut serde_json::Value) {
 /// [`Error::Read`] when the file can't be read, [`Error::Format`] when it isn't a
 /// recording.
 pub fn read(path: &Path) -> Result<GameRecording, Error> {
-    let text = fs::read_to_string(path).map_err(|source| Error::Read {
-        path: path.to_path_buf(),
-        source,
-    })?;
-    from_json(&text, &path.display().to_string())
+    from_json(&files::read_text(path)?, &path.display().to_string())
 }
 
-/// Writes `recording` to `path`, creating its directory: to a sibling temporary file
-/// first, then renamed over `path`, so a crash mid-write leaves the old file whole.
+/// Writes `recording` to `path`, creating its directory, whole or not at all
+/// ([`files::write_text`]).
 ///
 /// # Errors
 ///
 /// [`Error::Write`] naming the directory or file that failed.
 pub fn write(path: &Path, recording: &GameRecording) -> Result<(), Error> {
-    write_text(path, &to_json(recording)?)
+    files::write_text(path, &to_json(recording)?)
 }
 
 /// [`write()`] on a thread of its own, for a caller that must not wait. A failure is logged
@@ -110,30 +107,12 @@ pub fn write_in_background(
 ) -> Result<JoinHandle<Result<(), Error>>, Error> {
     let json = to_json(recording)?;
     Ok(thread::spawn(move || {
-        let result = write_text(&path, &json);
+        let result = files::write_text(&path, &json);
         if let Err(err) = &result {
             tracing::warn!("background save failed: {err}");
         }
         result
     }))
-}
-
-fn write_text(path: &Path, text: &str) -> Result<(), Error> {
-    let write_error = |path: &Path| {
-        let path = path.to_path_buf();
-        move |source| Error::Write { path, source }
-    };
-    if let Some(parent) = path
-        .parent()
-        .filter(|parent| !parent.as_os_str().is_empty())
-    {
-        fs::create_dir_all(parent).map_err(write_error(parent))?;
-    }
-    let mut tmp = path.as_os_str().to_owned();
-    tmp.push(".tmp");
-    let tmp = PathBuf::from(tmp);
-    fs::write(&tmp, text).map_err(write_error(&tmp))?;
-    fs::rename(&tmp, path).map_err(write_error(path))
 }
 
 /// `path` with the recording suffix when it has no `.json` one: what a typed export path
