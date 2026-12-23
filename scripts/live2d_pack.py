@@ -92,18 +92,26 @@ def package_model(
 
     motion_block = ""
     if motions:
-        first_motion = f"models/{stem}/{motions[0]}"
-        idle_motion = f"models/{stem}/{motions[0]}"
-        excitement = f"models/{stem}/{motions[min(1, len(motions) - 1)]}"
+        # Spread distinct motion clips across reactions instead of replaying one motion
+        # everywhere, and avoid binding an active tap motion to a nonstop idle loop.
+        def pick(idx: int) -> str:
+            return f"models/{stem}/{motions[idx % len(motions)]}"
+
+        # Prefer later (typically more expressive) clips for big calls when available.
+        non_idle = motions[1:] if len(motions) > 1 else motions
+
+        def pick_call(idx: int) -> str:
+            return f"models/{stem}/{non_idle[idx % len(non_idle)]}"
+
         motion_block = (
-            f'\n[characters.{character_id}.motions]\n'
-            f'idle = "{toml_escape(idle_motion)}"\n'
-            f'pon = "{toml_escape(excitement)}"\n'
-            f'chi = "{toml_escape(excitement)}"\n'
-            f'kan = "{toml_escape(excitement)}"\n'
-            f'riichi = "{toml_escape(first_motion)}"\n'
-            f'ron = "{toml_escape(excitement)}"\n'
-            f'tsumo = "{toml_escape(excitement)}"\n'
+            f"\n[characters.{character_id}.motions]\n"
+            f'idle = "{toml_escape(pick(0))}"\n'
+            f'chi = "{toml_escape(pick_call(0))}"\n'
+            f'pon = "{toml_escape(pick_call(1))}"\n'
+            f'kan = "{toml_escape(pick_call(2))}"\n'
+            f'riichi = "{toml_escape(pick_call(3))}"\n'
+            f'ron = "{toml_escape(pick_call(4))}"\n'
+            f'tsumo = "{toml_escape(pick_call(5))}"\n'
         )
 
     expr_block = ""

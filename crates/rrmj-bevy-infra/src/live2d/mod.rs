@@ -21,7 +21,7 @@ use std::sync::Arc;
 use bevy::asset::{Assets, Handle, RenderAssetUsages};
 use bevy::ecs::resource::Resource;
 use bevy::image::Image;
-use mocari::animation::{Breath, EyeBlink};
+use mocari::animation::{Breath, EyeBlink, LookAt};
 use mocari::assets::{AssetSource, RuntimeModel, load_model_runtime_from_source};
 use mocari::expression::ExpressionManager;
 use mocari::json::{Expression3, Motion3};
@@ -32,10 +32,11 @@ use crate::catalog::{CharacterBinding, MediaCatalog};
 use crate::live2d::raster::{PortraitFrame, RasterScratch, rasterize_meshes};
 use crate::svg::MAX_MEDIA_BYTES;
 
-/// Default RGBA8 render target resolution for a per-seat Live2D character stage (`~96×112` UI).
-pub const LIVE2D_PORTRAIT_SIZE: (u32, u32) = (160, 192);
-/// Default RGBA8 render target resolution for the larger Main Menu host Live2D stage.
-pub const LIVE2D_HOST_SIZE: (u32, u32) = (208, 256);
+/// Default RGBA8 render target resolution for a per-seat Live2D character stage
+/// (crisp HiDPI for `144×180` / `152×188` seat stages and zoomed-in cut-ins).
+pub const LIVE2D_PORTRAIT_SIZE: (u32, u32) = (224, 280);
+/// Default RGBA8 render target resolution for the Main Menu host Live2D stage.
+pub const LIVE2D_HOST_SIZE: (u32, u32) = (240, 300);
 
 /// Target redraw interval (~24 FPS) for animated Live2D portraits.
 const FRAME_INTERVAL_SECS: f32 = 1.0 / 24.0;
@@ -83,10 +84,11 @@ impl ReactionKind {
     pub const fn duration(self) -> f32 {
         match self {
             Self::Idle => 0.0,
-            Self::Pon | Self::Chi | Self::Kan => 1.65,
-            Self::Riichi => 2.1,
-            Self::Ron | Self::Tsumo => 2.5,
-            Self::Draw | Self::Discard => 0.55,
+            Self::Chi | Self::Pon => 1.55,
+            Self::Kan => 1.8,
+            Self::Riichi => 2.2,
+            Self::Ron | Self::Tsumo => 2.6,
+            Self::Draw | Self::Discard => 0.6,
         }
     }
 }
@@ -102,10 +104,13 @@ pub struct Live2dInstance {
     expressions: ExpressionManager,
     eye_blink: EyeBlink,
     breath: Breath,
+    look_at: LookAt,
     loaded_motions: BTreeMap<String, Arc<Motion3>>,
     loaded_expressions: BTreeMap<String, Expression3>,
     phrases: BTreeMap<String, String>,
     idle_clock: f32,
+    gaze_timer: f32,
+    gaze_step: u32,
     active_reaction: ReactionKind,
     reaction_elapsed: f32,
     dirty: bool,
@@ -145,6 +150,11 @@ impl Live2dInstance {
         let loaded_motions = load_optional_motions(&binding.motions);
         let loaded_expressions = load_optional_expressions(&binding.expressions);
 
+        // Give each seat its own slightly different blink cadence so seats never sync up.
+        let blink_interval = 3.2 + (phase_offset * 1.13).rem_euclid(2.2);
+        let mut look_at = LookAt::default();
+        look_at.set_response(5.5);
+
         let mut instance = Self {
             model,
             frame,
@@ -152,24 +162,22 @@ impl Live2dInstance {
             height,
             motions: MotionManager::new(),
             expressions: ExpressionManager::new(),
-            eye_blink: EyeBlink::default(),
+            eye_blink: EyeBlink::new(blink_interval, 0.09, 0.05, 0.14),
             breath: Breath::default(),
+            look_at,
             loaded_motions,
             loaded_expressions,
             phrases: binding.phrases.clone(),
-            idle_clock: phase_offset,
+            idle_clock: phase_offset * 2.3,
+            gaze_timer: 1.4 + (phase_offset * 0.7).rem_euclid(2.1),
+            gaze_step: (phase_offset * 7.0) as u32,
             active_reaction: ReactionKind::Idle,
             reaction_elapsed: 0.0,
             dirty: true,
         };
 
-        // Start optional looping idle motion if the pack supplied one.
-        if let Some(idle) = instance.loaded_motions.get("idle").cloned() {
-            let mut player = MotionPlayer::from_shared(idle);
-            player.set_loop_fade_in(false);
-            instance.motions.play(player, MotionPriority::Idle);
-        }
-        // Stagger eye-blink phase slightly so seats don't blink in lockstep.
+        // Do NOT loop a repetitive tap/wave motion during idle: organic breathing,
+        // blinking, and subtle gaze shifts keep idle calm and natural.
         if phase_offset > 0.0 {
             instance.eye_blink.update(
                 instance.model.runtime_mut(),
@@ -196,28 +204,32 @@ impl Live2dInstance {
         (self.width, self.height)
     }
 
-    /// Triggers a mahjong reaction: plays matching custom `.motion3.json` / `.exp3.json`
-    /// clips when provided and starts the procedural Cubism animation + lip-sync envelope.
+    /// Triggers a mahjong reaction: plays matching custom `.motion3.json` (one-shot, never
+    /// stuck looping) and `.exp3.json` clips when provided, layered with distinct procedural
+    /// Cubism choreography and syllabic lip-sync.
     pub fn trigger(&mut self, kind: ReactionKind) {
         self.active_reaction = kind;
         self.reaction_elapsed = 0.0;
         self.dirty = true;
 
         let key = kind.key();
-        if let Some(motion) = self.loaded_motions.get(key).cloned() {
-            let mut player = MotionPlayer::from_shared(motion);
+        if kind == ReactionKind::Idle {
+            self.motions.stop_all();
+            self.expressions.stop_all();
+            return;
+        }
+        if let Some(motion) = self.loaded_motions.get(key) {
+            // Force one-shot playback so a model's looping flag never repeats the clip
+            // endlessly after the call is over.
+            let mut player = MotionPlayer::new_once((**motion).clone());
             player.set_loop_fade_in(false);
-            let priority = if kind == ReactionKind::Idle {
-                MotionPriority::Idle
-            } else {
-                MotionPriority::Force
-            };
-            self.motions.play(player, priority);
+            player.set_fade_times(0.15, 0.35);
+            self.motions.play(player, MotionPriority::Force);
+        } else {
+            self.motions.stop_all();
         }
         if let Some(expr) = self.loaded_expressions.get(key).cloned() {
             self.expressions.play(expr);
-        } else if kind == ReactionKind::Idle {
-            self.expressions.stop_all();
         }
     }
 
@@ -235,13 +247,23 @@ impl Live2dInstance {
             if dur > 0.0 && self.reaction_elapsed >= dur {
                 self.active_reaction = ReactionKind::Idle;
                 self.reaction_elapsed = 0.0;
-                if let Some(idle) = self.loaded_motions.get("idle").cloned() {
-                    let mut player = MotionPlayer::from_shared(idle);
-                    player.set_loop_fade_in(false);
-                    self.motions.play(player, MotionPriority::Idle);
-                }
+                self.motions.stop_all();
+                self.expressions.stop_all();
                 self.dirty = true;
             }
+        }
+
+        // Organic, non-repeating gaze targets during idle (deterministic hash sequence).
+        if !reduced_motion && self.active_reaction == ReactionKind::Idle {
+            self.gaze_timer -= step;
+            if self.gaze_timer <= 0.0 {
+                self.gaze_step = self.gaze_step.wrapping_add(1);
+                let (gx, gy, hold) = next_idle_gaze(self.gaze_step);
+                self.look_at.set_target(gx, gy);
+                self.gaze_timer = hold;
+            }
+        } else {
+            self.look_at.set_target(0.0, 0.0);
         }
 
         let runtime = self.model.runtime_mut();
@@ -256,6 +278,7 @@ impl Live2dInstance {
             self.expressions.tick(step);
             self.expressions.apply(runtime);
             self.breath.update(runtime, step);
+            self.look_at.update(runtime, step);
         } else {
             // Keep calm static expression without continuous oscillation.
             self.expressions.tick(step);
@@ -497,7 +520,22 @@ fn tick_slot(
     }
 }
 
-/// Applies expressive procedural Cubism parameters for idle sway and mahjong reactions.
+/// Picks a subtle, non-repeating idle gaze target `(x, y)` and hold duration from a
+/// deterministic step counter.
+fn next_idle_gaze(step: u32) -> (f32, f32, f32) {
+    let h = step.wrapping_mul(2_654_435_761) ^ (step >> 3);
+    let u = ((h & 0xFF) as f32 / 255.0) * 2.0 - 1.0;
+    let v = (((h >> 8) & 0xFF) as f32 / 255.0) * 2.0 - 1.0;
+    let w = ((h >> 16) & 0xFF) as f32 / 255.0;
+    // Keep gaze subtle and slightly biased downward toward the mahjong table.
+    let gx = u * 0.32;
+    let gy = v * 0.18 - 0.08;
+    let hold = 2.4 + w * 2.6;
+    (gx, gy, hold)
+}
+
+/// Applies expressive, distinct procedural Cubism choreography for organic idle sway and
+/// every mahjong reaction (`Chi`, `Pon`, `Kan`, `Riichi`, `Ron`, `Tsumo`, `Draw`, `Discard`).
 fn apply_procedural_pose(
     runtime: &mut mocari::ModelRuntime,
     idle_clock: f32,
@@ -505,11 +543,16 @@ fn apply_procedural_pose(
     elapsed: f32,
     reduced_motion: bool,
 ) {
-    if !reduced_motion {
-        let sway = (idle_clock * 0.9).sin();
-        add_param(runtime, "ParamAngleX", sway * 3.5);
-        add_param(runtime, "ParamAngleZ", (idle_clock * 0.65).cos() * 2.0);
-        add_param(runtime, "ParamBodyAngleX", sway * 1.5);
+    if !reduced_motion && reaction == ReactionKind::Idle {
+        // Incommensurate slow harmonics so idle sway never feels like a short loop.
+        let sway_x = (idle_clock * 0.43).sin() * 2.8 + (idle_clock * 0.71).cos() * 1.4;
+        let sway_z = (idle_clock * 0.29).cos() * 2.2 + (idle_clock * 0.61).sin() * 0.9;
+        let sway_y = (idle_clock * 0.37).sin() * 1.6;
+        add_param(runtime, "ParamAngleX", sway_x);
+        add_param(runtime, "ParamAngleY", sway_y);
+        add_param(runtime, "ParamAngleZ", sway_z);
+        add_param(runtime, "ParamBodyAngleX", sway_x * 0.45);
+        add_param(runtime, "ParamBodyAngleZ", sway_z * 0.35);
     }
 
     if reaction == ReactionKind::Idle {
@@ -518,81 +561,172 @@ fn apply_procedural_pose(
 
     let duration = reaction.duration().max(0.01);
     let t = (elapsed / duration).clamp(0.0, 1.0);
-    // Smooth attack-hold-release envelope so reactions never snap abruptly.
     let env = if reduced_motion {
         if t < 0.85 { 1.0 } else { (1.0 - t) / 0.15 }
     } else {
-        let attack = (t / 0.14).min(1.0);
-        let release = ((1.0 - t) / 0.25).min(1.0);
+        let attack = (t / 0.10).min(1.0);
+        let release = ((1.0 - t) / 0.24).min(1.0);
         (attack * release).clamp(0.0, 1.0)
     };
 
     match reaction {
         ReactionKind::Idle => {}
-        ReactionKind::Pon | ReactionKind::Chi | ReactionKind::Kan => {
+        ReactionKind::Chi => {
+            // Brisk side-glance left toward kamicha + snappy double-nod + bright eyes.
             let nod = if reduced_motion {
-                -6.0
+                -8.0
             } else {
-                (t * TAU * 1.5).sin() * 14.0 - 4.0
+                (t * TAU * 2.0).sin() * 12.0 - 5.0
             };
             let mouth = if reduced_motion {
                 0.45
             } else {
-                (t * TAU * 3.0).sin().abs() * 0.85
+                ((t * TAU * 1.5).sin().max(0.0)) * 0.85
             };
+            add_param(runtime, "ParamAngleX", -18.0 * env);
             add_param(runtime, "ParamAngleY", nod * env);
-            add_param(runtime, "ParamAngleZ", 8.0 * env);
-            add_param(runtime, "ParamBodyAngleX", 4.0 * env);
-            add_param(runtime, "ParamBrowLY", 0.45 * env);
-            add_param(runtime, "ParamBrowRY", 0.45 * env);
+            add_param(runtime, "ParamAngleZ", -9.0 * env);
+            add_param(runtime, "ParamBodyAngleX", -5.5 * env);
+            add_param(runtime, "ParamEyeBallX", -0.75 * env);
+            add_param(runtime, "ParamBrowLY", 0.55 * env);
+            add_param(runtime, "ParamBrowRY", 0.55 * env);
+            add_param(runtime, "ParamMouthForm", 0.45 * env);
             add_param(runtime, "ParamMouthOpenY", mouth * env);
-            add_param(runtime, "ParamMouthForm", 0.4 * env);
+        }
+        ReactionKind::Pon => {
+            // Energetic upward pop + cheerful tilt + sparkling open eyes.
+            let pop = if reduced_motion {
+                10.0
+            } else {
+                (t * TAU * 1.6).sin() * 16.0 + 6.0
+            };
+            let mouth = if reduced_motion {
+                0.55
+            } else {
+                (t * TAU * 2.4).sin().abs() * 0.92
+            };
+            add_param(runtime, "ParamAngleX", 10.0 * env);
+            add_param(runtime, "ParamAngleY", pop * env);
+            add_param(runtime, "ParamAngleZ", 15.0 * env);
+            add_param(runtime, "ParamBodyAngleX", 6.0 * env);
+            add_param(runtime, "ParamBodyAngleY", 5.0 * env);
+            add_param(runtime, "ParamBrowLY", 0.65 * env);
+            add_param(runtime, "ParamBrowRY", 0.65 * env);
+            add_param(runtime, "ParamMouthForm", 0.65 * env);
+            add_param(runtime, "ParamMouthOpenY", mouth * env);
+        }
+        ReactionKind::Kan => {
+            // Dramatic lean back then heavy confident forward slam + booming shout.
+            let arc = if reduced_motion {
+                -10.0
+            } else if t < 0.3 {
+                14.0 * (t / 0.3)
+            } else {
+                14.0 - 28.0 * ((t - 0.3) / 0.7).min(1.0)
+            };
+            let mouth = if reduced_motion {
+                0.75
+            } else {
+                (0.45 + 0.5 * (t * TAU * 1.4).sin().abs()) * env
+            };
+            add_param(runtime, "ParamAngleY", arc * env);
+            add_param(runtime, "ParamAngleZ", -12.0 * env);
+            add_param(runtime, "ParamBodyAngleZ", -8.0 * env);
+            add_param(runtime, "ParamBodyAngleX", 7.0 * env);
+            add_param(runtime, "ParamBrowLY", 0.7 * env);
+            add_param(runtime, "ParamBrowRY", 0.7 * env);
+            add_param(runtime, "ParamMouthOpenY", mouth);
+            add_param(runtime, "ParamMouthForm", 0.25 * env);
         }
         ReactionKind::Riichi => {
-            let intensity = if reduced_motion {
-                1.0
+            // Intense focused lean forward, narrowed determined eyes, furrowed brows,
+            // dramatic slow head sweep + 2-syllable Rii-chi! lip-sync.
+            let sweep = if reduced_motion {
+                14.0
             } else {
-                0.75 + 0.25 * (t * TAU * 2.0).sin()
+                -10.0 + 26.0 * (t * 1.4).min(1.0)
             };
             let mouth = if reduced_motion {
                 0.5
             } else {
-                (t * TAU * 2.5).sin().abs() * 0.9
+                (t * TAU * 2.2).sin().abs() * 0.92
             };
-            add_param(runtime, "ParamAngleY", -10.0 * env * intensity);
-            add_param(runtime, "ParamAngleX", 10.0 * env);
-            add_param(runtime, "ParamBodyAngleZ", -5.0 * env);
-            add_param(runtime, "ParamBrowLY", -0.35 * env);
-            add_param(runtime, "ParamBrowRY", -0.35 * env);
+            add_param(runtime, "ParamAngleX", sweep * env);
+            add_param(runtime, "ParamAngleY", -13.0 * env);
+            add_param(runtime, "ParamAngleZ", -7.0 * env);
+            add_param(runtime, "ParamBodyAngleX", 5.0 * env);
+            add_param(runtime, "ParamBodyAngleZ", -6.0 * env);
+            add_param(runtime, "ParamEyeLOpen", -0.26 * env);
+            add_param(runtime, "ParamEyeROpen", -0.26 * env);
+            add_param(runtime, "ParamBrowLY", -0.6 * env);
+            add_param(runtime, "ParamBrowRY", -0.6 * env);
+            add_param(runtime, "ParamBrowLAngle", -0.5 * env);
+            add_param(runtime, "ParamBrowRAngle", -0.5 * env);
             add_param(runtime, "ParamMouthOpenY", mouth * env);
         }
-        ReactionKind::Ron | ReactionKind::Tsumo => {
-            let bounce = if reduced_motion {
-                8.0
+        ReactionKind::Ron => {
+            // Explosive whip-turn snap + intense triumphant grin + sharp exclamation!
+            let whip = if reduced_motion {
+                -16.0
             } else {
-                (t * TAU * 2.5).sin() * 15.0 + 4.0
+                -22.0 * (t * TAU * 0.75).cos()
+            };
+            let pulse = if reduced_motion {
+                -8.0
+            } else {
+                (t * TAU * 3.0).sin() * 14.0 - 6.0
             };
             let mouth = if reduced_motion {
-                0.6
+                0.8
             } else {
-                (t * TAU * 4.0).sin().abs() * 0.95
+                (t * TAU * 3.2).sin().abs() * 1.0
+            };
+            add_param(runtime, "ParamAngleX", whip * env);
+            add_param(runtime, "ParamAngleY", pulse * env);
+            add_param(runtime, "ParamAngleZ", -16.0 * env);
+            add_param(runtime, "ParamBodyAngleX", -8.0 * env);
+            add_param(runtime, "ParamBodyAngleZ", 6.0 * env);
+            add_param(runtime, "ParamBrowLY", 0.55 * env);
+            add_param(runtime, "ParamBrowRY", 0.55 * env);
+            add_param(runtime, "ParamCheek", 0.5 * env);
+            add_param(runtime, "ParamMouthForm", 0.95 * env);
+            add_param(runtime, "ParamMouthOpenY", mouth * env);
+        }
+        ReactionKind::Tsumo => {
+            // Radiant celebratory joy: beaming crescent smile eyes, blush, happy sway!
+            let bounce = if reduced_motion {
+                10.0
+            } else {
+                (t * TAU * 2.5).sin() * 16.0 + 6.0
+            };
+            let sway = if reduced_motion {
+                12.0
+            } else {
+                (t * TAU * 1.5).sin() * 18.0
+            };
+            let mouth = if reduced_motion {
+                0.65
+            } else {
+                (t * TAU * 3.4).sin().abs() * 0.92
             };
             add_param(runtime, "ParamAngleY", bounce * env);
-            add_param(runtime, "ParamAngleZ", (t * TAU).cos() * 10.0 * env);
-            add_param(runtime, "ParamBodyAngleX", (t * TAU).sin() * 6.0 * env);
-            add_param(runtime, "ParamEyeLSmile", 0.85 * env);
-            add_param(runtime, "ParamEyeRSmile", 0.85 * env);
-            add_param(runtime, "ParamCheek", 0.65 * env);
-            add_param(runtime, "ParamMouthForm", 0.9 * env);
+            add_param(runtime, "ParamAngleZ", sway * env);
+            add_param(runtime, "ParamBodyAngleX", sway * 0.5 * env);
+            add_param(runtime, "ParamBodyAngleY", 6.0 * env);
+            add_param(runtime, "ParamEyeLSmile", 1.0 * env);
+            add_param(runtime, "ParamEyeRSmile", 1.0 * env);
+            add_param(runtime, "ParamCheek", 0.9 * env);
+            add_param(runtime, "ParamMouthForm", 1.0 * env);
             add_param(runtime, "ParamMouthOpenY", mouth * env);
         }
         ReactionKind::Draw => {
             add_param(runtime, "ParamAngleY", -8.0 * env);
-            add_param(runtime, "ParamEyeBallY", -0.6 * env);
+            add_param(runtime, "ParamEyeBallY", -0.65 * env);
         }
         ReactionKind::Discard => {
-            add_param(runtime, "ParamAngleY", -5.0 * env);
-            add_param(runtime, "ParamAngleX", 6.0 * env);
+            add_param(runtime, "ParamAngleY", -6.0 * env);
+            add_param(runtime, "ParamAngleX", 7.0 * env);
+            add_param(runtime, "ParamEyeBallY", -0.4 * env);
         }
     }
 }

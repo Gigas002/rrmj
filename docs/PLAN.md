@@ -438,7 +438,7 @@ distinct per-reaction Live2D choreography.
 - [x] 23.2 Hand-crafted pure-vector SVG calligraphy callout banners (`chi`, `pon`, `kan`,
   `riichi`, `ron`, `tsumo`) in `assets/media/callouts/`, visually verified and checked by
   `rrmj-assets`.
-- [ ] 23.3 Upgrade `rrmj-bevy-infra` and `scripts/live2d_pack.py`: higher-res `224×280`
+- [x] 23.3 Upgrade `rrmj-bevy-infra` and `scripts/live2d_pack.py`: higher-res `224×280`
   portraits, organic non-repeating `LookAt` + idle drift, distinct per-reaction Cubism
   choreography, distinct sample motions, callout SVG catalog/loading, and optional pack
   `display_font`.

@@ -9,7 +9,7 @@ use bevy::asset::{Assets, Handle};
 use bevy::ecs::resource::Resource;
 use bevy::image::Image;
 
-use crate::catalog::{MediaCatalog, TILE_IDS, WIND_KEYS};
+use crate::catalog::{CALLOUT_KEYS, MediaCatalog, TILE_IDS, WIND_KEYS};
 use crate::error::Error;
 use crate::svg::load_image_file;
 
@@ -17,14 +17,17 @@ use crate::svg::load_image_file;
 pub const TILE_RASTER_SIZE: (u32, u32) = (104, 144);
 /// Default rasterization size for SVG seat portraits/emblems (2× over 56×56 slots).
 pub const SEAT_RASTER_SIZE: (u32, u32) = (112, 112);
+/// Default rasterization size for full-screen calligraphic callout banners (`900×220`).
+pub const CALLOUT_RASTER_SIZE: (u32, u32) = (900, 220);
 
-/// Bevy [`Resource`] holding every loaded tile face, tile back, seat portrait, and optional
-/// pack artwork.
+/// Bevy [`Resource`] holding every loaded tile face, tile back, seat portrait, callout
+/// banner, and optional pack artwork.
 #[derive(Resource, Default, Clone)]
 pub struct TableMedia {
     tiles: BTreeMap<String, Handle<Image>>,
     tile_back: Option<Handle<Image>>,
     wind_portraits: BTreeMap<String, Handle<Image>>,
+    callouts: BTreeMap<String, Handle<Image>>,
     human_portrait: Option<Handle<Image>>,
     host_portrait: Option<Handle<Image>>,
     table_background: Option<Handle<Image>>,
@@ -78,7 +81,20 @@ impl TableMedia {
             let img = load_image_file(&path, 1280, 720)?;
             media.table_background = Some(images.add(img));
         }
+        let (cw, ch) = CALLOUT_RASTER_SIZE;
+        for key in CALLOUT_KEYS {
+            if let Some(path) = catalog.callout_path(key) {
+                let img = load_image_file(&path, cw, ch)?;
+                media.callouts.insert(key.to_owned(), images.add(img));
+            }
+        }
         Ok(media)
+    }
+
+    /// Image handle for a full-screen callout banner (`"chi"`, `"pon"`, `"kan"`, `"riichi"`,
+    /// `"ron"`, `"tsumo"`).
+    pub fn callout(&self, key: &str) -> Option<Handle<Image>> {
+        self.callouts.get(key).cloned()
     }
 
     /// Image handle for a canonical lowercase tile ID (e.g. `"1m"`, `"5pr"`, `"rd"`).

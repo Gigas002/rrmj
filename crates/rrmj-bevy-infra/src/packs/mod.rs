@@ -46,6 +46,8 @@ pub struct TableOverrides {
     pub host_portrait: Option<String>,
     /// Optional character ID from `[characters.<id>]` shown live on the Main Menu card.
     pub host_character: Option<String>,
+    /// Optional custom TrueType/OpenType display font (`.ttf` / `.otf`) for headings & callouts.
+    pub display_font: Option<String>,
 }
 
 /// Optional per-seat portrait/avatar paths and character IDs.
@@ -227,6 +229,7 @@ fn validate_manifest(manifest: &PackManifest, manifest_path: &Path) -> Result<()
     let paths = [
         manifest.table.background.as_deref(),
         manifest.table.host_portrait.as_deref(),
+        manifest.table.display_font.as_deref(),
         manifest.seats.human.as_deref(),
         manifest.seats.east.as_deref(),
         manifest.seats.south.as_deref(),

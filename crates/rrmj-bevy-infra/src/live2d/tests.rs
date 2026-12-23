@@ -255,3 +255,14 @@ fn optional_local_hiyori_pack_renders_and_animates() {
         let _ = fs::write(out_raw, data);
     }
 }
+
+#[test]
+fn idle_gaze_sequence_varies_deterministically() {
+    let g0 = next_idle_gaze(0);
+    let g1 = next_idle_gaze(1);
+    let g2 = next_idle_gaze(2);
+    assert_ne!(g0, g1);
+    assert_ne!(g1, g2);
+    assert_eq!(g0, next_idle_gaze(0));
+    assert!(g0.2 >= 2.4 && g0.2 <= 5.0);
+}

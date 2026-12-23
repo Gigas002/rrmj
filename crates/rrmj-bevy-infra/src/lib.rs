@@ -12,7 +12,7 @@ pub mod media;
 pub mod packs;
 pub mod svg;
 
-pub use catalog::{CharacterBinding, MediaCatalog, TILE_IDS, WIND_KEYS};
+pub use catalog::{CALLOUT_KEYS, CharacterBinding, MediaCatalog, TILE_IDS, WIND_KEYS};
 pub use error::Error;
 pub use live2d::{
     LIVE2D_HOST_SIZE, LIVE2D_PORTRAIT_SIZE, Live2dInstance, Live2dStage, ReactionKind,

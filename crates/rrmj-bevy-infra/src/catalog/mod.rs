@@ -20,6 +20,9 @@ pub const TILE_IDS: [&str; 37] = [
 /// Canonical wind keys for default seat emblems (`east`, `south`, `west`, `north`).
 pub const WIND_KEYS: [&str; 4] = ["east", "south", "west", "north"];
 
+/// Canonical callout banner keys (`chi`, `pon`, `kan`, `riichi`, `ron`, `tsumo`).
+pub const CALLOUT_KEYS: [&str; 6] = ["chi", "pon", "kan", "riichi", "ron", "tsumo"];
+
 /// Resolved Live2D character binding from the active user [`Pack`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct CharacterBinding {
@@ -165,6 +168,28 @@ impl MediaCatalog {
         pack.manifest
             .table
             .background
+            .as_deref()
+            .and_then(|rel| pack.resolve_file(rel))
+    }
+
+    /// Resolves a full-screen callout banner SVG/PNG (`chi`, `pon`, `kan`, `riichi`, `ron`,
+    /// `tsumo`), checking the active pack's `callouts/` directory before falling back to
+    /// `assets/media/callouts/`.
+    pub fn callout_path(&self, key: &str) -> Option<PathBuf> {
+        if let Some(pack) = &self.pack
+            && let Some(found) = find_image(&pack.root.join("callouts"), key)
+        {
+            return Some(found);
+        }
+        find_image(&self.assets_dir.join("media/callouts"), key)
+    }
+
+    /// Resolves the optional custom TrueType/OpenType display font from the active pack.
+    pub fn display_font_path(&self) -> Option<PathBuf> {
+        let pack = self.pack.as_ref()?;
+        pack.manifest
+            .table
+            .display_font
             .as_deref()
             .and_then(|rel| pack.resolve_file(rel))
     }

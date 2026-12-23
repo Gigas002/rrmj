@@ -18,4 +18,10 @@ fn repository_media_loads_all_tiles_and_seat_emblems() {
     for wind in WIND_KEYS {
         assert!(media.seat_portrait(wind, false).is_some());
     }
+    for key in CALLOUT_KEYS {
+        assert!(
+            media.callout(key).is_some(),
+            "missing shipped callout SVG: {key}"
+        );
+    }
 }
