@@ -1,0 +1,564 @@
+//! Playable Table Bevy view: builds the Traditional Riichi Parlour tabletop, 4 seats with
+//! custom portrait slots, center compass, rivers, melds, clickable SVG hand, floating
+//! action bar, and Pause / Hand Result / Match Over overlays strictly from [`TableVm`].
+
+use bevy::prelude::*;
+use rrmj_bevy_infra::media::TableMedia;
+use rrmj_bevy_ui::atoms::button::{ButtonKind, button, compact_button};
+use rrmj_bevy_ui::atoms::meter::wall_meter;
+use rrmj_bevy_ui::atoms::text::label;
+use rrmj_bevy_ui::atoms::tile::{TileState, tile_card};
+use rrmj_bevy_ui::molecules::dialog::dialog;
+use rrmj_bevy_ui::molecules::seat_card::{SeatCardProps, seat_card};
+use rrmj_bevy_ui::tokens::metrics::{PANEL_RADIUS, SPACE, TILE_DORA, TILE_HAND, TILE_RIVER};
+use rrmj_bevy_ui::tokens::palette::{
+    FELT, FELT_CENTER, GOLD, IVORY, MIST, TRIM, WALNUT, WALNUT_RAISED,
+};
+use rrmj_bevy_ui::tokens::typography::{Role, Theme};
+use rrmj_i18n::t;
+
+use super::view_model::{self, CenterVm, MeldVm, SeatVm, TableVm, TileVm};
+use super::{TableAction, TableOverlay, TableRoot, TableState};
+use crate::screens::ActiveMatch;
+
+/// Tracks the last rendered [`TableState::revision`].
+#[derive(Default)]
+pub struct DrawnTableRevision(pub u64);
+
+/// Rebuilds the Table UI whenever [`TableState::revision`] changes.
+#[allow(clippy::too_many_arguments)]
+pub fn sync(
+    mut commands: Commands,
+    active: Res<ActiveMatch>,
+    table: Res<TableState>,
+    theme: Res<Theme>,
+    media: Res<TableMedia>,
+    roots: Query<Entity, With<TableRoot>>,
+    mut last: Local<DrawnTableRevision>,
+) {
+    if last.0 == table.revision && !roots.is_empty() {
+        return;
+    }
+    let Some(session) = active.session.as_ref() else {
+        return;
+    };
+    last.0 = table.revision;
+    for entity in &roots {
+        commands.entity(entity).despawn();
+    }
+    let vm = view_model::build(session, &table);
+
+    commands
+        .spawn((
+            TableRoot,
+            Node {
+                width: percent(100.0),
+                height: percent(100.0),
+                padding: UiRect::all(px(SPACE[2])),
+                flex_direction: FlexDirection::Column,
+                justify_content: JustifyContent::SpaceBetween,
+                ..default()
+            },
+            BackgroundColor(FELT),
+        ))
+        .with_children(|root| {
+            if let Some(bg) = media.table_background() {
+                root.spawn((
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left: px(0.0),
+                        top: px(0.0),
+                        width: percent(100.0),
+                        height: percent(100.0),
+                        ..default()
+                    },
+                    ImageNode::new(bg),
+                    Pickable::IGNORE,
+                ));
+            }
+            // Inner parlour rail
+            root.spawn((
+                Node {
+                    width: percent(100.0),
+                    height: percent(100.0),
+                    flex_direction: FlexDirection::Column,
+                    justify_content: JustifyContent::SpaceBetween,
+                    padding: UiRect::all(px(SPACE[2])),
+                    border: UiRect::all(px(2.0)),
+                    border_radius: BorderRadius::all(px(14.0)),
+                    ..default()
+                },
+                BorderColor::all(TRIM),
+            ))
+            .with_children(|rail| {
+                // 1. Across (Top) seat + river
+                draw_across(rail, &theme, &media, &vm);
+
+                // 2. Middle row: Left seat & river | Center compass | Right river & seat
+                rail.spawn(Node {
+                    width: percent(100.0),
+                    flex_grow: 1.0,
+                    align_items: AlignItems::Center,
+                    justify_content: JustifyContent::SpaceBetween,
+                    column_gap: px(SPACE[2]),
+                    ..default()
+                })
+                .with_children(|mid| {
+                    draw_side_seat(mid, &theme, &media, &vm.seats[3], &vm, true);
+                    draw_center(mid, &theme, &media, &vm.center);
+                    draw_side_seat(mid, &theme, &media, &vm.seats[1], &vm, false);
+                });
+
+                // 3. Human river (centered above action bar)
+                draw_river_row(rail, &theme, &media, &vm.seats[0].river, 12);
+
+                // 4. Bottom band: Human seat card + Action bar
+                rail.spawn(Node {
+                    width: percent(100.0),
+                    align_items: AlignItems::Center,
+                    justify_content: JustifyContent::SpaceBetween,
+                    column_gap: px(SPACE[3]),
+                    ..default()
+                })
+                .with_children(|band| {
+                    draw_seat_card(band, &theme, &media, &vm.seats[0], &vm);
+                    draw_action_bar(band, &theme, &vm);
+                });
+
+                // 5. Human hand + open melds
+                rail.spawn(Node {
+                    width: percent(100.0),
+                    min_height: px(TILE_HAND.1 + 14.0),
+                    align_items: AlignItems::FlexEnd,
+                    justify_content: JustifyContent::Center,
+                    column_gap: px(SPACE[0]),
+                    ..default()
+                })
+                .with_children(|hand_row| {
+                    for tile in &vm.own_hand {
+                        let id = tile_card(
+                            hand_row,
+                            &theme,
+                            media.tile(&tile.id),
+                            &tile.fallback,
+                            TILE_HAND,
+                            TileState {
+                                selected: tile.selected,
+                                dora: tile.dora,
+                                red: tile.red,
+                                recent: tile.recent,
+                                drawn_gap: tile.drawn_gap,
+                                interactive: tile.action.is_some(),
+                            },
+                        );
+                        if let Some(action) = tile.action {
+                            hand_row.commands().entity(id).insert(action);
+                        }
+                    }
+                    if !vm.seats[0].melds.is_empty() {
+                        hand_row
+                            .spawn(Node {
+                                margin: UiRect::left(px(SPACE[3])),
+                                column_gap: px(SPACE[1]),
+                                align_items: AlignItems::FlexEnd,
+                                ..default()
+                            })
+                            .with_children(|melds| {
+                                draw_melds(melds, &theme, &media, &vm.seats[0].melds);
+                            });
+                    }
+                });
+
+                // 6. Status & event line
+                rail.spawn(Node {
+                    width: percent(100.0),
+                    justify_content: JustifyContent::SpaceBetween,
+                    ..default()
+                })
+                .with_children(|bar| {
+                    bar.spawn(label(&theme, Role::Note, &vm.status, MIST));
+                    bar.spawn(label(&theme, Role::Note, &vm.message, GOLD));
+                });
+            });
+
+            // 7. Active modal overlay (Pause, Hand Result, Match Over)
+            match &vm.overlay {
+                TableOverlay::None => {}
+                TableOverlay::Pause => draw_pause_overlay(root, &theme, &vm.message),
+                TableOverlay::HandResult(summary) => {
+                    draw_hand_result_overlay(root, &theme, summary);
+                }
+                TableOverlay::MatchOver(standings) => {
+                    draw_match_over_overlay(root, &theme, standings);
+                }
+            }
+        });
+}
+
+fn draw_seat_card(
+    parent: &mut ChildSpawnerCommands,
+    theme: &Theme,
+    media: &TableMedia,
+    seat: &SeatVm,
+    vm: &TableVm,
+) {
+    let props = SeatCardProps {
+        name: seat.name.clone(),
+        wind_short: seat.wind_short.to_owned(),
+        score: seat.score.clone(),
+        portrait: media.seat_portrait(seat.wind_key, seat.is_human),
+        dealer: seat.dealer,
+        riichi: seat.riichi,
+        furiten: seat.furiten,
+        active: seat.active,
+        dealer_label: vm.dealer_badge.clone(),
+        riichi_label: vm.riichi_badge.clone(),
+        furiten_label: vm.furiten_badge.clone(),
+    };
+    seat_card(parent, theme, &props);
+}
+
+fn draw_across(parent: &mut ChildSpawnerCommands, theme: &Theme, media: &TableMedia, vm: &TableVm) {
+    let across = &vm.seats[2];
+    parent
+        .spawn(Node {
+            width: percent(100.0),
+            flex_direction: FlexDirection::Column,
+            align_items: AlignItems::Center,
+            row_gap: px(SPACE[1]),
+            ..default()
+        })
+        .with_children(|col| {
+            col.spawn(Node {
+                align_items: AlignItems::Center,
+                column_gap: px(SPACE[3]),
+                ..default()
+            })
+            .with_children(|row| {
+                draw_seat_card(row, theme, media, across, vm);
+                draw_melds(row, theme, media, &across.melds);
+            });
+            draw_river_row(col, theme, media, &across.river, 12);
+        });
+}
+
+fn draw_side_seat(
+    parent: &mut ChildSpawnerCommands,
+    theme: &Theme,
+    media: &TableMedia,
+    seat: &SeatVm,
+    vm: &TableVm,
+    left_side: bool,
+) {
+    parent
+        .spawn(Node {
+            width: px(390.0),
+            flex_direction: FlexDirection::Column,
+            align_items: if left_side {
+                AlignItems::FlexStart
+            } else {
+                AlignItems::FlexEnd
+            },
+            row_gap: px(SPACE[1]),
+            ..default()
+        })
+        .with_children(|col| {
+            draw_seat_card(col, theme, media, seat, vm);
+            draw_river_row(col, theme, media, &seat.river, 6);
+            if !seat.melds.is_empty() {
+                col.spawn(Node {
+                    column_gap: px(SPACE[1]),
+                    ..default()
+                })
+                .with_children(|row| {
+                    draw_melds(row, theme, media, &seat.melds);
+                });
+            }
+        });
+}
+
+fn draw_river_row(
+    parent: &mut ChildSpawnerCommands,
+    theme: &Theme,
+    media: &TableMedia,
+    river: &[TileVm],
+    max_visible: usize,
+) {
+    let start = river.len().saturating_sub(max_visible);
+    parent
+        .spawn(Node {
+            min_height: px(TILE_RIVER.1),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
+            column_gap: px(3.0),
+            flex_wrap: FlexWrap::Wrap,
+            ..default()
+        })
+        .with_children(|row| {
+            for tile in &river[start..] {
+                tile_card(
+                    row,
+                    theme,
+                    media.tile(&tile.id),
+                    &tile.fallback,
+                    TILE_RIVER,
+                    TileState {
+                        dora: tile.dora,
+                        red: tile.red,
+                        recent: tile.recent,
+                        ..TileState::default()
+                    },
+                );
+            }
+        });
+}
+
+fn draw_melds(
+    parent: &mut ChildSpawnerCommands,
+    theme: &Theme,
+    media: &TableMedia,
+    melds: &[MeldVm],
+) {
+    for meld in melds {
+        parent
+            .spawn((
+                Node {
+                    align_items: AlignItems::Center,
+                    column_gap: px(2.0),
+                    padding: UiRect::all(px(3.0)),
+                    border: UiRect::all(px(1.0)),
+                    border_radius: BorderRadius::all(px(5.0)),
+                    ..default()
+                },
+                BackgroundColor(WALNUT.with_alpha(0.75)),
+                BorderColor::all(TRIM),
+                Pickable::IGNORE,
+            ))
+            .with_children(|group| {
+                for tile in &meld.tiles {
+                    tile_card(
+                        group,
+                        theme,
+                        media.tile(&tile.id),
+                        &tile.fallback,
+                        (28.0, 38.0),
+                        TileState {
+                            dora: tile.dora,
+                            red: tile.red,
+                            ..TileState::default()
+                        },
+                    );
+                }
+            });
+    }
+}
+
+fn draw_center(
+    parent: &mut ChildSpawnerCommands,
+    theme: &Theme,
+    media: &TableMedia,
+    center: &CenterVm,
+) {
+    parent
+        .spawn((
+            Node {
+                width: px(320.0),
+                padding: UiRect::all(px(SPACE[3])),
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::Center,
+                row_gap: px(SPACE[1]),
+                border: UiRect::all(px(2.0)),
+                border_radius: BorderRadius::all(px(PANEL_RADIUS)),
+                ..default()
+            },
+            BackgroundColor(FELT_CENTER),
+            BorderColor::all(TRIM),
+            Pickable::IGNORE,
+        ))
+        .with_children(|well| {
+            well.spawn(label(theme, Role::Action, &center.round_label, IVORY));
+            well.spawn(Node {
+                column_gap: px(SPACE[3]),
+                ..default()
+            })
+            .with_children(|info| {
+                info.spawn(label(theme, Role::Score, &center.wall_label, GOLD));
+                if let Some(sticks) = &center.sticks_label {
+                    info.spawn(label(theme, Role::Note, sticks, GOLD));
+                }
+            });
+            wall_meter(well, 260.0, f32::from(center.wall_fraction_pct) / 100.0);
+            well.spawn(label(theme, Role::Label, &center.dora_title, MIST));
+            well.spawn(Node {
+                column_gap: px(6.0),
+                ..default()
+            })
+            .with_children(|dora_row| {
+                for i in 0..5 {
+                    if let Some(tile) = center.dora_indicators.get(i) {
+                        tile_card(
+                            dora_row,
+                            theme,
+                            media.tile(&tile.id),
+                            &tile.fallback,
+                            TILE_DORA,
+                            TileState {
+                                red: tile.red,
+                                ..TileState::default()
+                            },
+                        );
+                    } else {
+                        tile_card(
+                            dora_row,
+                            theme,
+                            media.tile_back(),
+                            "##",
+                            TILE_DORA,
+                            TileState::default(),
+                        );
+                    }
+                }
+            });
+        });
+}
+
+fn draw_action_bar(parent: &mut ChildSpawnerCommands, theme: &Theme, vm: &TableVm) {
+    parent
+        .spawn((
+            Node {
+                flex_grow: 1.0,
+                height: px(54.0),
+                padding: UiRect::horizontal(px(SPACE[3])),
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::SpaceBetween,
+                column_gap: px(SPACE[2]),
+                border: UiRect::all(px(1.5)),
+                border_radius: BorderRadius::all(px(PANEL_RADIUS)),
+                ..default()
+            },
+            BackgroundColor(WALNUT),
+            BorderColor::all(TRIM),
+        ))
+        .with_children(|bar| {
+            let timer_text = vm.timer.as_deref().unwrap_or("");
+            bar.spawn(label(theme, Role::Score, timer_text, GOLD));
+            bar.spawn(Node {
+                align_items: AlignItems::Center,
+                column_gap: px(SPACE[1]),
+                ..default()
+            })
+            .with_children(|btns| {
+                for act in &vm.actions {
+                    let id = compact_button(btns, theme, &act.label, act.kind);
+                    btns.commands().entity(id).insert(act.action);
+                }
+            });
+        });
+}
+
+fn draw_pause_overlay(parent: &mut ChildSpawnerCommands, theme: &Theme, message: &str) {
+    dialog(parent, theme, t!("pause-title"), 460.0, false, |body| {
+        if !message.is_empty() {
+            body.spawn(label(theme, Role::Note, message, GOLD));
+        }
+        let entries = [
+            (t!("pause-resume"), ButtonKind::Primary, TableAction::Resume),
+            (
+                t!("bevy-save-now"),
+                ButtonKind::Neutral,
+                TableAction::SaveNow,
+            ),
+            (
+                t!("pause-main-menu"),
+                ButtonKind::Neutral,
+                TableAction::ReturnToMenu,
+            ),
+            (t!("pause-quit"), ButtonKind::Danger, TableAction::Quit),
+        ];
+        for (caption, kind, action) in entries {
+            let id = button(body, theme, caption, kind);
+            body.commands().entity(id).insert(action);
+        }
+    });
+}
+
+fn draw_hand_result_overlay(
+    parent: &mut ChildSpawnerCommands,
+    theme: &Theme,
+    summary: &rrmj_app::text::HandResultSummary,
+) {
+    dialog(parent, theme, &summary.title, 640.0, true, |body| {
+        for line in summary.lines.iter().take(12) {
+            body.spawn((
+                Node {
+                    width: percent(100.0),
+                    padding: UiRect::axes(px(SPACE[2]), px(SPACE[0])),
+                    border_radius: BorderRadius::all(px(4.0)),
+                    ..default()
+                },
+                BackgroundColor(WALNUT_RAISED),
+                Pickable::IGNORE,
+            ))
+            .with_children(|row| {
+                row.spawn(label(theme, Role::Body, line, IVORY));
+            });
+        }
+        body.spawn(Node {
+            width: percent(100.0),
+            justify_content: JustifyContent::End,
+            margin: UiRect::top(px(SPACE[2])),
+            ..default()
+        })
+        .with_children(|foot| {
+            let id = button(foot, theme, t!("bevy-continue"), ButtonKind::Primary);
+            foot.commands()
+                .entity(id)
+                .insert(TableAction::ContinueAfterHand);
+        });
+    });
+}
+
+fn draw_match_over_overlay(
+    parent: &mut ChildSpawnerCommands,
+    theme: &Theme,
+    standings: &[rrmj_app::text::Standing],
+) {
+    dialog(parent, theme, t!("match-over-title"), 560.0, true, |body| {
+        for standing in standings {
+            let text = t!(
+                "match-over-place",
+                place = standing.place,
+                seat = standing.name.as_str(),
+                score = standing.score
+            );
+            body.spawn((
+                Node {
+                    width: percent(100.0),
+                    padding: UiRect::axes(px(SPACE[3]), px(SPACE[1])),
+                    border_radius: BorderRadius::all(px(6.0)),
+                    ..default()
+                },
+                BackgroundColor(WALNUT_RAISED),
+                Pickable::IGNORE,
+            ))
+            .with_children(|row| {
+                row.spawn(label(
+                    theme,
+                    Role::Action,
+                    text,
+                    if standing.place == 1 { GOLD } else { IVORY },
+                ));
+            });
+        }
+        body.spawn(Node {
+            width: percent(100.0),
+            justify_content: JustifyContent::End,
+            margin: UiRect::top(px(SPACE[2])),
+            ..default()
+        })
+        .with_children(|foot| {
+            let id = button(foot, theme, t!("pause-main-menu"), ButtonKind::Primary);
+            foot.commands().entity(id).insert(TableAction::ReturnToMenu);
+        });
+    });
+}

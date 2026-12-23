@@ -17,6 +17,7 @@ use rrmj_bevy_ui::tokens::palette::FELT;
 
 use crate::error::AppError;
 use crate::screens::menu::{MenuPlugin, MenuState};
+use crate::screens::table::TablePlugin;
 use crate::screens::{ActiveMatch, AppScreen};
 use crate::settings::Settings;
 
@@ -115,7 +116,7 @@ fn launch(
             ..default()
         }))
         .init_state::<AppScreen>()
-        .add_plugins((Controls, MenuPlugin))
+        .add_plugins((Controls, MenuPlugin, TablePlugin))
         .add_systems(Startup, setup_scene);
 
     if app.run().is_error() {

@@ -1,6 +1,7 @@
 //! Top-level Bevy screen states and shared match handoff resource.
 
 pub mod menu;
+pub mod table;
 
 use bevy::prelude::*;
 use rrmj_app::Match;

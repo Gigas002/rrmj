@@ -383,7 +383,7 @@ assets/media/seats/*.svg              default East/South/West/North seat emblems
 - [x] 21.5 `rrmj-bevy` foundation: CLI, shared `config.toml` + `bevy.toml` settings,
   logging, assets/pack setup, Main Menu, New Game Setup, Load Save, and Settings screens
   (each `mod.rs` + `view_model/` + `view/`) + standalone menu preview example.
-- [ ] 21.6 `rrmj-bevy` playable Table screen and widgets: 4 seats with optional custom
+- [x] 21.6 `rrmj-bevy` playable Table screen and widgets: 4 seats with optional custom
   avatar/portrait slots, rivers, center compass (round, honba, riichi sticks, wall meter,
   dora indicators), human hand with drawn-tile separation & click/keyboard selection,
   action bar (discards, riichi, chi/pon/kan, ron/tsumo, pass, timers, furiten badge), and
