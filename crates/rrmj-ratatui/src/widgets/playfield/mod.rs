@@ -38,6 +38,8 @@ pub struct Board<'a> {
     pub selected: Option<usize>,
     /// The latest discard to mark: `(seat, index in its river)`.
     pub recent_discard: Option<(usize, usize)>,
+    /// Whether the seat shown can't ron.
+    pub furiten: bool,
     /// Whether red fives are dora.
     pub aka_dora: bool,
 }
@@ -115,6 +117,7 @@ pub fn props(board: &Board<'_>) -> Props {
             dealer: seat == view.dealer,
             score: view.scores[seat],
             riichi: seat_view.riichi,
+            furiten: rel == 0 && board.furiten,
             active: board.turn_seat == Some(seat),
             melds: seat_view
                 .melds

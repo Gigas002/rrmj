@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use crate::Error;
 use crate::action::Action;
 use crate::event::Event;
@@ -242,7 +244,8 @@ impl HandState {
     }
 
     /// Whether `seat` can't ron: it passed on a tile it waits for, or one of its waits,
-    /// whichever, is among its own discards, called ones included.
+    /// whichever, is among its own discards, called ones included. A tile it just drew
+    /// doesn't count: what holds is the hand it had before.
     pub fn is_furiten(&self, seat: usize) -> bool {
         self.temporary_furiten[seat]
             || self.riichi_furiten[seat]
@@ -254,14 +257,18 @@ impl HandState {
             })
     }
 
-    /// The kinds that complete `seat`'s hand, with a yaku or without; none for a hand
-    /// that holds its drawn tile.
+    /// The kinds that complete `seat`'s hand, its drawn tile aside, with a yaku or without;
+    /// none right after a call.
     fn waits(&self, seat: usize) -> Vec<TileKind> {
-        if self.hands[seat].concealed().len() % 3 != 1 {
-            return Vec::new();
+        let mut hand = Cow::Borrowed(&self.hands[seat]);
+        if hand.concealed().len() % 3 != 1 {
+            let drawn = self.last_draw.filter(|_| seat == self.current_actor());
+            if drawn.is_none_or(|drawn| hand.to_mut().concealed_mut().remove(drawn).is_err()) {
+                return Vec::new();
+            }
         }
         RulesRegistry::get(self.config.profile)
-            .map(|profile| profile.waits(&self.hands[seat], &self.config))
+            .map(|profile| profile.waits(&hand, &self.config))
             .unwrap_or_default()
     }
 

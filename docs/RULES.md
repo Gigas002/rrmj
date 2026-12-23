@@ -257,6 +257,9 @@ that would complete the hand without a yaku.
 | Temporary furiten | You pass on a tile you wait for | Your next draw |
 | Riichi furiten | In riichi, you pass on a tile you wait for | Never for the rest of the hand |
 
+The table shows `FURITEN` by your score while any of them holds. Between your draw and your
+discard it is about the hand you had before the draw.
+
 ## Exhaustive draw
 
 When the live wall is empty after a discard:

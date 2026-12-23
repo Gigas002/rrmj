@@ -20,9 +20,16 @@ fn the_seat_shown_is_first_and_sees_its_tiles() {
         turn_seat: Some(view.current_actor),
         selected: Some(0),
         recent_discard: None,
+        furiten: true,
         aka_dora: true,
     });
     let names: Vec<&str> = props.seats.iter().map(|s| s.name.as_str()).collect();
+    let furiten = props.seats.each_ref().map(|s| s.furiten);
+    assert_eq!(
+        furiten,
+        [true, false, false, false],
+        "it is told of you alone"
+    );
     assert_eq!(
         names,
         [
@@ -59,6 +66,7 @@ fn every_seat_and_the_middle_are_drawn() {
         turn_seat: None,
         selected: None,
         recent_discard: None,
+        furiten: true,
         aka_dora: true,
     });
     let mut terminal = Terminal::new(TestBackend::new(100, 40)).unwrap();

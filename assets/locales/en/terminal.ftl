@@ -116,6 +116,7 @@ table-dora = Dora
 table-sticks = Riichi sticks ×{ $count } (1000 each)
 table-dead-wall = Dead wall
 table-riichi = RIICHI
+table-furiten = FURITEN
 table-meld = { $kind }:
 table-river = River
 table-hand = Hand

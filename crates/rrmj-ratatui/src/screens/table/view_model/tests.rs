@@ -43,6 +43,7 @@ fn the_discard_under_the_cursor_is_selected_in_the_hand() {
     let data = TableData {
         view: &view,
         live_remaining: 70,
+        furiten: false,
         turn_seat: Some(0),
         menu: &menu,
         pending: true,

@@ -65,6 +65,7 @@ pub fn build(replay: &Replay, keys: &Keybinds) -> ReplayVm {
         recent_discard: playback
             .recent_discard()
             .or_else(|| playfield::recent_opponent_discard(&view)),
+        furiten: game.hand().is_furiten(replay.view_seat()),
         aka_dora: recording.rules_config.aka_dora,
     };
     let names = replay.names();

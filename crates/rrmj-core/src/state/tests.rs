@@ -666,6 +666,26 @@ fn a_called_discard_still_makes_furiten() {
     assert!(!state.legal_actions_for(1).contains(&Action::Ron));
 }
 
+/// What a player is told between their draw and their discard: a drawn tile hid the furiten.
+#[test]
+fn a_drawn_tile_does_not_hide_furiten() {
+    // The dealer is to discard.
+    let mut state = five_pin_for_seat_1(two_sided_wait());
+    state.push_discard_for_test(0, Tile::pin(2));
+    let mut hand = two_sided_wait();
+    state.set_concealed(0, hand.clone());
+    assert!(state.is_furiten(0));
+    hand.push(Tile::man(9));
+    state.set_concealed(0, hand);
+    state.last_draw = Some(Tile::man(9));
+    assert!(state.is_furiten(0));
+    state.last_draw = None;
+    assert!(
+        !state.is_furiten(0),
+        "right after a call it waits for nothing"
+    );
+}
+
 /// Passing on a tile that completes the hand without a yaku left no furiten.
 #[test]
 fn passing_a_wait_without_a_yaku_is_furiten_too() {

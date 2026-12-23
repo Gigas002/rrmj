@@ -29,6 +29,8 @@ pub struct TableData<'a> {
     pub pending: bool,
     /// The human's time left, if it is timed.
     pub timer: Option<String>,
+    /// Whether the human can't ron.
+    pub furiten: bool,
     /// Whether red fives are dora.
     pub aka_dora: bool,
     /// The last thing that happened.
@@ -76,6 +78,7 @@ pub fn build(table: &Table, data: &TableData<'_>, keys: &Keybinds) -> TableVm {
         turn_seat: data.turn_seat,
         selected,
         recent_discard: playfield::recent_opponent_discard(data.view),
+        furiten: data.furiten,
         aka_dora: data.aka_dora,
     };
     TableVm {

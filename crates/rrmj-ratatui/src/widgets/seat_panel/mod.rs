@@ -52,6 +52,8 @@ pub struct Props {
     pub score: i32,
     /// Whether it declared riichi.
     pub riichi: bool,
+    /// Whether it can't ron; told of the seat shown alone.
+    pub furiten: bool,
     /// Whether it is its turn.
     pub active: bool,
     /// Its melds: kind and tiles.
@@ -64,11 +66,14 @@ pub struct Props {
     pub align: Alignment,
 }
 
-/// The score and the riichi badge.
+/// The score and the badges: riichi, furiten.
 fn standing(props: &Props, theme: &Theme) -> Vec<Span<'static>> {
     let mut spans = vec![Span::raw(props.score.to_string())];
     if props.riichi {
         spans.push(Badge::new(t!("table-riichi"), Tone::Riichi).span(theme));
+    }
+    if props.furiten {
+        spans.push(Badge::new(t!("table-furiten"), Tone::Danger).span(theme));
     }
     spans
 }
@@ -144,7 +149,7 @@ struct Content {
     lines: Vec<Line<'static>>,
     /// At the bottom: the own hand.
     hand: Vec<Line<'static>>,
-    /// In the frame, when the lines leave it out: the score and the riichi badge.
+    /// In the frame, when the lines leave it out: the score and the badges.
     standing: Option<Line<'static>>,
 }
 

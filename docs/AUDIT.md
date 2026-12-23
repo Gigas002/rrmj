@@ -123,7 +123,6 @@ For the user to decide:
   Medium came first in all 400 matches against three. That is what `examples/config.toml`
   promises, but it isn't much of an opponent. A discard by shanten with frequent mistakes
   and no calls would lose without being idle.
-- **A furiten indicator.** The table doesn't tell the player that they are furiten.
 
 Known and not fixed:
 

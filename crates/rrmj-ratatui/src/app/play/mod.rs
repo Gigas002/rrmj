@@ -363,6 +363,7 @@ impl App {
         let data = TableData {
             view: &view,
             live_remaining: session.game().hand().wall().live_remaining(),
+            furiten: session.game().hand().is_furiten(session.human_seat()),
             turn_seat: self.turn_highlight_seat(),
             menu: &menu,
             pending: self.is_human_pending(),

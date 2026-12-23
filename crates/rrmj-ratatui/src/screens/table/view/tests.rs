@@ -21,6 +21,7 @@ fn the_playfield_the_actions_and_the_status_line() {
     let data = TableData {
         view: &view,
         live_remaining: 70,
+        furiten: false,
         turn_seat: Some(0),
         menu: &menu,
         pending: true,
@@ -47,6 +48,7 @@ fn screen(view: &PlayerView, menu: &ActionMenu, width: u16, height: u16) -> Stri
     let data = TableData {
         view,
         live_remaining: 4,
+        furiten: false,
         turn_seat: Some(0),
         menu,
         pending: true,

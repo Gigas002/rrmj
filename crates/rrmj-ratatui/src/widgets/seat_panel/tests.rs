@@ -9,6 +9,7 @@ fn props() -> Props {
         dealer: true,
         score: 25_000,
         riichi: true,
+        furiten: false,
         active: false,
         melds: vec![("pon".into(), vec![TileFace::new("5p", false); 3])],
         river: vec![TileFace::new("1m", false), TileFace::new("9s", false)],
@@ -95,4 +96,20 @@ fn the_own_hand_is_the_last_to_lose_its_room() {
         assert_eq!(text(&shown.hand), [["5pr"; 14].join(" ")], "{height} rows");
         assert!(shown.lines.len() < height, "{height} rows");
     }
+}
+
+#[test]
+fn furiten_is_told_beside_the_score_with_room_and_without() {
+    let theme = Theme::dark();
+    let furiten = Props {
+        furiten: true,
+        ..props()
+    };
+    let roomy = content(&furiten, &theme, 38, 10);
+    assert_eq!(
+        text(&roomy.lines)[0],
+        "South (Right)   25000 RIICHI FURITEN"
+    );
+    let tight = content(&furiten, &theme, 38, 2).standing.unwrap();
+    assert_eq!(tight.to_string(), " 25000 RIICHI FURITEN ");
 }
