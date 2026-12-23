@@ -26,6 +26,7 @@ fn table_vm_builds_four_seats_and_initial_hand() {
     assert!(vm.seats[0].is_human);
     assert_eq!(vm.seats[0].score, "25,000");
     assert_eq!(vm.own_hand.len(), 14);
+    assert!(!vm.center.round_label.contains('·'));
     assert!(vm.own_hand.iter().all(|t| t.action.is_some()));
     assert_eq!(vm.center.dora_indicators.len(), 1);
     assert!(
@@ -33,6 +34,28 @@ fn table_vm_builds_four_seats_and_initial_hand() {
             .iter()
             .any(|a| a.action == TableAction::DiscardSelected)
     );
+
+    // After discarding and advancing CPUs back to our draw, the 14th drawn tile sits separated.
+    let discard = session.action_menu().discards[0];
+    let _ = session
+        .act_pending(rrmj_core::action::Action::Discard(discard))
+        .unwrap();
+    let mut now = std::time::Duration::from_secs(1);
+    for _ in 0..32 {
+        let _ = session.step_cpus(now).unwrap();
+        let _ = session.run_decision(now).unwrap();
+        if session.is_human_turn() && !session.action_menu().discards.is_empty() {
+            break;
+        }
+        if session.is_human_turn() && session.action_menu().can_pass {
+            let _ = session
+                .act_pending(rrmj_core::action::Action::Pass)
+                .unwrap();
+        }
+        now += std::time::Duration::from_secs(1);
+    }
+    let vm_drawn = build(&session, &state);
+    assert!(vm_drawn.own_hand.last().unwrap().drawn_gap);
 }
 
 #[test]

@@ -9,6 +9,7 @@ use rrmj_core::agent::PlayerSlot;
 use rrmj_i18n::t;
 
 use super::{MenuAction, MenuPage, MenuState};
+use crate::screens::clean_glyphs;
 use crate::settings::Settings;
 
 /// Plain strings and action bindings for the active Menu page.
@@ -103,8 +104,8 @@ pub fn build(menu: &MenuState, settings: &Settings, active_pack_name: Option<&st
         .enumerate()
         .map(|(i, entry)| {
             (
-                entry.label.clone(),
-                entry.detail.clone(),
+                clean_glyphs(&entry.label),
+                clean_glyphs(&entry.detail),
                 MenuAction::LoadSave(i),
             )
         })

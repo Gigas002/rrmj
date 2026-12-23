@@ -324,7 +324,7 @@ fn draw_saves(
             body.spawn(label(theme, Role::Note, &vm.empty_saves_hint, MIST));
         } else {
             for (title, detail, action) in &vm.save_rows {
-                let caption = format!("{}  ·  {title}  ({detail})", t!("bevy-resume-load"));
+                let caption = format!("{} | {title} ({detail})", t!("bevy-resume-load"));
                 let id = button(body, theme, &caption, ButtonKind::Neutral);
                 body.commands().entity(id).insert(*action);
                 targets.push(id);

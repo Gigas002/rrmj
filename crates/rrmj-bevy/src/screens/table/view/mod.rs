@@ -500,7 +500,12 @@ fn draw_hand_result_overlay(
                 Pickable::IGNORE,
             ))
             .with_children(|row| {
-                row.spawn(label(theme, Role::Body, line, IVORY));
+                row.spawn(label(
+                    theme,
+                    Role::Body,
+                    crate::screens::clean_glyphs(line),
+                    IVORY,
+                ));
             });
         }
         body.spawn(Node {

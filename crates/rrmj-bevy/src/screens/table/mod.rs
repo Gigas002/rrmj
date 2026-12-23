@@ -586,11 +586,27 @@ fn ends_hand(event: &Event) -> bool {
     )
 }
 
+/// Orders the human's concealed hand: standing tiles sorted, with the newly drawn tile
+/// placed last (when present) so it renders separated on the right like a real riichi hand.
+pub(crate) fn ordered_hand(view: &PlayerView) -> (Vec<Tile>, bool) {
+    let mut hand = view.own_concealed.clone();
+    hand.sort();
+    let has_drawn = if let Some(drawn) = view.turn.drawn_tile()
+        && hand.len() % 3 == 2
+        && let Some(pos) = hand.iter().rposition(|t| *t == drawn)
+    {
+        let tile = hand.remove(pos);
+        hand.push(tile);
+        true
+    } else {
+        false
+    };
+    (hand, has_drawn)
+}
+
 pub(crate) fn sorted_hand(session: &rrmj_app::Match) -> Vec<Tile> {
     let view = PlayerView::from_game(session.game(), session.human_seat());
-    let mut hand = view.own_concealed;
-    hand.sort();
-    hand
+    ordered_hand(&view).0
 }
 
 fn clamp_cursor(session: &rrmj_app::Match, table: &mut TableState) {

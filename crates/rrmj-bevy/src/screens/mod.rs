@@ -24,3 +24,13 @@ pub struct ActiveMatch {
     /// Status banner message handed off on start/load.
     pub initial_message: String,
 }
+
+/// Replaces Unicode punctuation absent from Bevy's built-in default font so UI labels
+/// never render missing-glyph tofu boxes.
+pub(crate) fn clean_glyphs(text: &str) -> String {
+    text.replace('·', "|")
+        .replace('—', "-")
+        .replace('…', "...")
+        .replace('×', "x")
+        .replace('→', "->")
+}

@@ -12,7 +12,8 @@ use rrmj_core::rules::is_hand_dora;
 use rrmj_core::tile::{Tile, Wind};
 use rrmj_i18n::t;
 
-use super::{TableAction, TableMode, TableOverlay, TableState};
+use super::{TableAction, TableMode, TableOverlay, TableState, ordered_hand};
+use crate::screens::clean_glyphs;
 
 /// Plain tile descriptor passed to the Bevy view.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -141,12 +142,7 @@ pub fn build(session: &Match, state: &TableState) -> TableVm {
     let furiten = game.hand().is_furiten(human);
     let recent = recent_opponent_discard(&view);
 
-    let mut hand = view.own_concealed.clone();
-    hand.sort();
-    let drawn_idx = view
-        .turn
-        .drawn_tile()
-        .and_then(|d| hand.iter().rposition(|t| *t == d));
+    let (hand, has_drawn) = ordered_hand(&view);
 
     let seats = std::array::from_fn(|rel| {
         let seat = (human + rel) % 4;
@@ -220,7 +216,7 @@ pub fn build(session: &Match, state: &TableState) -> TableVm {
                 dora: is_dora(tile, &view.dora_indicators, aka_dora),
                 selected: human_turn && idx == state.cursor,
                 recent: false,
-                drawn_gap: drawn_idx == Some(idx) && hand.len() % 3 == 2 && idx == hand.len() - 1,
+                drawn_gap: has_drawn && idx + 1 == hand.len(),
                 action: playable.then_some(TableAction::Tile(idx)),
             }
         })
@@ -245,11 +241,11 @@ pub fn build(session: &Match, state: &TableState) -> TableVm {
 
     let round = hand_label(view.round_wind, view.kyoku);
     let center = CenterVm {
-        round_label: t!("table-round", hand = round, honba = view.honba),
+        round_label: clean_glyphs(&t!("table-round", hand = round, honba = view.honba)),
         wall_label: format!("{} {}", t!("table-wall"), live_remaining),
         wall_fraction_pct,
         sticks_label: (view.table_riichi_sticks > 0)
-            .then(|| t!("table-sticks", count = view.table_riichi_sticks)),
+            .then(|| clean_glyphs(&t!("table-sticks", count = view.table_riichi_sticks))),
         dora_indicators,
         dora_title: t!("table-dora").to_owned(),
     };
@@ -363,8 +359,8 @@ pub fn build(session: &Match, state: &TableState) -> TableVm {
         own_hand,
         actions,
         timer: state.timer_label.clone(),
-        status,
-        message: state.message.clone(),
+        status: clean_glyphs(&status),
+        message: clean_glyphs(&state.message),
         overlay: state.overlay.clone(),
         dealer_badge: t!("bevy-dealer-badge").to_owned(),
         riichi_badge: t!("table-riichi").to_owned(),
