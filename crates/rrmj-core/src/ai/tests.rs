@@ -5,9 +5,6 @@ mod hard;
 #[path = "medium/tests.rs"]
 mod medium;
 
-use rand::SeedableRng;
-use rand::rngs::StdRng;
-
 use super::EasyAgent;
 use super::hard::HardAgent;
 use super::medium::MediumAgent;
@@ -111,13 +108,6 @@ fn game_setup_mixed_seats() {
     assert!(matches!(agents[0], super::SeatAgent::HumanPending));
     assert!(matches!(agents[1], super::SeatAgent::Cpu(_)));
     assert!(matches!(agents[2], super::SeatAgent::Cpu(_)));
-}
-
-#[test]
-fn easy_wins_when_only_tsumo_legal() {
-    let mut rng = StdRng::seed_from_u64(0);
-    let legal = [Action::Tsumo];
-    assert_eq!(EasyAgent::decide_with_rng(&mut rng, &legal), Action::Tsumo);
 }
 
 /// Seeded sim: compare discard samples from live deals; hard should match or beat medium.

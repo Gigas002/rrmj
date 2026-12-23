@@ -40,6 +40,12 @@ pub struct DiscardPolicy {
 }
 
 impl DiscardPolicy {
+    /// Never folds.
+    pub const EASY: Self = Self {
+        defend_from_shanten: i8::MAX,
+        ..Self::MEDIUM
+    };
+
     pub const MEDIUM: Self = Self {
         call_policy: CallPolicy::Conservative,
         min_ukeire_for_riichi: 1,

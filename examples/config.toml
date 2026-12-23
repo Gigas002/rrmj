@@ -46,7 +46,7 @@ rules_profile = "standard"
 # ---------------------------------------------------------------------------
 # One of: "easy" | "medium" | "hard"
 #
-#   easy   — random legal moves; takes obvious tsumo/ron
+#   easy   — builds its hand with many careless discards; rarely calls, never defends
 #   medium — shanten-based discards; basic calls and defense
 #   hard   — also keeps dora, and folds cheap hands against a riichi
 #

@@ -460,3 +460,13 @@ for by name, and another frontend will lay it out its own way. The config is TOM
 it costs `rrmj-assets` a dependency and the game none. **Alternatives**: Fluent messages (a
 key per line, and the structure left in code); Markdown (a parser more, and no colours for
 its sections).
+
+## 2026-12-23 Easy builds its hand, three discards in ten careless
+
+**Decision** (the user, from the audit): the easy CPU discards by shanten like Medium, but
+three discards in ten are any tile; it sees two in ten of the calls that would help and never
+folds against a riichi. **Why**: it played at random and won 0.1 % of hands, which is no
+opponent. **Measured** over 240 matches each, against three Mediums: 7.0 % of hands and 14
+first places at three in ten; 15.2 % at one, 10.2 % at two, 3.8 % at four. One Medium against
+three such Easies still comes first in 182 of 240. **Alternatives**: more careless (idle
+again), less (close to Medium).

@@ -110,19 +110,12 @@ Not measured: scoring on its own, and time to the first frame.
 | Area | Finding | Status |
 | ---- | ------- | ------ |
 | Crate rules | `scripts/check_crates.py` passes with no exceptions. | OK |
-| Domain | No IO, clock or file format in `rrmj-core`; it still words some of what a frontend shows (§8). | Accepted, low |
+| Domain | No IO, clock or file format in `rrmj-core`, and since `8ab88fe` no wording of what a frontend shows. | Fixed, low (`8ab88fe`) |
 | Use cases | Reading and writing files is in one place, `rrmj_app::files`, the config's write included. | Fixed, low (`c85152c`, `ea4e932`) |
 | UI | Screens as state, view model and view since the restructure. | OK |
 | Ports and fakes | Time, keys and now a match's seed are injected. | OK |
 
 ## 8. Left open
-
-For the user to decide:
-
-- **Easy never wins.** It plays at random: it wins 0.1 % of hands against a Medium, and one
-  Medium came first in all 400 matches against three. That is what `examples/config.toml`
-  promises, but it isn't much of an opponent. A discard by shanten with frequent mistakes
-  and no calls would lose without being idle.
 
 Known and not fixed:
 

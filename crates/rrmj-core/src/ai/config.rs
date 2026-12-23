@@ -2,7 +2,7 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Difficulty {
-    /// Random legal actions, but it takes a win.
+    /// Discards by shanten but often carelessly, rarely calls, never folds.
     Easy,
     /// Discards by shanten, calls conservatively, folds a slow hand against a riichi.
     Medium,
