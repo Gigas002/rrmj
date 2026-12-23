@@ -24,10 +24,11 @@ use rrmj_bevy_infra::live2d::Live2dStage;
 use rrmj_bevy_infra::media::TableMedia;
 use rrmj_bevy_infra::packs::{PackSummary, load_pack};
 use rrmj_bevy_ui::tokens::metrics::{BASE_HEIGHT, BASE_WIDTH};
+use rrmj_bevy_ui::tokens::typography::Theme;
 use rrmj_core::replay::GameStatus;
 use rrmj_i18n::t;
 
-use crate::app::AssetContext;
+use crate::app::{AssetContext, load_pack_theme};
 use crate::screens::{ActiveMatch, AppScreen};
 use crate::settings::Settings;
 
@@ -236,7 +237,9 @@ fn keyboard(
     mut exit: MessageWriter<AppExit>,
     mut media: ResMut<TableMedia>,
     mut live2d: ResMut<Live2dStage>,
+    mut theme: ResMut<Theme>,
     mut images: ResMut<Assets<Image>>,
+    mut fonts: ResMut<Assets<Font>>,
 ) {
     if keys.just_pressed(KeyCode::Escape) && menu.page != MenuPage::Home {
         apply_action(
@@ -249,7 +252,9 @@ fn keyboard(
             &mut exit,
             &mut media,
             &mut live2d,
+            &mut theme,
             &mut images,
+            &mut fonts,
         );
         return;
     }
@@ -315,7 +320,9 @@ fn keyboard(
                 &mut exit,
                 &mut media,
                 &mut live2d,
+                &mut theme,
                 &mut images,
+                &mut fonts,
             );
         }
     }
@@ -335,7 +342,9 @@ fn on_activate(
     mut exit: MessageWriter<AppExit>,
     mut media: ResMut<TableMedia>,
     mut live2d: ResMut<Live2dStage>,
+    mut theme: ResMut<Theme>,
     mut images: ResMut<Assets<Image>>,
+    mut fonts: ResMut<Assets<Font>>,
 ) {
     if *screen.get() != AppScreen::Menu {
         return;
@@ -356,7 +365,9 @@ fn on_activate(
         &mut exit,
         &mut media,
         &mut live2d,
+        &mut theme,
         &mut images,
+        &mut fonts,
     );
 }
 
@@ -371,7 +382,9 @@ pub(crate) fn apply_action(
     exit: &mut MessageWriter<AppExit>,
     media: &mut TableMedia,
     live2d: &mut Live2dStage,
+    theme: &mut Theme,
     images: &mut Assets<Image>,
+    fonts: &mut Assets<Font>,
 ) {
     match action {
         MenuAction::OpenNewGame => {
@@ -491,19 +504,22 @@ pub(crate) fn apply_action(
             menu.dirty();
         }
         MenuAction::SettingPack => {
-            cycle_pack(menu, settings, context, media, live2d, images);
+            cycle_pack(menu, settings, context, media, live2d, theme, images, fonts);
             menu.dirty();
         }
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn cycle_pack(
     menu: &mut MenuState,
     settings: &mut Settings,
     context: &mut AssetContext,
     media: &mut TableMedia,
     live2d: &mut Live2dStage,
+    theme: &mut Theme,
     images: &mut Assets<Image>,
+    fonts: &mut Assets<Font>,
 ) {
     if menu.packs.is_empty() {
         settings.pack = None;
@@ -533,6 +549,7 @@ fn cycle_pack(
     match TableMedia::load(&catalog, images) {
         Ok(new_media) => {
             *media = new_media;
+            *theme = load_pack_theme(&catalog, fonts);
             let (new_stage, errs) = Live2dStage::load_from_catalog(&catalog, images);
             for err in errs {
                 tracing::warn!("Live2D model skipped on pack reload: {err}");

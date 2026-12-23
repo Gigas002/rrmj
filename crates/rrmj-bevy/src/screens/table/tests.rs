@@ -108,12 +108,14 @@ fn call_riichi_and_win_events_trigger_speech_callouts_and_expire() {
             discard: tile,
         },
     ];
-    apply_event_reactions(&events, &mut table, &mut live2d);
+    let names = SeatNames::new(0, 0);
+    apply_event_reactions(&events, names, &mut table, &mut live2d);
 
     assert_eq!(table.callouts[1].as_ref().unwrap().tone, SpeechTone::Call);
     assert_eq!(table.callouts[2].as_ref().unwrap().tone, SpeechTone::Call);
     assert_eq!(table.callouts[3].as_ref().unwrap().tone, SpeechTone::Call);
     assert_eq!(table.callouts[0].as_ref().unwrap().tone, SpeechTone::Riichi);
+    assert_eq!(table.active_cutin.as_ref().unwrap().kind, CutinKind::Riichi);
 
     let win = vec![Event::Won {
         seat: 0,
@@ -132,8 +134,17 @@ fn call_riichi_and_win_events_trigger_speech_callouts_and_expire() {
             kiriage: false,
         },
     }];
-    apply_event_reactions(&win, &mut table, &mut live2d);
+    apply_event_reactions(&win, names, &mut table, &mut live2d);
     assert_eq!(table.callouts[0].as_ref().unwrap().tone, SpeechTone::Win);
+    assert_eq!(table.active_cutin.as_ref().unwrap().kind, CutinKind::Tsumo);
+
+    // Deferred HandResult promotes once the winning cut-in completes.
+    table.pending_overlay = Some(TableOverlay::Pause);
+    assert!(!tick_cutin(&mut table, 0.5));
+    assert_eq!(table.overlay, TableOverlay::None);
+    assert!(tick_cutin(&mut table, 2.0));
+    assert!(table.active_cutin.is_none());
+    assert_eq!(table.overlay, TableOverlay::Pause);
 
     assert!(!tick_callouts(&mut table.callouts, 1.0));
     assert!(tick_callouts(&mut table.callouts, 3.0));

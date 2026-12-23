@@ -42,7 +42,9 @@ fn opening_new_game_focuses_start_and_starting_transitions_to_table() {
         .insert_resource(ActiveMatch::default())
         .insert_resource(TableMedia::default())
         .insert_resource(Live2dStage::default())
+        .insert_resource(Theme::default())
         .init_resource::<Assets<Image>>()
+        .init_resource::<Assets<Font>>()
         .add_systems(
             Update,
             (
@@ -54,7 +56,9 @@ fn opening_new_game_focuses_start_and_starting_transitions_to_table() {
                  mut exit: MessageWriter<AppExit>,
                  mut media: ResMut<TableMedia>,
                  mut live2d: ResMut<Live2dStage>,
-                 mut images: ResMut<Assets<Image>>| {
+                 mut theme: ResMut<Theme>,
+                 mut images: ResMut<Assets<Image>>,
+                 mut fonts: ResMut<Assets<Font>>| {
                     apply_action(
                         MenuAction::OpenNewGame,
                         &mut menu,
@@ -65,7 +69,9 @@ fn opening_new_game_focuses_start_and_starting_transitions_to_table() {
                         &mut exit,
                         &mut media,
                         &mut live2d,
+                        &mut theme,
                         &mut images,
+                        &mut fonts,
                     );
                     assert_eq!(menu.page, MenuPage::NewGame);
                     assert_eq!(menu.selected, 4);
@@ -79,7 +85,9 @@ fn opening_new_game_focuses_start_and_starting_transitions_to_table() {
                         &mut exit,
                         &mut media,
                         &mut live2d,
+                        &mut theme,
                         &mut images,
+                        &mut fonts,
                     );
                 },
             ),

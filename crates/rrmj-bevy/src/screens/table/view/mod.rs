@@ -9,12 +9,14 @@ use rrmj_bevy_ui::atoms::button::{ButtonKind, button, compact_button};
 use rrmj_bevy_ui::atoms::meter::wall_meter;
 use rrmj_bevy_ui::atoms::text::label;
 use rrmj_bevy_ui::atoms::tile::{TileState, tile_card};
+use rrmj_bevy_ui::molecules::callout_cutin::{CalloutCutinProps, callout_cutin};
 use rrmj_bevy_ui::molecules::character_stage::{
     CharacterStageLayout, CharacterStageProps, character_stage,
 };
 use rrmj_bevy_ui::molecules::dialog::dialog;
 use rrmj_bevy_ui::tokens::metrics::{
-    CHARACTER_STAGE, PANEL_RADIUS, SPACE, TILE_DORA, TILE_HAND, TILE_RIVER,
+    CHARACTER_STAGE, CHARACTER_STAGE_ACROSS, CHARACTER_STAGE_HUMAN, PANEL_RADIUS, SPACE, TILE_DORA,
+    TILE_HAND, TILE_RIVER,
 };
 use rrmj_bevy_ui::tokens::palette::{
     FELT, FELT_CENTER, GOLD, IVORY, MIST, TRIM, WALNUT, WALNUT_RAISED,
@@ -24,11 +26,64 @@ use rrmj_i18n::t;
 
 use super::view_model::{self, CenterVm, MeldVm, SeatVm, TableVm, TileVm};
 use super::{TableAction, TableOverlay, TableRoot, TableState};
-use crate::screens::ActiveMatch;
+use crate::screens::{ActiveMatch, clean_glyphs};
+use crate::settings::Settings;
+
+/// Marker on the transient full-screen callout cut-in overlay entity.
+#[derive(Component)]
+pub struct CutinRoot;
 
 /// Tracks the last rendered [`TableState::revision`].
 #[derive(Default)]
 pub struct DrawnTableRevision(pub u64);
+
+/// Animates the full-screen callout cut-in overlay at full framerate without rebuilding
+/// the underlying table UI.
+#[allow(clippy::too_many_arguments)]
+pub fn sync_cutin(
+    mut commands: Commands,
+    active: Res<ActiveMatch>,
+    table: Res<TableState>,
+    settings: Res<Settings>,
+    theme: Res<Theme>,
+    media: Res<TableMedia>,
+    live2d: Res<Live2dStage>,
+    existing: Query<Entity, With<CutinRoot>>,
+) {
+    for entity in &existing {
+        commands.entity(entity).despawn();
+    }
+    let Some(cutin) = table.active_cutin.as_ref() else {
+        return;
+    };
+    let progress = if cutin.duration > 0.0 {
+        (cutin.elapsed / cutin.duration).clamp(0.0, 1.0)
+    } else {
+        1.0
+    };
+    let portrait = live2d.seat_image(cutin.seat).or_else(|| {
+        let session = active.session.as_ref()?;
+        let dealer = session.game().dealer();
+        let wind = match (cutin.seat + 4 - dealer) % 4 {
+            0 => "east",
+            1 => "south",
+            2 => "west",
+            _ => "north",
+        };
+        media.seat_portrait(wind, cutin.seat == session.human_seat())
+    });
+    let props = CalloutCutinProps {
+        kind: cutin.kind,
+        seat_name: clean_glyphs(&cutin.seat_name),
+        phrase: clean_glyphs(&cutin.phrase),
+        wordmark: media.callout(cutin.kind.asset_key()),
+        character: portrait,
+        progress,
+        reduced_motion: settings.reduced_motion,
+    };
+    let id = callout_cutin(&mut commands, &theme, &props);
+    commands.entity(id).insert(CutinRoot);
+}
 
 /// Rebuilds the Table UI whenever [`TableState::revision`] changes.
 #[allow(clippy::too_many_arguments)]
@@ -115,82 +170,89 @@ pub fn sync(
                     draw_side_seat(mid, &theme, &media, &live2d, &vm.seats[1], &vm, false);
                 });
 
-                // 3. Bottom band: Human Live2D character stage (left) + River & Action bar (right)
+                // 3. Bottom area: Large Human Live2D stage on the left, paired with
+                //    Human river, action bar, and 14-tile hand + melds on the right.
                 rail.spawn(Node {
                     width: percent(100.0),
                     align_items: AlignItems::FlexEnd,
                     justify_content: JustifyContent::SpaceBetween,
-                    column_gap: px(SPACE[3]),
+                    column_gap: px(SPACE[2]),
                     ..default()
                 })
-                .with_children(|band| {
+                .with_children(|bottom| {
                     draw_seat_stage(
-                        band,
+                        bottom,
                         &theme,
                         &media,
                         &live2d,
                         &vm.seats[0],
                         &vm,
-                        CHARACTER_STAGE,
+                        CHARACTER_STAGE_HUMAN,
+                        (76.0, 76.0),
                         CharacterStageLayout::HorizontalLeft,
                     );
-                    band.spawn(Node {
-                        flex_grow: 1.0,
-                        flex_direction: FlexDirection::Column,
-                        row_gap: px(SPACE[1]),
-                        ..default()
-                    })
-                    .with_children(|right_col| {
-                        draw_river_row(right_col, &theme, &media, &vm.seats[0].river, 12);
-                        draw_action_bar(right_col, &theme, &vm);
-                    });
+                    bottom
+                        .spawn(Node {
+                            flex_grow: 1.0,
+                            flex_direction: FlexDirection::Column,
+                            row_gap: px(SPACE[1]),
+                            ..default()
+                        })
+                        .with_children(|right_col| {
+                            draw_river_row(right_col, &theme, &media, &vm.seats[0].river, 12);
+                            draw_action_bar(right_col, &theme, &vm);
+                            right_col
+                                .spawn(Node {
+                                    width: percent(100.0),
+                                    min_height: px(TILE_HAND.1 + 12.0),
+                                    align_items: AlignItems::FlexEnd,
+                                    justify_content: JustifyContent::Center,
+                                    column_gap: px(SPACE[0]),
+                                    ..default()
+                                })
+                                .with_children(|hand_row| {
+                                    for tile in &vm.own_hand {
+                                        let id = tile_card(
+                                            hand_row,
+                                            &theme,
+                                            media.tile(&tile.id),
+                                            &tile.fallback,
+                                            TILE_HAND,
+                                            TileState {
+                                                selected: tile.selected,
+                                                dora: tile.dora,
+                                                red: tile.red,
+                                                recent: tile.recent,
+                                                drawn_gap: tile.drawn_gap,
+                                                interactive: tile.action.is_some(),
+                                            },
+                                        );
+                                        if let Some(action) = tile.action {
+                                            hand_row.commands().entity(id).insert(action);
+                                        }
+                                    }
+                                    if !vm.seats[0].melds.is_empty() {
+                                        hand_row
+                                            .spawn(Node {
+                                                margin: UiRect::left(px(SPACE[2])),
+                                                column_gap: px(SPACE[1]),
+                                                align_items: AlignItems::FlexEnd,
+                                                ..default()
+                                            })
+                                            .with_children(|melds| {
+                                                draw_melds(
+                                                    melds,
+                                                    &theme,
+                                                    &media,
+                                                    &vm.seats[0].melds,
+                                                );
+                                            });
+                                    }
+                                });
+                        });
                 });
 
-                // 5. Human hand + open melds
-                rail.spawn(Node {
-                    width: percent(100.0),
-                    min_height: px(TILE_HAND.1 + 14.0),
-                    align_items: AlignItems::FlexEnd,
-                    justify_content: JustifyContent::Center,
-                    column_gap: px(SPACE[0]),
-                    ..default()
-                })
-                .with_children(|hand_row| {
-                    for tile in &vm.own_hand {
-                        let id = tile_card(
-                            hand_row,
-                            &theme,
-                            media.tile(&tile.id),
-                            &tile.fallback,
-                            TILE_HAND,
-                            TileState {
-                                selected: tile.selected,
-                                dora: tile.dora,
-                                red: tile.red,
-                                recent: tile.recent,
-                                drawn_gap: tile.drawn_gap,
-                                interactive: tile.action.is_some(),
-                            },
-                        );
-                        if let Some(action) = tile.action {
-                            hand_row.commands().entity(id).insert(action);
-                        }
-                    }
-                    if !vm.seats[0].melds.is_empty() {
-                        hand_row
-                            .spawn(Node {
-                                margin: UiRect::left(px(SPACE[3])),
-                                column_gap: px(SPACE[1]),
-                                align_items: AlignItems::FlexEnd,
-                                ..default()
-                            })
-                            .with_children(|melds| {
-                                draw_melds(melds, &theme, &media, &vm.seats[0].melds);
-                            });
-                    }
-                });
-
-                // 6. Status & event line
+                // 4. Status & event line
                 rail.spawn(Node {
                     width: percent(100.0),
                     justify_content: JustifyContent::SpaceBetween,
@@ -225,13 +287,14 @@ fn draw_seat_stage(
     seat: &SeatVm,
     vm: &TableVm,
     live2d_size: (f32, f32),
+    static_size: (f32, f32),
     layout: CharacterStageLayout,
 ) {
     let live2d_img = live2d.seat_image(seat.seat_index);
     let stage_size = if live2d_img.is_some() {
         live2d_size
     } else {
-        (56.0, 56.0)
+        static_size
     };
     let portrait = live2d_img.or_else(|| media.seat_portrait(seat.wind_key, seat.is_human));
     let props = CharacterStageProps {
@@ -277,7 +340,8 @@ fn draw_across(
                 live2d,
                 across,
                 vm,
-                (80.0, 92.0),
+                CHARACTER_STAGE_ACROSS,
+                (64.0, 64.0),
                 CharacterStageLayout::HorizontalLeft,
             );
             row.spawn(Node {
@@ -312,7 +376,7 @@ fn draw_side_seat(
 ) {
     parent
         .spawn(Node {
-            width: px(416.0),
+            width: px(444.0),
             align_items: AlignItems::Center,
             justify_content: if left_side {
                 JustifyContent::FlexStart
@@ -332,7 +396,7 @@ fn draw_side_seat(
                         AlignItems::FlexEnd
                     },
                     row_gap: px(SPACE[1]),
-                    max_width: px(250.0),
+                    max_width: px(252.0),
                     ..default()
                 })
                 .with_children(|col| {
@@ -357,7 +421,8 @@ fn draw_side_seat(
                     live2d,
                     seat,
                     vm,
-                    (88.0, 102.0),
+                    CHARACTER_STAGE,
+                    (72.0, 72.0),
                     CharacterStageLayout::Stacked,
                 );
                 spawn_tiles(row);
@@ -370,7 +435,8 @@ fn draw_side_seat(
                     live2d,
                     seat,
                     vm,
-                    (88.0, 102.0),
+                    CHARACTER_STAGE,
+                    (72.0, 72.0),
                     CharacterStageLayout::Stacked,
                 );
             }
@@ -526,8 +592,8 @@ fn draw_action_bar(parent: &mut ChildSpawnerCommands, theme: &Theme, vm: &TableV
     parent
         .spawn((
             Node {
-                flex_grow: 1.0,
-                height: px(54.0),
+                width: percent(100.0),
+                height: px(46.0),
                 padding: UiRect::horizontal(px(SPACE[3])),
                 align_items: AlignItems::Center,
                 justify_content: JustifyContent::SpaceBetween,

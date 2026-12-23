@@ -25,6 +25,7 @@ use rrmj_app::text::{
 };
 use rrmj_bevy_infra::live2d::{Live2dStage, ReactionKind};
 use rrmj_bevy_ui::atoms::speech_bubble::SpeechTone;
+use rrmj_bevy_ui::molecules::callout_cutin::CutinKind;
 use rrmj_core::action::{Action, KanIntent};
 use rrmj_core::agent::PlayerView;
 use rrmj_core::event::Event;
@@ -46,6 +47,23 @@ pub struct SeatCallout {
     pub tone: SpeechTone,
     /// Remaining display lifetime in seconds.
     pub remaining_secs: f32,
+}
+
+/// Full-screen arcade/anime callout cut-in currently animating above the table UI.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ActiveCutin {
+    /// Absolute calling seat (`0..4`) for live portrait lookup.
+    pub seat: usize,
+    /// Formatted calling seat label (e.g. `"South (Right)"`).
+    pub seat_name: String,
+    /// Callout category driving colors, SVG calligraphy wordmark, and animation.
+    pub kind: CutinKind,
+    /// Custom pack phrase or localized default callout text.
+    pub phrase: String,
+    /// Elapsed animation time in seconds.
+    pub elapsed: f32,
+    /// Total animation duration in seconds.
+    pub duration: f32,
 }
 
 /// Sub-mode when the human is choosing a discard or special declaration.
@@ -87,6 +105,10 @@ pub struct TableState {
     pub timer_label: Option<String>,
     /// Active speech callout bubble per absolute seat (`0..4`).
     pub callouts: [Option<SeatCallout>; 4],
+    /// Full-screen callout cut-in currently sweeping across the screen.
+    pub active_cutin: Option<ActiveCutin>,
+    /// Deferred overlay (e.g. `HandResult`) revealed once a winning `RON!`/`TSUMO!` cut-in ends.
+    pub pending_overlay: Option<TableOverlay>,
     /// Monotonic revision bumped whenever the table UI must rebuild.
     pub revision: u64,
     /// Background replay writer handle after match end.
@@ -159,6 +181,7 @@ impl Plugin for TablePlugin {
                     tick_match.run_if(in_state(AppScreen::Table)),
                     keyboard.run_if(in_state(AppScreen::Table)),
                     view::sync.run_if(in_state(AppScreen::Table)),
+                    view::sync_cutin.run_if(in_state(AppScreen::Table)),
                 )
                     .chain(),
             )
@@ -184,8 +207,8 @@ fn enter_table(
         rebind_live2d_for_session(session, &context, &mut live2d, &mut images);
         match session.settle() {
             Ok(Some((reason, events))) => {
-                apply_event_reactions(&events, &mut table, &mut live2d);
                 let names = SeatNames::new(session.game().dealer(), session.human_seat());
+                apply_event_reactions(&events, names, &mut table, &mut live2d);
                 let summary = summary_from_events(&events, names)
                     .unwrap_or_else(|| summary_from_end_reason(&reason, names));
                 table.overlay = TableOverlay::HandResult(summary);
@@ -204,10 +227,14 @@ fn enter_table(
 fn exit_table(
     mut commands: Commands,
     roots: Query<Entity, With<TableRoot>>,
+    cutins: Query<Entity, With<view::CutinRoot>>,
     mut active: ResMut<ActiveMatch>,
     mut table: ResMut<TableState>,
 ) {
     for entity in &roots {
+        commands.entity(entity).despawn();
+    }
+    for entity in &cutins {
         commands.entity(entity).despawn();
     }
     if let Some(handle) = table.replay_handle.take() {
@@ -231,10 +258,13 @@ fn tick_match(
     if tick_callouts(&mut table.callouts, dt) {
         table.dirty();
     }
+    if tick_cutin(&mut table, dt) {
+        table.dirty();
+    }
     let Some(session) = active.session.as_mut() else {
         return;
     };
-    if table.overlay != TableOverlay::None {
+    if table.overlay != TableOverlay::None || table.pending_overlay.is_some() {
         session.hold();
         return;
     }
@@ -292,6 +322,15 @@ fn keyboard(
     let Some(session) = active.session.as_mut() else {
         return;
     };
+
+    // Allow skipping a deferred winning cut-in (`RON!` / `TSUMO!`) straight to Hand Result.
+    if table.pending_overlay.is_some()
+        && keys.any_just_pressed([KeyCode::Enter, KeyCode::Space, KeyCode::Escape])
+    {
+        finish_cutin(&mut table);
+        table.dirty();
+        return;
+    }
 
     if keys.just_pressed(KeyCode::Escape) {
         match table.overlay {
@@ -605,25 +644,38 @@ fn handle_events(
     table: &mut TableState,
     live2d: &mut Live2dStage,
 ) {
-    apply_event_reactions(events, table, live2d);
     let names = SeatNames::new(session.game().dealer(), session.human_seat());
+    apply_event_reactions(events, names, table, live2d);
     if let Some(last) = events.last() {
         table.message = describe_event(last, names);
     }
     if let Some(summary) = summary_from_events(events, names) {
-        table.overlay = TableOverlay::HandResult(summary);
+        let next_overlay = TableOverlay::HandResult(summary);
+        if table.active_cutin.is_some() {
+            // Let the full-screen RON!/TSUMO! cut-in play before revealing Hand Result.
+            table.pending_overlay = Some(next_overlay);
+        } else {
+            table.overlay = next_overlay;
+        }
         maybe_write_replay(session, settings, table);
     } else if session.game().is_ended() {
-        table.overlay = TableOverlay::MatchOver(names.standings(session.game().scores()));
+        let next_overlay = TableOverlay::MatchOver(names.standings(session.game().scores()));
+        if table.active_cutin.is_some() {
+            table.pending_overlay = Some(next_overlay);
+        } else {
+            table.overlay = next_overlay;
+        }
         maybe_write_replay(session, settings, table);
     }
     clamp_cursor(session, table);
     table.dirty();
 }
 
-/// Maps engine [`Event`] items to per-seat Live2D reaction animations and speech bubbles.
+/// Maps engine [`Event`] items to per-seat Live2D reaction animations, speech bubbles, and
+/// full-screen arcade cut-in overlays.
 pub(crate) fn apply_event_reactions(
     events: &[Event],
+    names: SeatNames,
     table: &mut TableState,
     live2d: &mut Live2dStage,
 ) {
@@ -631,6 +683,8 @@ pub(crate) fn apply_event_reactions(
         match event {
             Event::HandStarted { .. } => {
                 table.callouts = Default::default();
+                table.active_cutin = None;
+                table.pending_overlay = None;
             }
             Event::Drawn { seat, .. } | Event::RinshanDrawn { seat, .. } => {
                 live2d.trigger_seat(*seat, ReactionKind::Draw);
@@ -639,17 +693,28 @@ pub(crate) fn apply_event_reactions(
                 live2d.trigger_seat(*seat, ReactionKind::Discard);
             }
             Event::Called { seat, meld, .. } => {
-                let kind = match meld {
-                    MeldKind::Chi => ReactionKind::Chi,
-                    MeldKind::Pon => ReactionKind::Pon,
-                    MeldKind::Kan(_) => ReactionKind::Kan,
+                let (kind, cutin) = match meld {
+                    MeldKind::Chi => (ReactionKind::Chi, CutinKind::Chi),
+                    MeldKind::Pon => (ReactionKind::Pon, CutinKind::Pon),
+                    MeldKind::Kan(_) => (ReactionKind::Kan, CutinKind::Kan),
                 };
-                trigger_callout(*seat, kind, SpeechTone::Call, 2.4, table, live2d);
+                trigger_callout(
+                    *seat,
+                    names.name(*seat),
+                    kind,
+                    cutin,
+                    SpeechTone::Call,
+                    2.4,
+                    table,
+                    live2d,
+                );
             }
             Event::KakanDeclared { seat, .. } => {
                 trigger_callout(
                     *seat,
+                    names.name(*seat),
                     ReactionKind::Kan,
+                    CutinKind::Kan,
                     SpeechTone::Call,
                     2.4,
                     table,
@@ -659,7 +724,9 @@ pub(crate) fn apply_event_reactions(
             Event::RiichiDeclared { seat, .. } => {
                 trigger_callout(
                     *seat,
+                    names.name(*seat),
                     ReactionKind::Riichi,
+                    CutinKind::Riichi,
                     SpeechTone::Riichi,
                     2.6,
                     table,
@@ -667,20 +734,32 @@ pub(crate) fn apply_event_reactions(
                 );
             }
             Event::Won { seat, scoring } => {
-                let kind = match scoring.win_type {
-                    WinType::Tsumo => ReactionKind::Tsumo,
-                    WinType::Ron { .. } => ReactionKind::Ron,
+                let (kind, cutin) = match scoring.win_type {
+                    WinType::Tsumo => (ReactionKind::Tsumo, CutinKind::Tsumo),
+                    WinType::Ron { .. } => (ReactionKind::Ron, CutinKind::Ron),
                 };
-                trigger_callout(*seat, kind, SpeechTone::Win, 3.2, table, live2d);
+                trigger_callout(
+                    *seat,
+                    names.name(*seat),
+                    kind,
+                    cutin,
+                    SpeechTone::Win,
+                    3.2,
+                    table,
+                    live2d,
+                );
             }
             _ => {}
         }
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn trigger_callout(
     seat: usize,
+    seat_name: String,
     kind: ReactionKind,
+    cutin: CutinKind,
     tone: SpeechTone,
     duration_secs: f32,
     table: &mut TableState,
@@ -693,10 +772,41 @@ fn trigger_callout(
         .unwrap_or_else(|| default_call_phrase(kind).to_owned());
     if let Some(slot) = table.callouts.get_mut(seat) {
         *slot = Some(SeatCallout {
-            text,
+            text: text.clone(),
             tone,
             remaining_secs: duration_secs,
         });
+    }
+    table.active_cutin = Some(ActiveCutin {
+        seat,
+        seat_name,
+        kind: cutin,
+        phrase: text,
+        elapsed: 0.0,
+        duration: cutin.duration(),
+    });
+}
+
+pub(crate) fn tick_cutin(table: &mut TableState, dt: f32) -> bool {
+    let step = if dt.is_finite() { dt.max(0.0) } else { 0.0 };
+    let finished = if let Some(cutin) = table.active_cutin.as_mut() {
+        cutin.elapsed += step;
+        cutin.elapsed >= cutin.duration
+    } else {
+        false
+    };
+    if finished {
+        finish_cutin(table);
+        true
+    } else {
+        false
+    }
+}
+
+fn finish_cutin(table: &mut TableState) {
+    table.active_cutin = None;
+    if let Some(overlay) = table.pending_overlay.take() {
+        table.overlay = overlay;
     }
 }
 

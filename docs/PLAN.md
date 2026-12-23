@@ -444,7 +444,7 @@ distinct per-reaction Live2D choreography.
   `display_font`.
 - [x] 23.4 Add `CalloutCutin` full-screen overlay molecule (`CutinKind` animations &
   palettes) and enlarged stage metrics to `rrmj-bevy-ui` with headless tests.
-- [ ] 23.5 Wire enlarged seat stages, 60 FPS full-screen cut-in overlays (with deferred
+- [x] 23.5 Wire enlarged seat stages, 60 FPS full-screen cut-in overlays (with deferred
   `HandResult` on `Ron`/`Tsumo` and click/key skip), and pack `display_font` into
   `rrmj-bevy`.
 - [ ] 23.6 Live headless screenshot verification of enlarged portraits and full-screen

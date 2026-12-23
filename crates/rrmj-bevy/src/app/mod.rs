@@ -12,9 +12,11 @@ use rrmj_bevy_infra::catalog::MediaCatalog;
 use rrmj_bevy_infra::live2d::Live2dStage;
 use rrmj_bevy_infra::media::TableMedia;
 use rrmj_bevy_infra::packs::{PackSummary, discover_packs, load_pack};
+use rrmj_bevy_infra::svg::read_bounded;
 use rrmj_bevy_ui::atoms::button::Controls;
 use rrmj_bevy_ui::tokens::metrics::{BASE_HEIGHT, BASE_WIDTH};
 use rrmj_bevy_ui::tokens::palette::FELT;
+use rrmj_bevy_ui::tokens::typography::Theme;
 
 use crate::error::AppError;
 use crate::screens::menu::{MenuPlugin, MenuState};
@@ -131,8 +133,11 @@ fn setup_scene(
     mut commands: Commands,
     context: Res<AssetContext>,
     mut images: ResMut<Assets<Image>>,
+    mut fonts: ResMut<Assets<Font>>,
 ) {
     commands.spawn(Camera2d);
+    let theme = load_pack_theme(&context.catalog, &mut fonts);
+    commands.insert_resource(theme);
     match TableMedia::load(&context.catalog, &mut images) {
         Ok(media) => {
             commands.insert_resource(media);
@@ -147,6 +152,37 @@ fn setup_scene(
         tracing::warn!("Live2D model skipped: {err}");
     }
     commands.insert_resource(live2d);
+}
+
+/// Builds a [`Theme`] installing the active pack's optional `table.display_font` (`.ttf`/`.otf`)
+/// when present, falling back cleanly to Bevy's built-in font otherwise.
+pub(crate) fn load_pack_theme(catalog: &MediaCatalog, fonts: &mut Assets<Font>) -> Theme {
+    let mut theme = Theme::default();
+    let Some(path) = catalog.display_font_path() else {
+        return theme;
+    };
+    match read_bounded(&path) {
+        Ok(bytes) if is_supported_font(&bytes) => {
+            theme.serif = fonts.add(Font::from_bytes(bytes));
+        }
+        Ok(_) => {
+            tracing::warn!(
+                "display font skipped: {} is not a valid TTF/OTF font",
+                path.display()
+            );
+        }
+        Err(err) => {
+            tracing::warn!("display font skipped: {err}");
+        }
+    }
+    theme
+}
+
+fn is_supported_font(bytes: &[u8]) -> bool {
+    matches!(
+        bytes.get(..4),
+        Some(b"\x00\x01\x00\x00" | b"OTTO" | b"true" | b"ttcf")
+    )
 }
 
 fn tick_live2d(
