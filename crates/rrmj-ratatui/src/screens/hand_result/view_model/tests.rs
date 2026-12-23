@@ -1,4 +1,5 @@
 use rrmj_app::text::HandResultSummary;
+use rrmj_ratatui_ui::atoms::hint::Hint;
 
 use super::*;
 
@@ -14,8 +15,7 @@ fn the_title_the_lines_and_how_to_go_on() {
         [
             FormLine::Text("Exhaustive draw".into()),
             FormLine::Text("Tenpai: East".into()),
-            FormLine::Blank,
-            FormLine::Text("Press Enter to continue".into()),
         ]
     );
+    assert_eq!(vm.dialog.hints, [Hint::new("Enter", "continue")]);
 }

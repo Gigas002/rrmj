@@ -1,3 +1,5 @@
+use rrmj_ratatui_ui::atoms::hint::Hint;
+
 use super::*;
 
 #[test]
@@ -8,8 +10,5 @@ fn a_line_per_seat() {
     );
     assert_eq!(vm.dialog.lines[0], FormLine::Text("East: 31000".into()));
     assert_eq!(vm.dialog.lines[3], FormLine::Text("North: 20000".into()));
-    assert_eq!(
-        vm.dialog.lines[5],
-        FormLine::Text("Press Enter to return to menu".into())
-    );
+    assert_eq!(vm.dialog.hints, [Hint::new("Enter", "main menu")]);
 }

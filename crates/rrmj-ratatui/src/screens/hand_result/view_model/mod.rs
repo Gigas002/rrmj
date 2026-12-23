@@ -2,8 +2,9 @@
 //! [`super::view`].
 
 use super::HandResult;
-use crate::ui::input::{BindAction, Keybinds, format_chord};
+use crate::ui::input::{BindAction, Keybinds};
 use crate::widgets::form_dialog::{self, FormLine};
+use crate::widgets::key_hints;
 
 #[cfg(test)]
 mod tests;
@@ -20,16 +21,11 @@ pub fn build(result: &HandResult, keys: &Keybinds) -> HandResultVm {
     let summary = result.summary();
     let mut lines = vec![FormLine::Text(summary.title.clone())];
     lines.extend(summary.lines.iter().cloned().map(FormLine::Text));
-    lines.push(FormLine::Blank);
-    lines.push(FormLine::Text(format!(
-        "Press {} to continue",
-        format_chord(keys.chord(BindAction::Continue))
-    )));
     HandResultVm {
         dialog: form_dialog::Props {
             title: "Hand result".into(),
             lines,
-            hints: Vec::new(),
+            hints: vec![key_hints::hint(keys, BindAction::Continue, "continue")],
             width_pct: 65,
             height_pct: 55,
         },

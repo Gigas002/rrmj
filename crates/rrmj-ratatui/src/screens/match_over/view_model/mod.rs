@@ -4,8 +4,9 @@
 use rrmj_app::text::seat_name;
 
 use super::MatchOver;
-use crate::ui::input::{BindAction, Keybinds, format_chord};
+use crate::ui::input::{BindAction, Keybinds};
 use crate::widgets::form_dialog::{self, FormLine};
+use crate::widgets::key_hints;
 
 #[cfg(test)]
 mod tests;
@@ -19,22 +20,17 @@ pub struct MatchOverVm {
 
 /// The overlay's view of `over`, naming `keys`' select key.
 pub fn build(over: &MatchOver, keys: &Keybinds) -> MatchOverVm {
-    let mut lines: Vec<FormLine> = over
+    let lines: Vec<FormLine> = over
         .scores()
         .iter()
         .enumerate()
         .map(|(seat, score)| FormLine::Text(format!("{}: {score}", seat_name(seat))))
         .collect();
-    lines.push(FormLine::Blank);
-    lines.push(FormLine::Text(format!(
-        "Press {} to return to menu",
-        format_chord(keys.chord(BindAction::MenuSelect))
-    )));
     MatchOverVm {
         dialog: form_dialog::Props {
             title: "Match over".into(),
             lines,
-            hints: Vec::new(),
+            hints: vec![key_hints::hint(keys, BindAction::MenuSelect, "main menu")],
             width_pct: 55,
             height_pct: 45,
         },

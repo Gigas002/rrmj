@@ -3,7 +3,7 @@
 
 use ratatui::Frame;
 use ratatui::text::{Line, Span};
-use rrmj_ratatui_ui::molecules::dialog::{Dialog, centered_percent};
+use rrmj_ratatui_ui::molecules::dialog::Dialog;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
 use super::view_model::ScoresVm;
@@ -29,11 +29,8 @@ pub fn draw(vm: &ScoresVm, theme: &Theme, frame: &mut Frame) {
             Span::raw(format!("  {:>6}", standing.score)),
         ])
     }));
-    lines.push(Line::from(""));
-    lines.push(Line::from(Span::styled(
-        vm.footer.clone(),
-        theme.muted_style(),
-    )));
-    let area = centered_percent(55, 45, frame.area());
-    frame.render_widget(Dialog::new("Scores", lines, theme), area);
+    let footer = Line::from(Span::styled(vm.footer.clone(), theme.muted_style()));
+    let dialog = Dialog::new("Scores", lines, theme).footer(footer);
+    let area = dialog.area(55, 45, frame.area());
+    frame.render_widget(dialog, area);
 }

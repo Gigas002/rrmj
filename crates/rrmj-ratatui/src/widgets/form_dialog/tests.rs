@@ -57,3 +57,27 @@ fn a_selected_item_is_highlighted_whole() {
     );
     assert_eq!(item.spans[0].style, theme.menu_selected_style());
 }
+
+/// At 80x24 the settings lost their hints and a hand's result its last lines: the box was a
+/// share of the screen, whatever was in it.
+#[test]
+fn the_hints_and_the_cursor_show_however_short_the_screen() {
+    for height in [24, 12, 8, 5] {
+        for selected in [0, 7, 14] {
+            let items = (0..15).map(|i| FormLine::Item {
+                label: format!("item {i}."),
+                selected: i == selected,
+            });
+            let props = Props {
+                title: "Settings".into(),
+                lines: items.collect(),
+                hints: vec![Hint::new("Esc", "save & back")],
+                width_pct: 60,
+                height_pct: 50,
+            };
+            let rows = screen(&props, 60, height).join("\n");
+            assert!(rows.contains(&format!("> item {selected}.")), "{rows}");
+            assert!(rows.contains("Esc save & back"), "{rows}");
+        }
+    }
+}

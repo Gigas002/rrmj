@@ -19,7 +19,7 @@ use rrmj_ratatui_ui::atoms::field::Field;
 use rrmj_ratatui_ui::atoms::hint::Hint;
 use rrmj_ratatui_ui::atoms::menu_item::MenuItem;
 use rrmj_ratatui_ui::atoms::text_input::TextInput;
-use rrmj_ratatui_ui::molecules::dialog::{Dialog, centered_percent};
+use rrmj_ratatui_ui::molecules::dialog::Dialog;
 use rrmj_ratatui_ui::molecules::form::confirm_line;
 use rrmj_ratatui_ui::molecules::hints::Hints;
 use rrmj_ratatui_ui::tokens::theme::Theme;
@@ -76,9 +76,9 @@ pub struct Props {
     pub lines: Vec<FormLine>,
     /// The hints under them.
     pub hints: Vec<Hint>,
-    /// Its width, in percent of the screen.
+    /// Its least width, in percent of the screen.
     pub width_pct: u16,
-    /// Its height, in percent of the screen.
+    /// Its least height, in percent of the screen.
     pub height_pct: u16,
 }
 
@@ -103,14 +103,27 @@ pub fn line(line: &FormLine, theme: &Theme) -> Line<'static> {
     }
 }
 
-/// Draws the dialog in the middle of `area`, over what is there.
+/// The line under the cursor.
+fn cursor(lines: &[FormLine]) -> usize {
+    let selected = |line: &FormLine| match line {
+        FormLine::Field(field) => field.selected,
+        FormLine::Item { selected, .. } | FormLine::Confirm { selected, .. } => *selected,
+        FormLine::Seat(seat) => seat.slot_selected || seat.difficulty_selected,
+        FormLine::Input(_) => true,
+        FormLine::Text(_) | FormLine::Hint(_) | FormLine::Fact { .. } | FormLine::Blank => false,
+    };
+    lines.iter().position(selected).unwrap_or(0)
+}
+
+/// Draws the dialog in the middle of `area`, over what is there: as large as it needs to
+/// be, its hints and the line under the cursor always in view.
 pub fn render(props: &Props, theme: &Theme, frame: &mut Frame, area: Rect) {
-    let rect = centered_percent(props.width_pct, props.height_pct, area);
-    let mut lines: Vec<Line> = props.lines.iter().map(|l| line(l, theme)).collect();
+    let lines: Vec<Line> = props.lines.iter().map(|l| line(l, theme)).collect();
+    let mut dialog = Dialog::new(props.title.clone(), lines, theme).focus(cursor(&props.lines));
     if !props.hints.is_empty() {
-        lines.push(Line::from(""));
-        let inner = usize::from(rect.width.saturating_sub(2));
-        lines.push(Hints::new(&props.hints, theme).line(Some(inner)));
+        let widest = usize::from(area.width.saturating_sub(2));
+        dialog = dialog.footer(Hints::new(&props.hints, theme).line(Some(widest)));
     }
-    frame.render_widget(Dialog::new(props.title.clone(), lines, theme), rect);
+    let rect = dialog.area(props.width_pct, props.height_pct, area);
+    frame.render_widget(dialog, rect);
 }
