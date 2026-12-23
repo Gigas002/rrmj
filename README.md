@@ -14,7 +14,7 @@ recommendations, a rules cheatsheet, and customizable asset packs.
 | [`rrmj-assets`](crates/rrmj-assets/README.md) | The assets folder: loading it, and the tool that checks and ships it |
 | [`rrmj-ratatui-ui`](crates/rrmj-ratatui-ui/README.md) | The terminal design system: the look and the reusable widgets |
 | [`rrmj-ratatui`](crates/rrmj-ratatui/README.md) | The terminal game |
-| [`rrmj-bevy-infra`](crates/rrmj-bevy-infra/README.md) | Bevy media IO: SVG tile rasterization, PNG loading, and user asset packs |
+| [`rrmj-bevy-infra`](crates/rrmj-bevy-infra/README.md) | Bevy media IO: SVG tile rasterization, PNG loading, Live2D Cubism runtime (`mocari`), and user asset packs |
 | [`rrmj-bevy-ui`](crates/rrmj-bevy-ui/README.md) | The Bevy design system: Traditional Riichi Parlour tokens, atoms, and molecules |
 | [`rrmj-bevy`](crates/rrmj-bevy/README.md) | The Bevy GUI game |
 
@@ -47,14 +47,26 @@ In `rrmj-bevy`, click tiles and buttons or play from the keyboard (`Left`/`Right
 to discard, `I` riichi, `T` tsumo, `R` ron, `P` pon, `C` chi, `K` kan, `Space`/`X` pass,
 `Esc` pause).
 
-## Asset packs (GUI)
+## Asset packs & Live2D characters (GUI)
 
 `rrmj-bevy` ships a pure-vector SVG tile set and default wind emblems under `assets/media/`.
 Players can drop custom packs into `~/.local/share/rrmj/packs/<name>/` (or pass
 `--pack PATH`) with a `pack.toml` manifest to replace tile sprites, table backgrounds, the
-main-menu host portrait, and per-seat character portraits (PNG or SVG). See
-[crates/rrmj-bevy-infra/README.md](crates/rrmj-bevy-infra/README.md) for the `pack.toml`
-format.
+main-menu host portrait, per-seat portraits (PNG or SVG), and **animated Live2D Cubism 3/4/5
+character models** (`.model3.json` / `.moc3` / `.motion3.json` / `.exp3.json`) with custom
+call reactions and phrases (`Pon!`, `Chi!`, `Kan!`, `Riichi!`, `Ron!`, `Tsumo!`).
+
+Use the included `uv` helper script to package any existing Live2D model folder or generate
+a model from a character image with `shino369/live2d-from-image`:
+
+```bash
+uv run scripts/live2d_pack.py package --model /path/to/MyChar.model3.json --out ~/.local/share/rrmj/packs/my-char
+uv run scripts/live2d_pack.py run-skill --image portrait.png --out ~/.local/share/rrmj/packs/my-char
+cargo run --release -p rrmj-bevy -- --assets assets --pack my-char
+```
+
+See [crates/rrmj-bevy-infra/README.md](crates/rrmj-bevy-infra/README.md) for the full
+`pack.toml` format.
 
 ## Configuration
 

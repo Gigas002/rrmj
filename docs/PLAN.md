@@ -419,7 +419,7 @@ GPL/MIT-clean; a `uv`-based helper script packages models generated via
 - [x] 22.5 `rrmj-bevy`: per-seat Live2D instances on the Table and Main Menu host stage,
   event-driven callout triggers (`Event::Called`, `Event::RiichiDeclared`, `Event::Won`,
   `Event::Kakan`), speech bubble lifetimes, and per-frame Live2D texture updates.
-- [ ] 22.6 Real Cubism `.moc3` live screenshot verification via `scripts/verify_gui.py`
+- [x] 22.6 Real Cubism `.moc3` live screenshot verification via `scripts/verify_gui.py`
   (showing rendered Live2D character stages + active callout bubble), stress tests, docs,
   and full quality gates.
 
@@ -443,6 +443,7 @@ GPL/MIT-clean; a `uv`-based helper script packages models generated via
 | R | Every screen of the sketches above in a pseudo-terminal (`script -qfec rrmj-ratatui /dev/null`) with `HOME` in a scratch dir: a new match to its first hand result, save and load, a scenario, a replay, settings written back; `rrmj-ratatui < /dev/null` exits 2 | A CPU-only match from deal to end, before and after the restructure: unchanged within noise |
 | 17 | AUDIT.md §1 | AUDIT.md §3 |
 | 21 | `scripts/verify_gui.py` on an isolated headless Sway/Xwayland session (`rrmj-bevy --no-config --assets assets`): inspected live PNG screenshots of Main Menu, New Game Setup, playable Table, post-discard drawn-tile separation, Pause, and shared save creation | — |
+| 22 | `scripts/verify_gui.py --pack <hiyori-pack>` and default SVG mode on isolated headless Sway/Xwayland: inspected live PNG screenshots showing animated Cubism Live2D `Hiyori` on Main Menu host showcase and all 4 Table seats (independent per-seat blinking, clean masks/framing, zero overlap) | — |
 
 ## Progress
 
@@ -524,3 +525,9 @@ GPL/MIT-clean; a `uv`-based helper script packages models generated via
   (Traditional Riichi Parlour design system), `rrmj-bevy` (Main Menu, New Game, Load Save,
   Settings, playable Table, Pause/Save, Hand Result, Match Over, preview example), CLI
   integration tests, and `scripts/verify_gui.py` screenshot verification.
+- [x] 22.1–22.6 Live2D Cubism character support: Penpot Live2D Table board, `uv` pack helper
+  (`scripts/live2d_pack.py` for `shino369/live2d-from-image`, `.model3.json` packaging, and
+  sample fetch), pure-Rust `mocari` runtime + bounded loader + procedural reactions + CPU
+  mask/blend rasterizer in `rrmj-bevy-infra::live2d`, `CharacterStage` & `SpeechBubble` in
+  `rrmj-bevy-ui`, per-seat animated Live2D & callout bubbles (`Pon!`, `Chi!`, `Kan!`,
+  `Riichi!`, `Ron!`, `Tsumo!`) in `rrmj-bevy`, and live Cubism screenshot verification.

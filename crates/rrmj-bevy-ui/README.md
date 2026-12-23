@@ -18,10 +18,12 @@ component in a folder of its own with sibling tests:
 | | `atoms::badge` | Pill badge (`DEALER`, `RIICHI`, `FURITEN`, `YOU`, neutral) |
 | | `atoms::meter` | Progress bar with label (live wall meter, decision timer) |
 | | `atoms::tile` | Mahjong tile card (`ImageNode` with styled ivory fallback, hover/selected lift) |
+| | `atoms::speech_bubble` | Styled callout pill (`Pon!`, `Chi!`, `Kan!`, `Riichi!`, `Ron!`, `Tsumo!`) with tone palette |
 | molecules | `molecules::dialog` | Centered walnut lacquer modal over a dimmed felt backdrop |
 | | `molecules::menu_list` | Vertical list of menu buttons returning entities in focus order |
 | | `molecules::form_row` | Label + value row (read-only or clickable/cyclable) |
 | | `molecules::seat_card` | Seat nameplate with 48×48 custom portrait/avatar slot, score, and badges |
+| | `molecules::character_stage` | Framed 96×112 Live2D/portrait stage paired with seat nameplate and speech bubble |
 
 Paths name the level (`rrmj_bevy_ui::atoms::button::button`); the crate root re-exports
 nothing.
