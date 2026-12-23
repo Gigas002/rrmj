@@ -30,5 +30,10 @@ tracing-subscriber = { version = "0.3", default-features = false, features = ["f
 missing_docs = "warn"
 unsafe_code = "forbid"
 
+# The tests play whole matches: unoptimized, the engine makes them minutes long. Overflow
+# checks and debug assertions stay on.
+[profile.dev.package.rrmj-core]
+opt-level = 1
+
 [profile.release]
 strip = true
