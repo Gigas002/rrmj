@@ -15,6 +15,7 @@ A crate is named `rrmj-<layer>`, and a design system or a frontend after its UI 
 | ---- | ----- |
 | `rrmj-core` | Domain: the rules engine, its types and state; no IO |
 | `rrmj-app` | Use cases: what every frontend does with the engine, and the ports |
+| `rrmj-i18n` | The texts a player reads: Fluent, no IO |
 | `rrmj-<toolkit>-ui` | Design system: one UI toolkit's look and reusable widgets, from plain values |
 | `rrmj-<toolkit>` | Frontend: a binary on that toolkit |
 
@@ -36,6 +37,7 @@ flowchart TD
     end
     app[rrmj-app: use cases, ports]
     core[rrmj-core: domain, no IO]
+    i18n[rrmj-i18n: texts, no IO]
 
     ratatui_frontend --> app
     ratatui_frontend --> core
@@ -49,6 +51,7 @@ flowchart TD
 | Crate | Depends on | Tests also use | Restricted dependencies |
 | ----- | ---------- | -------------- | ----------------------- |
 | `rrmj-core` | | `serde_json` | |
+| `rrmj-i18n` | | | `fluent-bundle` |
 | `rrmj-app` | `rrmj-core` | | `serde_json` |
 | `rrmj-ratatui-ui` | | | `ratatui` |
 | `rrmj-ratatui` | `rrmj-app`, `rrmj-core`, `rrmj-ratatui-ui` | | `clap`, `ratatui`, `toml`, `tracing-subscriber` |
@@ -62,7 +65,7 @@ flowchart TD
   it; every other library (`serde`, `thiserror`, `tracing`, `rand` ...) is free to use by
   the rules of ARCHITECTURE.md §10. The restricted libraries:
   <!-- restricted:begin -->
-  `bevy`, `clap`, `crossterm`, `dirs`, `ratatui`, `serde_json`, `toml`, `tracing-subscriber`
+  `bevy`, `clap`, `crossterm`, `dirs`, `fluent-bundle`, `ratatui`, `serde_json`, `toml`, `tracing-subscriber`
   <!-- restricted:end -->
 - A table lists what is **allowed**, not what is used: an edge can be added here before
   its first use.
@@ -73,6 +76,7 @@ flowchart TD
 | ------- | ----- | -------- |
 | The rules engine: tiles, the wall, hands and calls, the rules profiles (yaku, fu, payments), match flow and its event log, agents and the AI, the recording's data model (snapshots, validation, restore, playback) | `rrmj-core` | anything with IO, a clock, a file format or UI |
 | Use cases: a match in play (seats, CPU pacing, decision timers, saving), resuming a save or a scenario, replay playback, the recordings library and scenario packs (IO on the directories it is given), the recordings' JSON format, the game preferences and their presets, the wording every frontend shares (event and outcome reports, labels); the ports (`Clock`) | `rrmj-app` | the core, the frontends (they call it) |
+| Texts by key: Fluent, the language in use, the fallback to English, `t!` | `rrmj-i18n` | anything that reads a file (its `repo-texts` feature, for tests, is the exception) |
 | The terminal's look (tokens: the themes; atoms; molecules), no domain logic | `rrmj-ratatui-ui` | it never sees `rrmj-core` or `rrmj-app` |
 | The terminal frontend: the command line, config, settings, keybinds, logging, the loop and input, its screens, its widgets that know the domain | `rrmj-ratatui` | the core, the use cases, the design system |
 

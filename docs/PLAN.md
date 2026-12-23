@@ -88,6 +88,7 @@ from step R.8 on, with no exceptions; the `crates` gate keeps it so.
 | rrmj-app | `session/` | `Match`: a match in play: CPU steps paced by the clock, decision timers, forced and timed-out actions, saving, the finished replay |
 | rrmj-app | `playback/` | `Playback`: a finished recording stepped through, autoplay on the clock |
 | rrmj-app | `text/` | Wording every frontend shows: events, hand outcomes, seat, difficulty and timer labels |
+| rrmj-i18n | `texts/` `arg/` `error/` | `Texts`: one language's messages, checked, English behind it; `t!` |
 | rrmj-ratatui-ui | `tokens/` | `Theme` (the palettes) and `Tone`: the one place the look is set |
 | rrmj-ratatui-ui | `atoms/` | `tile`, `hint`, `menu_item`, `field`, `badge`, `meter`, `text_input`, `label` |
 | rrmj-ratatui-ui | `molecules/` | `dialog`, `flow`, `hints`, `tile_row`, `form`, `scroll_view` |
@@ -241,6 +242,7 @@ The frontend's `ai` changes nothing today (AUDIT.md §8).
 | `clap` | `4` | The command line | hand-written parsing |
 | `toml` | `1` | Config and keybinds | — |
 | `ratatui` | `0.30` | The terminal | `cursive`, raw `crossterm` |
+| `fluent-bundle` | `0.16` | The texts | `fluent-templates` |
 | `tempfile` | `3` | Tests' directories | fixed `/tmp` paths |
 
 ## Risks and unknowns
@@ -335,7 +337,7 @@ assets/locales/<language>/*.ftl          the texts
 assets/cheatsheet/<language>.toml        the rules cheatsheet
 ```
 
-- [ ] 20.1 `rrmj-i18n`: Fluent texts, `t!`, one language with English behind it; no IO.
+- [x] 20.1 `rrmj-i18n`: Fluent texts, `t!`, one language with English behind it; no IO.
 - [ ] 20.2 `rrmj-assets`: finds and reads `assets/`; the tool's `check` and `build`.
 - [ ] 20.3 `--assets` and `language`; the release archive ships `assets/`.
 - [ ] 20.4 The use cases' texts (`rrmj_app::text`) through `t!`.

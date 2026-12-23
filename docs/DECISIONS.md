@@ -421,3 +421,21 @@ does. **Why**: it was replaced by the default without a word, so `turn_timer_ms 
 played with 30 seconds. A recording's own timers still fall back: they aren't the
 player's to fix. **Alternatives**: any value (the Settings screen cycles through presets,
 and a huge one overflows a deadline).
+
+## 2026-12-23 Texts are Fluent messages, asked for by `t!`
+
+**Decision** (the user): every text of the game is a Fluent message in
+`assets/locales/<language>/*.ftl`, English only for now, asked for by a literal key:
+`t!("pause-resume")`, `t!("replay-hands", count = 3)`. `rrmj-i18n` holds the texts and does
+no IO; one language is installed at the start for the whole program, with English behind it.
+`--help`, the errors before the screen and the log stay English: they come before the
+language is known, and are searched for and reported. Tile names (`5pr`), key names (`Esc`)
+and file keys are notation, not text. **Why**: as in the user's other projects, with plural
+forms a format string can't express; literal keys let a test check every use against the
+files. **Alternatives**: a locale object passed to every screen (a parameter on nearly every
+function); generated functions (a generator to maintain).
+
+**`fluent-bundle` 0.16** (last release 2025-05) is an exception to the one-year rule the user
+accepted: it is the official implementation, active, without an advisory, for a syntax that
+doesn't change. **Alternatives**: `fluent-templates` (current, but the same `fluent-bundle`
+underneath with a second loader). **Revisit**: if it is archived or gets an advisory.

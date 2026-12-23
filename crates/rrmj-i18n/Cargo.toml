@@ -1,0 +1,21 @@
+[package]
+name = "rrmj-i18n"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "rrmj's texts in Fluent, for every frontend"
+keywords.workspace = true
+repository.workspace = true
+publish = false
+
+[features]
+default = []
+# For other crates' tests: `t!` reads the repository's English texts when none were installed.
+repo-texts = []
+
+[dependencies]
+fluent-bundle.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true
