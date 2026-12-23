@@ -20,7 +20,7 @@ use crate::rules::recommendations::{Recommendation, sort_recommendations};
 use crate::rules::standard::recommendations::collect;
 use crate::scoring::ScoringResult;
 use crate::state::HandState;
-use crate::tile::Tile;
+use crate::tile::{Tile, TileKind};
 
 pub struct StandardRules;
 
@@ -37,6 +37,10 @@ impl RulesProfile for StandardRules {
 
     fn is_tenpai(&self, hand: &Hand, _config: &RulesConfig) -> bool {
         win::is_tenpai(hand)
+    }
+
+    fn waits(&self, hand: &Hand, _config: &RulesConfig) -> Vec<TileKind> {
+        win::wait_kinds(hand)
     }
 
     fn is_riichi_discard(&self, hand: &Hand, discard: Tile, _config: &RulesConfig) -> bool {

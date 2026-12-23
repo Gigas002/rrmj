@@ -36,8 +36,11 @@ pub struct HandState {
     dealer: usize,
     current_actor: usize,
     pub(crate) phase: HandPhase,
-    hands: [Hand; 4],
-    discards: [Vec<Tile>; SEAT_COUNT],
+    pub(super) hands: [Hand; 4],
+    pub(super) discards: [Vec<Tile>; SEAT_COUNT],
+    /// Each seat's discards that another seat called: gone from its river, but still
+    /// furiten for it.
+    pub(super) called_discards: [Vec<Tile>; SEAT_COUNT],
     wall: Wall,
     pub(crate) reaction: Option<ReactionState>,
     /// Most recent table discard (stays visible until called or replaced).
@@ -91,6 +94,7 @@ impl HandState {
             phase: HandPhase::Discard,
             hands: deal.hands,
             discards: std::array::from_fn(|_| Vec::new()),
+            called_discards: std::array::from_fn(|_| Vec::new()),
             wall,
             reaction: None,
             last_discard: None,
@@ -161,6 +165,11 @@ impl HandState {
     /// Seat `seat`'s discards, in order.
     pub fn discards(&self, seat: usize) -> &[Tile] {
         &self.discards[seat]
+    }
+
+    /// Seat `seat`'s discards that another seat called, in order.
+    pub fn called_discards(&self, seat: usize) -> &[Tile] {
+        &self.called_discards[seat]
     }
 
     /// The wall.
@@ -462,6 +471,7 @@ impl HandState {
             phase: self.phase,
             hands: self.hands.clone(),
             discards: self.discards.clone(),
+            called_discards: self.called_discards.clone(),
             wall: self.wall.snapshot(),
             reaction: self.reaction.clone(),
             last_discard: self.last_discard,
@@ -501,6 +511,7 @@ impl HandState {
             phase: snapshot.phase,
             hands: snapshot.hands,
             discards: snapshot.discards,
+            called_discards: snapshot.called_discards,
             wall,
             reaction: snapshot.reaction,
             last_discard: snapshot.last_discard,
@@ -699,7 +710,7 @@ impl HandState {
                 } else if !reaction.can_respond(seat) {
                     Error::AlreadyResponded { seat }
                 } else if action == Action::Ron {
-                    if self.is_furiten(seat, reaction.tile) {
+                    if self.is_furiten(seat) {
                         Error::Furiten
                     } else {
                         Error::CannotWin
@@ -922,7 +933,7 @@ impl HandState {
         }
 
         if action == Action::Ron {
-            if self.is_furiten(seat, reaction.tile) {
+            if self.is_furiten(seat) {
                 return Err(Error::Furiten);
             }
             if !self.can_ron(seat) {
@@ -930,8 +941,8 @@ impl HandState {
             }
         }
 
-        if action == Action::Pass && self.can_ron(seat) {
-            self.mark_passed_win(seat);
+        if action == Action::Pass {
+            self.mark_passed_wait(seat, reaction.tile);
         }
 
         if action != Action::Pass && action != Action::Ron {
@@ -1043,7 +1054,11 @@ impl HandState {
         let meld_kind = resolved.meld.kind();
         let meld_tiles: Vec<Tile> = resolved.meld.tiles().to_vec();
 
-        self.pop_called_discard(discarder)?;
+        self.take_called_discard(discarder)
+            .ok_or(Error::InvalidCall {
+                kind: CallKind::Pon,
+                reason: "no discard to call",
+            })?;
 
         for tile in resolved.remove_from_concealed {
             self.hands[caller].concealed_mut().remove(tile)?;
@@ -1084,22 +1099,15 @@ impl HandState {
         Ok(events)
     }
 
-    fn pop_called_discard(&mut self, discarder: usize) -> Result<(), Error> {
-        let tile = self.discards[discarder]
-            .last()
-            .copied()
-            .ok_or(Error::InvalidCall {
-                kind: CallKind::Pon,
-                reason: "no discard to call",
-            })?;
-        self.discards[discarder].pop().ok_or(Error::InvalidCall {
-            kind: CallKind::Pon,
-            reason: "no discard to call",
-        })?;
+    /// Takes `discarder`'s last discard out of its river for a call; `None` when the river
+    /// is empty.
+    pub(super) fn take_called_discard(&mut self, discarder: usize) -> Option<Tile> {
+        let tile = self.discards[discarder].pop()?;
+        self.called_discards[discarder].push(tile);
         if self.last_discard == Some((discarder, tile)) {
             self.last_discard = None;
         }
-        Ok(())
+        Some(tile)
     }
 
     /// Applies one recorded event (for replay). Does not validate wall tile order.
@@ -1200,15 +1208,11 @@ impl HandState {
                 meld,
                 tiles,
             } => {
-                let called = *self.discards[*from].last().ok_or(Error::ReplayMismatch {
-                    detail: "no discard to complete call event",
-                })?;
-                self.discards[*from].pop().ok_or(Error::ReplayMismatch {
-                    detail: "no discard to complete call event",
-                })?;
-                if self.last_discard == Some((*from, called)) {
-                    self.last_discard = None;
-                }
+                let called = self
+                    .take_called_discard(*from)
+                    .ok_or(Error::ReplayMismatch {
+                        detail: "no discard to complete call event",
+                    })?;
                 let meld = replay_build_meld(*meld, tiles, Some(called))?;
                 // Every meld tile came from the hand except one copy of the
                 // called tile (a pon holds three equal tiles).

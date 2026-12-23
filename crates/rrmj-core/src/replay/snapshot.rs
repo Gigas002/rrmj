@@ -28,6 +28,9 @@ pub struct HandSnapshot {
     pub hands: [Hand; 4],
     /// Each seat's discards, in order.
     pub discards: [Vec<Tile>; 4],
+    /// Each seat's discards that another seat called (they still make it furiten).
+    #[serde(default)]
+    pub called_discards: [Vec<Tile>; 4],
     /// The wall as it stands.
     pub wall: WallSnapshot,
     /// The responses to a discard, while seats may still call it.

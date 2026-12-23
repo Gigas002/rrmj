@@ -5,7 +5,7 @@ use crate::rules::flow::GameFlowPolicy;
 use crate::rules::recommendations::Recommendation;
 use crate::scoring::{ScoringResult, WinType};
 use crate::state::HandState;
-use crate::tile::Tile;
+use crate::tile::{Tile, TileKind};
 
 /// Identifies a ruleset implementation (yaku table, scoring, match flow).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -149,6 +149,9 @@ pub trait RulesProfile: Send + Sync {
 
     /// Whether `hand` is one tile from complete.
     fn is_tenpai(&self, hand: &Hand, config: &RulesConfig) -> bool;
+
+    /// The kinds that complete `hand`, with a yaku or without (what furiten looks at).
+    fn waits(&self, hand: &Hand, config: &RulesConfig) -> Vec<TileKind>;
 
     /// Whether discarding this tile keeps the hand tenpai (required for riichi declaration).
     fn is_riichi_discard(&self, hand: &Hand, discard: Tile, config: &RulesConfig) -> bool;

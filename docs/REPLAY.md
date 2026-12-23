@@ -120,6 +120,7 @@ Contains everything needed to resume mid-hand, including mid-reaction:
 - `dealer`, `current_actor`, `phase` (`draw` / `discard` / `reaction` / `ended`)
 - `hands` — four seats, concealed tiles + open melds
 - `discards` — rivers per seat
+- `called_discards` — per seat, the discards other seats called (they left the river but still make the seat furiten); empty when missing, as in files of older versions
 - `wall` — `live`, `dead` (14 tiles), `kan_count`, `rinshan_taken`
 - `reaction` — optional `{ discarder, tile, responses }` when in reaction phase
 - `scores`, `riichi`, `table_riichi_sticks`, `honba` (hand-local copies)

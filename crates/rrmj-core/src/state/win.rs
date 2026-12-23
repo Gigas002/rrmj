@@ -4,7 +4,7 @@ use crate::event::Event;
 use crate::rules::{RulesRegistry, WinContext, WinTimingFlags};
 use crate::scoring::WinType;
 use crate::state::{HandEndReason, HandPhase, HandState, next_seat};
-use crate::tile::Tile;
+use crate::tile::{Tile, TileKind};
 
 impl HandState {
     /// The rules it is played by.
@@ -95,9 +95,6 @@ impl HandState {
             return false;
         };
         let win_tile = reaction.tile;
-        if self.is_furiten(seat, win_tile) {
-            return false;
-        }
         let Ok(profile) = RulesRegistry::get(self.config.profile) else {
             return false;
         };
@@ -112,7 +109,8 @@ impl HandState {
                 is_chankan: reaction.kind == crate::state::reaction::ReactionKind::Kakan,
             },
         );
-        profile.can_win(&ctx, &self.config)
+        // The cheap check first: few discards complete a hand.
+        profile.can_win(&ctx, &self.config) && !self.is_furiten(seat)
     }
 
     pub(crate) fn can_tsumo(&self, seat: usize) -> bool {
@@ -243,17 +241,33 @@ impl HandState {
         self.apply_discard_inner(seat, discard, true)
     }
 
-    pub(crate) fn is_furiten(&self, seat: usize, win_tile: Tile) -> bool {
-        if self.temporary_furiten[seat] || self.riichi_furiten[seat] {
-            return true;
-        }
-        self.discards(seat)
-            .iter()
-            .any(|tile| tile.matches_identity(win_tile))
+    /// Whether `seat` can't ron: it passed on a tile it waits for, or one of its waits,
+    /// whichever, is among its own discards, called ones included.
+    pub fn is_furiten(&self, seat: usize) -> bool {
+        self.temporary_furiten[seat]
+            || self.riichi_furiten[seat]
+            || self.waits(seat).iter().any(|wait| {
+                self.discards[seat]
+                    .iter()
+                    .chain(&self.called_discards[seat])
+                    .any(|tile| tile.kind() == *wait)
+            })
     }
 
-    pub(crate) fn mark_passed_win(&mut self, seat: usize) {
-        if !self.can_ron(seat) {
+    /// The kinds that complete `seat`'s hand, with a yaku or without; none for a hand
+    /// that holds its drawn tile.
+    fn waits(&self, seat: usize) -> Vec<TileKind> {
+        if self.hands[seat].concealed().len() % 3 != 1 {
+            return Vec::new();
+        }
+        RulesRegistry::get(self.config.profile)
+            .map(|profile| profile.waits(&self.hands[seat], &self.config))
+            .unwrap_or_default()
+    }
+
+    /// `seat` let `tile` go by: furiten if it waits for it, even without a yaku.
+    pub(crate) fn mark_passed_wait(&mut self, seat: usize, tile: Tile) {
+        if !self.waits(seat).contains(&tile.kind()) {
             return;
         }
         if self.riichi[seat] {

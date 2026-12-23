@@ -615,6 +615,80 @@ fn furiten_blocks_ron() {
     ));
 }
 
+/// Seat 0 to discard a 5p that completes seat 1's 2p-5p wait.
+fn five_pin_for_seat_1(wait: Vec<Tile>) -> HandState {
+    let config = RulesConfig::standard();
+    let mut wall = Wall::new(&config, StdRng::seed_from_u64(13));
+    let deal = wall.deal(0).unwrap();
+    let mut state = HandState::from_deal(wall, deal, config);
+    state.set_concealed(1, wait);
+    let mut dealer_hand: Vec<Tile> = state.hand(0).concealed().tiles().to_vec();
+    dealer_hand[0] = Tile::pin(5);
+    state.set_concealed(0, dealer_hand);
+    state
+}
+
+/// 234m 34p 678s 55s 678p: waits on 2p and 5p, tanyao on either.
+fn two_sided_wait() -> Vec<Tile> {
+    "2m 3m 4m 3p 4p 6s 7s 8s 5s 5s 6p 7p 8p"
+        .split(' ')
+        .map(|t| t.parse().unwrap())
+        .collect()
+}
+
+/// Furiten looked only at the winning tile: having discarded 2p, a 2p-5p wait could still
+/// ron 5p.
+#[test]
+fn one_wait_in_the_own_river_blocks_ron_on_the_others() {
+    let mut state = five_pin_for_seat_1(two_sided_wait());
+    state.apply(0, Action::Discard(Tile::pin(5))).unwrap();
+    assert!(state.legal_actions_for(1).contains(&Action::Ron));
+
+    let mut state = five_pin_for_seat_1(two_sided_wait());
+    state.push_discard_for_test(1, Tile::pin(2));
+    state.apply(0, Action::Discard(Tile::pin(5))).unwrap();
+    assert!(!state.legal_actions_for(1).contains(&Action::Ron));
+    assert!(matches!(
+        state.apply(1, Action::Ron),
+        Err(crate::Error::Furiten)
+    ));
+}
+
+/// A discard another seat called left the river, and furiten forgot it.
+#[test]
+fn a_called_discard_still_makes_furiten() {
+    let mut state = five_pin_for_seat_1(two_sided_wait());
+    state.push_discard_for_test(1, Tile::pin(2));
+    assert_eq!(state.take_called_discard(1), Some(Tile::pin(2)));
+    assert!(state.discards(1).is_empty());
+    assert_eq!(state.called_discards(1), [Tile::pin(2)]);
+    state.apply(0, Action::Discard(Tile::pin(5))).unwrap();
+    assert!(!state.legal_actions_for(1).contains(&Action::Ron));
+}
+
+/// Passing on a tile that completes the hand without a yaku left no furiten.
+#[test]
+fn passing_a_wait_without_a_yaku_is_furiten_too() {
+    // 2p-5p wait beside an open pon of 9m: a shape without a yaku, and no renhou either.
+    let mut state = five_pin_for_seat_1(two_sided_wait());
+    state.calls_made = true;
+    let nine = Tile::man(9);
+    let concealed = "3p 4p 6s 7s 8s 5s 5s 6p 7p 8p"
+        .split(' ')
+        .map(|t| t.parse().unwrap())
+        .collect();
+    let pon = crate::hand::Meld::pon([nine; 3], nine).unwrap();
+    state.set_hand(
+        1,
+        Hand::new(crate::hand::Concealed::from_tiles(concealed), vec![pon]).unwrap(),
+    );
+    state.apply(0, Action::Discard(Tile::pin(5))).unwrap();
+    assert!(!state.legal_actions_for(1).contains(&Action::Ron));
+    assert!(!state.is_furiten(1));
+    state.apply(1, Action::Pass).unwrap();
+    assert!(state.is_furiten(1));
+}
+
 #[test]
 fn kakan_upgrades_pon_and_reveals_dora() {
     let config = RulesConfig::standard();
@@ -771,7 +845,7 @@ fn draw_clears_temporary_furiten() {
 
     assert_eq!(state.current_actor(), 1);
     state.apply(1, Action::Draw).unwrap();
-    assert!(!state.is_furiten(1, Tile::pin(2)));
+    assert!(!state.is_furiten(1));
 }
 
 #[test]
@@ -795,7 +869,7 @@ fn riichi_furiten_persists_after_pass() {
     state.apply(2, Action::Pass).unwrap();
     state.apply(3, Action::Pass).unwrap();
     state.apply(1, Action::Draw).unwrap();
-    assert!(state.is_furiten(1, Tile::pin(2)));
+    assert!(state.is_furiten(1));
 }
 
 #[test]

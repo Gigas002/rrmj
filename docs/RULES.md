@@ -253,9 +253,9 @@ that would complete the hand without a yaku.
 
 | Kind | When set | Cleared |
 |------|----------|---------|
-| Discard furiten | Winning tile matches a tile in your discard pool | Never for that tile identity |
-| Temporary furiten | You could ron but pass | Your next draw |
-| Riichi furiten | Riichi player passes on a winning discard | Never for the rest of the hand |
+| Discard furiten | Any of your waits is among your discards, called ones included: ron is blocked on every wait, not only that tile | When your waits change to tiles you haven't discarded |
+| Temporary furiten | You pass on a tile you wait for | Your next draw |
+| Riichi furiten | In riichi, you pass on a tile you wait for | Never for the rest of the hand |
 
 ## Exhaustive draw
 
