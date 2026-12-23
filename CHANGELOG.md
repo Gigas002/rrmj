@@ -33,6 +33,13 @@ All notable changes to this project will be documented in this file.
   `~/.local/share/rrmj/packs/<name>/pack.toml`) for custom tiles, table backgrounds, and
   per-seat character portraits (PNG or SVG).
 - Isolated headless GUI screenshot verification script (`scripts/verify_gui.py`).
+- Live2D Cubism 3/4/5 character support in `rrmj-bevy` (`mocari` pure-Rust runtime and
+  CPU mask/blend renderer in `rrmj-bevy-infra`, `CharacterStage` and `SpeechBubble` in
+  `rrmj-bevy-ui`): animated Live2D host on the Main Menu and per-seat characters on the
+  Table that react to calls (`Pon!`, `Chi!`, `Kan!`), `Riichi!`, wins (`Ron!`, `Tsumo!`),
+  draws, and discards with custom `.motion3.json`/`.exp3.json` clips, procedural Cubism
+  animations (breathing, blinking, nods, lip-sync), and custom `pack.toml` phrases, plus
+  the `uv` pack helper `scripts/live2d_pack.py` for `shino369/live2d-from-image`.
 
 ### Changed
 
