@@ -539,3 +539,30 @@ additional palettes or asset packs).
 **Why**: Bevy 0.20's shader/GPU buffer layout dependency `encase` is licensed under `MIT-0`,
 which is strictly more permissive than `MIT` and compatible with `GPL-3.0-only`.
 **Alternatives**: none without dropping `bevy`.
+
+## 2026-12-23 Pure-Rust Live2D Cubism support via `mocari` 0.4
+
+**Decision** (the user, in the QA selector): load and animate standard Live2D Cubism
+3/4/5 models (`.model3.json`, `.moc3`, `.motion3.json`, `.exp3.json`, PNG textures) in
+`rrmj-bevy-infra` using `mocari = "0.4"` (MIT license, released Nov 2026, pure Rust),
+rendering each active character into a per-seat Bevy `Image` portrait with clipping masks
+and blend modes, driven by procedural Cubism parameter animations (breathing, blinking,
+head nod/bounce, lip-sync) plus optional custom `.motion3.json`/`.exp3.json` files and
+localized/custom call phrases in `pack.toml`. **Why**: 100% open-source GPL-3.0-compatible,
+zero proprietary Cubism Core binaries to distribute, no `unsafe` FFI (keeps
+`unsafe_code = "forbid"`), and loads models exported by `shino369/live2d-from-image`,
+VTube Studio, and Live2D Cubism Editor directly. **Alternatives**: official
+`live2d-cubism-core-sys` C FFI (proprietary SDK cannot be bundled in GPL-3.0, requires
+manual EULA download per user and `unsafe` FFI). **Cost**: `mocari` is an independent
+0.4.x runtime; restricted strictly to `rrmj-bevy-infra` in `crates/README.md`.
+
+## 2026-12-23 External/gitignored Live2D demo models and `uv` pack helper
+
+**Decision** (the user, in the QA selector): third-party Live2D demo characters (whose
+artwork is not licensed under GPL-3.0/MIT) are never committed to the repository; local
+demo packs under `assets/packs/local-*` are gitignored (and skipped by `rrmj-assets check`
+when ignored or placed in `~/.local/share/rrmj/packs/`), and `scripts/live2d_pack.py`
+provides a `uv`-compatible helper to package models produced by
+`shino369/live2d-from-image` (or any `.model3.json` directory) into a ready-to-use `rrmj`
+asset pack. **Why**: keeps repository licensing clean while letting players drop any
+Live2D model into `~/.local/share/rrmj/packs/` or pass `--pack PATH`.

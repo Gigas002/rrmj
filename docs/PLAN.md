@@ -253,6 +253,7 @@ The frontend's `ai` changes nothing today (AUDIT.md §8).
 | `fluent-bundle` | `0.16` | The texts | `fluent-templates` |
 | `bevy` | `0.20` | The GUI frontend, design system, and media loader (`default-features = false`) | `iced`, `egui`, `wgpu` by hand |
 | `resvg` | `0.51` | Rasterizing SVG tile and emblem assets to Bevy `Image` at load time | pre-baked PNG files only, third-party `bevy_svg` plugins |
+| `mocari` | `0.4` | Pure-Rust Live2D Cubism (`.model3.json`/`.moc3`/`.motion3.json`/`.exp3.json`) runtime and mesh driving | proprietary Live2D Cubism Core C FFI (non-GPL, `unsafe`) |
 | `tempfile` | `3` | Tests' directories | fixed `/tmp` paths |
 
 ## Risks and unknowns
@@ -391,6 +392,36 @@ assets/media/seats/*.svg              default East/South/West/North seat emblems
 - [x] 21.7 Headless Bevy gameplay tests + `scripts/verify_gui.py` (isolated headless
   Sway/Xwayland screenshot verification) + manual screenshot inspection.
 - [x] 21.8 Docs pass (`README.md`, crate READMEs, asset pack guide) and full gates.
+
+### 22. Live2D character models, rendering, reactions & custom packs
+
+Decided by the user (2026-12-23, in the QA selector): pure-Rust Live2D Cubism runtime
+(`mocari` 0.4, MIT) in `rrmj-bevy-infra`, dedicated ~96×112 Live2D character stage beside
+each seat + animated speech bubbles (`Pon!`, `Chi!`, `Kan!`, `Riichi!`, `Ron!`, `Tsumo!`)
+with procedural Cubism parameter animations (breathing, eye blinking, head nod/bounce,
+lip-sync mouth movement) plus custom `.motion3.json`/`.exp3.json` and phrase overrides in
+`pack.toml`. Demo Cubism models stay external/gitignored to keep the repository strictly
+GPL/MIT-clean; a `uv`-based helper script packages models generated via
+`shino369/live2d-from-image` into ready-to-use `rrmj` asset packs.
+
+- [x] 22.1 Plan, crate rules (`mocari` restricted to `rrmj-bevy-infra`), and decisions.
+- [ ] 22.2 `uv` helper script (`scripts/live2d_pack.py`) to run/package models from
+  `shino369/live2d-from-image` (or any `.model3.json` folder) into a valid `rrmj` asset
+  pack, plus `.gitignore` for local demo packs under `assets/packs/local-*`.
+- [ ] 22.3 `rrmj-bevy-infra::live2d`: load standard Cubism `.model3.json` + `.moc3` +
+  textures + `.motion3.json` + `.exp3.json` via `mocari`, drive idle breathing/blinking
+  and mahjong reaction animations (Pon, Chi, Kan, Riichi, Ron, Tsumo, Draw, Discard), and
+  rasterize deformed art meshes (sorted draw order, multiply/additive blends, clipping
+  masks) into Bevy `Image` handles; extend `pack.toml` `[characters.<id>]` with per-call
+  motions, expressions, and custom phrases.
+- [ ] 22.4 `rrmj-bevy-ui`: dedicated `CharacterStage` (~96×112 framed portrait window) and
+  `SpeechBubble` atoms/molecules synced with Penpot; headless Bevy tests.
+- [ ] 22.5 `rrmj-bevy`: per-seat Live2D instances on the Table and Main Menu host stage,
+  event-driven callout triggers (`Event::Called`, `Event::RiichiDeclared`, `Event::Won`,
+  `Event::Kakan`), speech bubble lifetimes, and per-frame Live2D texture updates.
+- [ ] 22.6 Real Cubism `.moc3` live screenshot verification via `scripts/verify_gui.py`
+  (showing rendered Live2D character stages + active callout bubble), stress tests, docs,
+  and full quality gates.
 
 ### 19. After the release
 
