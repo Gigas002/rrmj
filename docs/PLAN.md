@@ -447,7 +447,7 @@ distinct per-reaction Live2D choreography.
 - [x] 23.5 Wire enlarged seat stages, 60 FPS full-screen cut-in overlays (with deferred
   `HandResult` on `Ron`/`Tsumo` and click/key skip), and pack `display_font` into
   `rrmj-bevy`.
-- [ ] 23.6 Live headless screenshot verification of enlarged portraits and full-screen
+- [x] 23.6 Live headless screenshot verification of enlarged portraits and full-screen
   cut-ins, docs, changelog, stress tests, and full quality gates.
 
 ### 19. After the release
@@ -471,6 +471,7 @@ distinct per-reaction Live2D choreography.
 | 17 | AUDIT.md §1 | AUDIT.md §3 |
 | 21 | `scripts/verify_gui.py` on an isolated headless Sway/Xwayland session (`rrmj-bevy --no-config --assets assets`): inspected live PNG screenshots of Main Menu, New Game Setup, playable Table, post-discard drawn-tile separation, Pause, and shared save creation | — |
 | 22 | `scripts/verify_gui.py --pack <hiyori-pack>` and default SVG mode on isolated headless Sway/Xwayland: inspected live PNG screenshots showing animated Cubism Live2D `Hiyori` on Main Menu host showcase and all 4 Table seats (independent per-seat blinking, clean masks/framing, zero overlap) | — |
+| 23 | Live headless Sway/Xwayland screenshots (`scripts/verify_gui.py --pack <hiyori-pack>` + `ron_on_discard.json` Ron scenario): inspected enlarged `152×188` / `144×180` / `116×140` Live2D stages and mid-animation full-screen `RON!` arcade cut-in with zoomed Live2D character, SVG starburst wordmark, and deferred `Hand won` modal | — |
 
 ## Progress
 
@@ -558,3 +559,9 @@ distinct per-reaction Live2D choreography.
   mask/blend rasterizer in `rrmj-bevy-infra::live2d`, `CharacterStage` & `SpeechBubble` in
   `rrmj-bevy-ui`, per-seat animated Live2D & callout bubbles (`Pon!`, `Chi!`, `Kan!`,
   `Riichi!`, `Ron!`, `Tsumo!`) in `rrmj-bevy`, and live Cubism screenshot verification.
+- [x] 23.1–23.6 Enlarged Live2D stages (`152×188` Human, `144×180` Left/Right, `116×140`
+  Across at `224×280` raster), 6 pure-vector SVG calligraphy callout banners in
+  `assets/media/callouts/`, full-screen unique arcade cut-in overlays (`CalloutCutin`) with
+  zoomed Live2D close-up and deferred `HandResult` on `Ron`/`Tsumo`, non-repeating organic
+  idle gaze/breathing + distinct per-reaction Cubism choreography, optional pack
+  `display_font`, and live `RON!` cut-in screenshot verification.

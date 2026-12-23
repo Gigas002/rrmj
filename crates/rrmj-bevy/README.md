@@ -9,7 +9,8 @@ It shares `~/.config/rrmj/config.toml` and `~/.local/share/rrmj/` (`recordings/`
 other. GUI-specific preferences (active asset pack, reduced motion) live in
 `~/.config/rrmj/bevy.toml`. Custom packs can supply animated Live2D Cubism characters
 (`.model3.json` / `.moc3`) for the Main Menu host and every table seat, reacting with
-motions, expressions, procedural animations, and speech bubbles on calls, riichi, and wins.
+distinct per-call motions, expressions, procedural animations, speech bubbles, and
+full-screen arcade cut-in overlays on calls, riichi, and wins.
 
 ```sh
 cargo run -p rrmj-bevy -- --assets assets

@@ -23,6 +23,7 @@ description = "Custom Live2D characters and tile faces"
 [table]
 host_character = "dealer"
 background = "table/felt.png"
+display_font = "fonts/DisplaySerif.ttf"
 
 [seats]
 human_character = "dealer"
@@ -57,9 +58,11 @@ tsumo = "Tsumo!"
 ```
 
 Files under `<pack>/tiles/<id>.{png,svg}` override individual tile faces (`1m`, `5pr`,
-`rd`, `back`, ...). Static per-seat images (`[seats] human/east/south/west/north`) continue
-to work alongside or as fallbacks for Live2D rigs. Every declared path and every `.model3.json`
-reference is bounded by file size and confined inside its pack/model root.
+`rd`, `back`, ...), and files under `<pack>/callouts/<key>.{png,svg}` override full-screen
+callout banners (`chi`, `pon`, `kan`, `riichi`, `ron`, `tsumo`). Static per-seat images
+(`[seats] human/east/south/west/north`) continue to work alongside or as fallbacks for
+Live2D rigs. Every declared path and every `.model3.json` reference is bounded by file size
+and confined inside its pack/model root.
 
 May depend on: no workspace crates; restricted libraries `bevy`, `mocari`, `resvg`, `toml`
 ([crates/README.md](../README.md)).

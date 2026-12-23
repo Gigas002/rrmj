@@ -23,7 +23,8 @@ component in a folder of its own with sibling tests:
 | | `molecules::menu_list` | Vertical list of menu buttons returning entities in focus order |
 | | `molecules::form_row` | Label + value row (read-only or clickable/cyclable) |
 | | `molecules::seat_card` | Seat nameplate with 48×48 custom portrait/avatar slot, score, and badges |
-| | `molecules::character_stage` | Framed 96×112 Live2D/portrait stage paired with seat nameplate and speech bubble |
+| | `molecules::character_stage` | Framed Live2D/portrait stage (`144×180` / `152×188`) paired with seat nameplate and speech bubble |
+| | `molecules::callout_cutin` | Full-screen arcade cut-in overlay (`CHI!`, `PON!`, `KAN!`, `RIICHI!`, `RON!`, `TSUMO!`) with unique per-call animation & character close-up |
 
 Paths name the level (`rrmj_bevy_ui::atoms::button::button`); the crate root re-exports
 nothing.

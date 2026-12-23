@@ -49,12 +49,16 @@ to discard, `I` riichi, `T` tsumo, `R` ron, `P` pon, `C` chi, `K` kan, `Space`/`
 
 ## Asset packs & Live2D characters (GUI)
 
-`rrmj-bevy` ships a pure-vector SVG tile set and default wind emblems under `assets/media/`.
-Players can drop custom packs into `~/.local/share/rrmj/packs/<name>/` (or pass
-`--pack PATH`) with a `pack.toml` manifest to replace tile sprites, table backgrounds, the
+`rrmj-bevy` ships a pure-vector SVG tile set, default wind emblems, and pure-vector
+calligraphy callout banners (`CHI!`, `PON!`, `KAN!`, `RIICHI!`, `RON!`, `TSUMO!`) under
+`assets/media/` — keeping tracked assets 100% text-only with no binary files in git.
+Players can drop custom packs (or GitHub Release asset archives) into
+`~/.local/share/rrmj/packs/<name>/` (or pass `--pack PATH`) with a `pack.toml` manifest to
+replace tile sprites, callout banners, display fonts (`.ttf`/`.otf`), table backgrounds, the
 main-menu host portrait, per-seat portraits (PNG or SVG), and **animated Live2D Cubism 3/4/5
 character models** (`.model3.json` / `.moc3` / `.motion3.json` / `.exp3.json`) with custom
-call reactions and phrases (`Pon!`, `Chi!`, `Kan!`, `Riichi!`, `Ron!`, `Tsumo!`).
+call reactions, full-screen arcade cut-ins, and phrases (`Pon!`, `Chi!`, `Kan!`, `Riichi!`,
+`Ron!`, `Tsumo!`).
 
 Use the included `uv` helper script to package any existing Live2D model folder or generate
 a model from a character image with `shino369/live2d-from-image`:
