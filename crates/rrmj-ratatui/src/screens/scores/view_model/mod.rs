@@ -3,6 +3,7 @@
 
 use rrmj_app::text::{SeatNames, hand_label};
 use rrmj_core::agent::PlayerView;
+use rrmj_i18n::t;
 
 use crate::ui::input::{BindAction, Keybinds, format_chord};
 
@@ -47,17 +48,17 @@ pub fn build(view: &PlayerView, keys: &Keybinds) -> ScoresVm {
         .collect();
     let key = |action| format_chord(keys.chord(action));
     ScoresVm {
-        header: format!(
-            "{} · honba {} · riichi sticks {}",
-            hand_label(view.round_wind, view.kyoku),
-            view.honba,
-            view.table_riichi_sticks,
+        header: t!(
+            "scores-round",
+            hand = hand_label(view.round_wind, view.kyoku),
+            honba = view.honba,
+            sticks = view.table_riichi_sticks,
         ),
         standings,
-        footer: format!(
-            "{} or {} to close",
-            key(BindAction::Scores),
-            key(BindAction::Back)
+        footer: t!(
+            "scores-close",
+            key = key(BindAction::Scores),
+            back = key(BindAction::Back)
         ),
     }
 }

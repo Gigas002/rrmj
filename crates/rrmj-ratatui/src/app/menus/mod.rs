@@ -2,9 +2,10 @@
 //! over them (new game, seat picker, settings, import); what their outcomes do.
 
 use ratatui::crossterm::event::KeyEvent;
+use rrmj_i18n::t;
 
 use crate::error::AppError;
-use crate::ui::input::Key;
+use crate::ui::input::{BindAction, Key, format_chord};
 use rrmj_app::recordings::{self, RecordingEntry};
 use rrmj_app::scenarios;
 
@@ -112,8 +113,8 @@ impl App {
         let entries = self.library().list(kind.status())?;
         self.status = if entries.is_empty() {
             match kind {
-                RecordingsKind::Saves => "No in-progress saves found".into(),
-                RecordingsKind::Replays => "No finished replays found".into(),
+                RecordingsKind::Saves => t!("status-no-saves").into(),
+                RecordingsKind::Replays => t!("status-no-replays").into(),
             }
         } else {
             String::new()
@@ -132,9 +133,16 @@ impl App {
         self.status = if !entries.is_empty() {
             String::new()
         } else if matches!(source, Source::Player(_)) {
-            format!("No scenarios in {} (press i to import)", dir.display())
+            {
+                let key = format_chord(self.settings.keybinds.chord(BindAction::ImportScenario));
+                t!(
+                    "status-no-scenarios-import",
+                    path = dir.display().to_string(),
+                    key = key
+                )
+            }
         } else {
-            format!("No scenarios in {}", dir.display())
+            t!("status-no-scenarios", path = dir.display().to_string())
         };
         self.menu = Menu::Scenarios(Scenarios::new(source, entries));
         Ok(())
@@ -151,11 +159,11 @@ impl App {
     pub(super) fn open_load_seat_picker(&mut self, entry: RecordingEntry) -> Result<(), AppError> {
         let recording = recordings::read(&entry.path)?;
         if recording.game_status != GameStatus::InProgress {
-            self.status = "Only in-progress saves can be loaded".into();
+            self.status = t!("status-only-in-progress").into();
             return Ok(());
         }
         if recording.game_phase == GamePhase::Ended {
-            self.status = "Save is already finished".into();
+            self.status = t!("status-save-finished").into();
             return Ok(());
         }
         let setup = ResumeSetup::new(

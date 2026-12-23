@@ -1,5 +1,6 @@
 //! The path prompt as plain values, read from its state; drawn by [`super::view`].
 
+use rrmj_i18n::t;
 use rrmj_ratatui_ui::atoms::text_input::TextInput;
 
 use super::{PathPrompt, Purpose};
@@ -20,16 +21,8 @@ pub struct PathPromptVm {
 /// The prompt's view of `prompt`, its hints naming `keys`' keys.
 pub fn build(prompt: &PathPrompt, keys: &Keybinds) -> PathPromptVm {
     let (title, about, verb) = match prompt.purpose() {
-        Purpose::Save => (
-            "Save game",
-            "Save in-progress game (game_status = in_progress).",
-            "save",
-        ),
-        Purpose::Import => (
-            "Import scenario",
-            "Load a scenario JSON from any path (community packs or your own).",
-            "import",
-        ),
+        Purpose::Save => (t!("save-title"), t!("save-about"), t!("hint-save")),
+        Purpose::Import => (t!("import-title"), t!("import-about"), t!("hint-import")),
     };
     PathPromptVm {
         dialog: form_dialog::Props {
@@ -41,7 +34,7 @@ pub fn build(prompt: &PathPrompt, keys: &Keybinds) -> PathPromptVm {
             ],
             hints: vec![
                 key_hints::hint(keys, BindAction::MenuSelect, verb),
-                key_hints::hint(keys, BindAction::Back, "cancel"),
+                key_hints::hint(keys, BindAction::Back, t!("hint-cancel")),
             ],
             width_pct: 72,
             height_pct: 30,

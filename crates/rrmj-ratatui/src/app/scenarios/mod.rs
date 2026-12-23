@@ -7,6 +7,7 @@ use crate::screens::resume::{Kind as ResumeKind, Resume};
 use crate::screens::scenarios::Source;
 use rrmj_app::scenarios::{self, ScenarioEntry};
 use rrmj_app::{Match, ResumeSetup};
+use rrmj_i18n::t;
 
 #[cfg(test)]
 mod tests;
@@ -40,7 +41,7 @@ impl App {
             path_prompt::Outcome::Confirm(path) => path,
         };
         if path.is_empty() {
-            self.status = "Enter a scenario file path".into();
+            self.status = t!("status-enter-scenario-path").into();
             return Ok(());
         }
         let home = self.settings.locations.home.as_deref();
@@ -48,7 +49,7 @@ impl App {
             match scenarios::load(&crate::paths::resolve_user_path(&path, home)) {
                 Ok(loaded) => loaded,
                 Err(err) => {
-                    self.status = format!("Import failed: {err}");
+                    self.status = t!("status-import-failed", error = err.to_string());
                     return Ok(());
                 }
             };
@@ -63,7 +64,7 @@ impl App {
                 match scenarios::import(&dir, &setup.entry.path) {
                     Ok(copied) => setup.entry.path = copied,
                     Err(err) => {
-                        self.status = format!("Import failed: {err}");
+                        self.status = t!("status-import-failed", error = err.to_string());
                         return Ok(());
                     }
                 }
@@ -102,7 +103,7 @@ impl App {
     pub(super) fn confirm_scenario_launch(&mut self, setup: ResumeSetup) -> Result<(), AppError> {
         let title = setup.entry.label.clone();
         self.open_match(Match::start_scenario(setup)?);
-        self.status = format!("Scenario: {title}");
+        self.status = t!("status-scenario", title = title);
         self.settle_loaded_game()
     }
 }

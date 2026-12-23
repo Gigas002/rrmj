@@ -2,6 +2,7 @@
 
 use rrmj_app::text::hand_label;
 use rrmj_core::agent::PlayerView;
+use rrmj_i18n::t;
 
 use super::Replay;
 use crate::ui::input::{BindAction, Keybinds, format_chord};
@@ -68,56 +69,63 @@ pub fn build(replay: &Replay, keys: &Keybinds) -> ReplayVm {
     };
     let names = replay.names();
     let key = |action| format_chord(keys.chord(action));
-    let status = format!(
-        "{} · View {} · {} · {} · {} play/pause · {}/{} step · {} seat · {} back",
-        playback.position_label(),
-        names.name(replay.view_seat()),
-        phase_label(game.hand().phase()),
-        replay.title(),
-        key(BindAction::PlayPause),
-        key(BindAction::TilePrev),
-        key(BindAction::TileNext),
-        key(BindAction::MenuCycle),
-        key(BindAction::Back),
+    let status = t!(
+        "replay-status",
+        position = playback.position_label(),
+        seat = names.name(replay.view_seat()),
+        phase = phase_label(game.hand().phase()),
+        title = replay.title(),
+        play = key(BindAction::PlayPause),
+        previous = key(BindAction::TilePrev),
+        next = key(BindAction::TileNext),
+        view = key(BindAction::MenuCycle),
+        back = key(BindAction::Back),
     );
 
     let mut info = vec![
         InfoLine::Title(replay.title()),
         InfoLine::Blank,
-        InfoLine::Text(format!("Seed: {}", recording.seed)),
-        InfoLine::Text(format!("Hands in log: {}", recording.hand_index)),
-        InfoLine::Text(format!(
-            "Hand at save: {} · honba {}",
-            hand_label(recording.round_wind, recording.kyoku),
-            recording.honba
+        InfoLine::Text(t!("replay-seed", seed = recording.seed.to_string())),
+        InfoLine::Text(t!("replay-hands", count = recording.hand_index)),
+        InfoLine::Text(t!(
+            "replay-saved-at",
+            hand = hand_label(recording.round_wind, recording.kyoku),
+            honba = recording.honba
         )),
         InfoLine::Blank,
-        InfoLine::Text("Scores at cursor:".into()),
+        InfoLine::Text(t!("replay-scores").into()),
     ];
-    info.extend(
-        game.scores()
-            .iter()
-            .enumerate()
-            .map(|(seat, score)| InfoLine::Text(format!("  {}: {score}", names.name(seat)))),
-    );
+    info.extend(game.scores().iter().enumerate().map(|(seat, &score)| {
+        let line = t!("replay-score", seat = names.name(seat), score = score);
+        InfoLine::Text(format!("  {line}"))
+    }));
     info.extend([
         InfoLine::Blank,
-        InfoLine::Text("Playback:".into()),
+        InfoLine::Text(t!("replay-playback").into()),
         InfoLine::Text(format!(
-            "  {}/{} — start/end",
-            key(BindAction::ReplayStart),
-            key(BindAction::ReplayEnd)
+            "  {}",
+            t!(
+                "replay-start-end",
+                start = key(BindAction::ReplayStart),
+                end = key(BindAction::ReplayEnd)
+            )
         )),
         InfoLine::Text(format!(
-            "  {}/{} — next/previous hand",
-            key(BindAction::NextHand),
-            key(BindAction::PreviousHand)
+            "  {}",
+            t!(
+                "replay-hand-keys",
+                next = key(BindAction::NextHand),
+                previous = key(BindAction::PreviousHand)
+            )
         )),
         InfoLine::Text(format!(
-            "  {} — view seat",
-            [0, 1, 2, 3]
-                .map(|seat| key(BindAction::ViewSeat(seat)))
-                .join("/")
+            "  {}",
+            t!(
+                "replay-view-keys",
+                keys = [0, 1, 2, 3]
+                    .map(|seat| key(BindAction::ViewSeat(seat)))
+                    .join("/")
+            )
         )),
     ]);
     if let Some(description) = recording.meta.description.as_ref()
@@ -141,11 +149,11 @@ pub fn build(replay: &Replay, keys: &Keybinds) -> ReplayVm {
         playfield: playfield::props(&board),
         status,
         info,
-        log_title: format!(
-            "Event log ({}/{} scroll, {} total)",
-            key(BindAction::ScrollUp),
-            key(BindAction::ScrollDown),
-            log.len()
+        log_title: t!(
+            "replay-log",
+            up = key(BindAction::ScrollUp),
+            down = key(BindAction::ScrollDown),
+            total = log.len()
         ),
         log,
         cursor,

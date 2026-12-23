@@ -12,8 +12,6 @@ mod tests;
 pub struct Theme {
     /// Its name in the config (`default`, `high-contrast`).
     pub id: &'static str,
-    /// Its name in the settings screen.
-    pub label: &'static str,
     /// Body text and tiles.
     pub primary: Color,
     /// Titles and the selected menu entry.
@@ -64,7 +62,6 @@ impl Theme {
     pub fn dark() -> Self {
         Self {
             id: "default",
-            label: "Default (dark)",
             primary: Color::White,
             accent: Color::Green,
             border: Color::Cyan,
@@ -85,7 +82,6 @@ impl Theme {
     pub fn high_contrast() -> Self {
         Self {
             id: "high-contrast",
-            label: "High contrast",
             primary: Color::White,
             accent: Color::White,
             border: Color::White,

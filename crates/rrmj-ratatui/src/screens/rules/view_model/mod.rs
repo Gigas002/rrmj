@@ -1,6 +1,7 @@
 //! The cheatsheet as plain values: its lines from the scroll on; drawn by
 //! [`super::view`].
 
+use rrmj_i18n::t;
 use rrmj_ratatui_ui::atoms::hint::Hint;
 
 use super::Rules;
@@ -28,9 +29,24 @@ pub fn build(rules: &Rules, keys: &Keybinds) -> RulesVm {
         lines: content::all_cheat_lines(),
         scroll: rules.scroll(),
         hints: vec![
-            key_hints::pair(keys, BindAction::ScrollUp, BindAction::ScrollDown, "scroll"),
-            key_hints::pair(keys, BindAction::PageUp, BindAction::PageDown, "page"),
-            key_hints::pair(keys, BindAction::RulesReference, BindAction::Back, "close"),
+            key_hints::pair(
+                keys,
+                BindAction::ScrollUp,
+                BindAction::ScrollDown,
+                t!("hint-scroll"),
+            ),
+            key_hints::pair(
+                keys,
+                BindAction::PageUp,
+                BindAction::PageDown,
+                t!("hint-page"),
+            ),
+            key_hints::pair(
+                keys,
+                BindAction::RulesReference,
+                BindAction::Back,
+                t!("hint-close"),
+            ),
         ],
     }
 }

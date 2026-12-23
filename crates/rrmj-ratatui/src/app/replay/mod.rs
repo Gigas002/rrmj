@@ -1,6 +1,7 @@
 //! A replay: opening it from its list, bringing it to the clock, what its keys ask for.
 
 use ratatui::crossterm::event::KeyEvent;
+use rrmj_i18n::t;
 
 use crate::error::AppError;
 use crate::ui::input::Key;
@@ -22,7 +23,7 @@ impl App {
                 .unwrap_or(self.settings.cpu_step_delay_ms),
         );
         let replay = Replay::new(entry, rrmj_app::Playback::new(recording, step_delay_ms)?);
-        self.status = format!("Replay: {}", replay.title());
+        self.status = t!("status-replay", title = replay.title());
         self.replay = Some(replay);
         self.screen = Screen::Replay;
         Ok(())

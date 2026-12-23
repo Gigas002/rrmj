@@ -2,6 +2,7 @@
 
 use rrmj_app::text::{difficulty_label, label_cpu, label_response, label_turn, seat_name};
 use rrmj_core::agent::PlayerSlot;
+use rrmj_i18n::t;
 use rrmj_ratatui_ui::atoms::field::Field as FieldAtom;
 
 use super::{Field, NewGame};
@@ -26,9 +27,12 @@ pub fn build(form: &NewGame, keys: &Keybinds) -> NewGameVm {
     let mut lines: Vec<FormLine> = (0..4)
         .map(|seat| {
             let player = match setup.slots[seat] {
-                PlayerSlot::Human => "Human".into(),
+                PlayerSlot::Human => t!("new-game-human").into(),
                 PlayerSlot::Cpu | PlayerSlot::Remote => {
-                    format!("CPU ({})", difficulty_label(setup.difficulties[seat]))
+                    t!(
+                        "new-game-cpu",
+                        difficulty = difficulty_label(setup.difficulties[seat])
+                    )
                 }
             };
             let selected = selected == Field::SeatDifficulty(seat);
@@ -39,22 +43,22 @@ pub fn build(form: &NewGame, keys: &Keybinds) -> NewGameVm {
     let timers = &setup.timers;
     let fields = [
         (
-            "Your seat",
+            t!("field-seat"),
             seat_name(setup.human_seat).to_string(),
             Field::HumanSeat,
         ),
         (
-            "CPU decision delay",
+            t!("field-cpu-delay"),
             label_cpu(timers.cpu_step_delay_ms),
             Field::CpuStepDelay,
         ),
         (
-            "Turn timer",
+            t!("field-turn-timer"),
             label_turn(timers.turn_timer_ms),
             Field::TurnTimer,
         ),
         (
-            "Call response timer",
+            t!("field-response-timer"),
             label_response(timers.response_timer_ms),
             Field::ResponseTimer,
         ),
@@ -63,14 +67,14 @@ pub fn build(form: &NewGame, keys: &Keybinds) -> NewGameVm {
         FormLine::Field(FieldAtom::new(label, value, selected == field))
     }));
     lines.push(FormLine::Confirm {
-        label: "Start match".into(),
+        label: t!("new-game-start").into(),
         selected: selected == Field::Confirm,
     });
     NewGameVm {
         dialog: form_dialog::Props {
-            title: "New game setup".into(),
+            title: t!("new-game-title").into(),
             lines,
-            hints: key_hints::form(keys, "start"),
+            hints: key_hints::form(keys, t!("hint-start")),
             width_pct: 80,
             height_pct: 78,
         },

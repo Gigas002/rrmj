@@ -3,6 +3,7 @@
 use ratatui::Frame;
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
+use rrmj_i18n::t;
 use rrmj_ratatui_ui::molecules::dialog::centered_percent;
 use rrmj_ratatui_ui::molecules::hints::Hints;
 use rrmj_ratatui_ui::molecules::scroll_view::ScrollView;
@@ -28,7 +29,7 @@ pub fn draw(vm: &HelpVm, theme: &Theme, frame: &mut Frame) {
         .collect();
     let area = centered_percent(85, 80, frame.area());
     let width = usize::from(area.width.saturating_sub(2));
-    let help = ScrollView::new("Help", lines, vm.scroll, theme)
+    let help = ScrollView::new(t!("help-title"), lines, vm.scroll, theme)
         .footer(Hints::new(&vm.hints, theme).line(Some(width)));
     frame.render_widget(help, area);
 }

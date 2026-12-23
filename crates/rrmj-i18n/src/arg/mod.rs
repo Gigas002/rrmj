@@ -1,4 +1,5 @@
 //! What a message takes as an argument: text, or a whole number, which can choose a plural.
+//! Fluent's numbers are `f64`: one past 2^53, such as a seed, goes in as text.
 
 use std::borrow::Cow;
 

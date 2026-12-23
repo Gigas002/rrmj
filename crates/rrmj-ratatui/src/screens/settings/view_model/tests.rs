@@ -18,7 +18,7 @@ fn every_preference_with_the_cursor_on_one() {
     assert_eq!(
         vm.dialog.lines[2],
         FormLine::Item {
-            label: format!("Theme: {}", Theme::named("default").label),
+            label: "Theme: Default (dark)".into(),
             selected: true
         }
     );
@@ -51,4 +51,19 @@ fn without_a_config_file_changes_are_said_to_last_until_quit() {
     assert!(vm.dialog.lines.contains(&FormLine::Text(
         "Config file: none (--no-config): changes last until you quit".into()
     )));
+}
+
+#[test]
+fn every_palette_has_a_name() {
+    for id in Theme::IDS {
+        assert_ne!(theme_label(id), id);
+    }
+}
+
+#[test]
+fn it_names_the_key_that_saves() {
+    let keys = Keybinds::parse("[global]\nback = \"backspace\"", "k".as_ref()).unwrap();
+    let vm = build(&SettingsScreen::new(prefs()), files(None), &keys);
+    let about = "Settings — changes saved when you press Backspace";
+    assert_eq!(vm.dialog.lines[0], FormLine::Text(about.into()));
 }

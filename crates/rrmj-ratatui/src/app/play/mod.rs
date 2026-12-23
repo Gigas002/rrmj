@@ -1,6 +1,7 @@
 //! The match in play: starting or resuming it, the CPUs and the decision timers on the
 //! clock, the human's keys at the table, the overlays over it, saving and leaving.
 
+use rrmj_i18n::t;
 use std::path::PathBuf;
 use std::thread::JoinHandle;
 
@@ -93,7 +94,7 @@ impl App {
         self.screen = Screen::MainMenu;
         self.menu = Menu::Main(MainMenu::default());
         self.table.reset();
-        self.status = "Returned to main menu".into();
+        self.status = t!("status-main-menu").into();
     }
     /// True while a match is running with progress not yet in a save file.
     pub(super) fn has_unsaved_match(&self) -> bool {
@@ -114,9 +115,7 @@ impl App {
                     crate::ui::input::format_chord(self.settings.keybinds.chord(BindAction::Quit))
                 }
             };
-            self.status = format!(
-                "Unsaved match will be lost — press {key} again to leave (save from the pause menu)"
-            );
+            self.status = t!("status-unsaved", key = key);
             return;
         }
         match leave {
@@ -199,22 +198,22 @@ impl App {
             path_prompt::Outcome::Confirm(path) => path,
         };
         if path.is_empty() {
-            self.status = "Enter a file path to save".into();
+            self.status = t!("status-enter-save-path").into();
             return;
         }
         let home = self.settings.locations.home.as_deref();
         let path = recordings::with_extension(crate::paths::resolve_user_path(&path, home));
         let Some(session) = self.session.as_mut() else {
             self.overlay = Some(Overlay::Pause(pause));
-            self.status = "No match to save".into();
+            self.status = t!("status-no-match").into();
             return;
         };
         match session.save(&path, &unix_timestamp_string()) {
             Ok(()) => {
-                self.status = format!("Saved to {}", path.display());
+                self.status = t!("status-saved", path = path.display().to_string());
                 self.overlay = Some(Overlay::Pause(pause));
             }
-            Err(err) => self.status = format!("Save failed: {err}"),
+            Err(err) => self.status = t!("status-save-failed", error = err.to_string()),
         }
     }
     /// Draws the open overlay, if any, over the table.
@@ -275,20 +274,20 @@ impl App {
         let using_saved = load.using_saved_seat();
         let names = SeatNames::new(load.recording.dealer, human);
         let status = if using_saved {
-            format!("Loaded save as {}", names.wind(human))
+            t!("status-loaded", seat = names.wind(human))
         } else {
-            format!(
-                "Loaded save as {} (saved seat was {})",
-                names.wind(human),
-                names.wind(saved_human_seat)
+            t!(
+                "status-loaded-other-seat",
+                seat = names.wind(human),
+                saved = names.wind(saved_human_seat)
             )
         };
         if load.recording.game_status != GameStatus::InProgress {
-            self.status = "Only in-progress saves can be loaded".into();
+            self.status = t!("status-only-in-progress").into();
             return Ok(());
         }
         if load.recording.game_phase == GamePhase::Ended {
-            self.status = "Save is already finished".into();
+            self.status = t!("status-save-finished").into();
             return Ok(());
         }
         self.open_match(Match::resume_save(load)?);
@@ -319,7 +318,7 @@ impl App {
     pub(super) fn start_match(&mut self, setup: MatchSetup) -> Result<(), AppError> {
         let seed = (self.new_seed)();
         self.open_match(Match::new(&setup, self.settings.rules_config(), seed)?);
-        self.status = "Match started (pause menu to save)".into();
+        self.status = t!("status-match-started").into();
         Ok(())
     }
     pub(super) fn handle_table(&mut self, key: &KeyEvent) -> Result<(), AppError> {

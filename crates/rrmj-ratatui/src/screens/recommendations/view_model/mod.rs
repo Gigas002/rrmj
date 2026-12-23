@@ -2,6 +2,7 @@
 //! [`super::view`].
 
 use rrmj_core::rules::Recommendation;
+use rrmj_i18n::t;
 use rrmj_ratatui_ui::atoms::hint::Hint;
 
 use super::Recommendations;
@@ -40,21 +41,19 @@ pub struct RecommendationsVm {
 /// The lines for `candidates`.
 pub fn lines(candidates: &[Recommendation]) -> Vec<RecLine> {
     let mut lines = vec![
-        RecLine::Title("Win path recommendations".into()),
-        RecLine::Hint("Sorted by expected points, then shanten.".into()),
+        RecLine::Title(t!("recommendations-heading").into()),
+        RecLine::Hint(t!("recommendations-order").into()),
         RecLine::Blank,
     ];
     if candidates.is_empty() {
-        lines.push(RecLine::Text(
-            "No candidate paths for the current hand.".into(),
-        ));
+        lines.push(RecLine::Text(t!("recommendations-none").into()));
     }
     for (index, path) in candidates.iter().enumerate() {
-        lines.push(RecLine::Heading(format!(
-            "{}. {} — {}",
-            index + 1,
-            path.shanten_label(),
-            path.win_type_label()
+        lines.push(RecLine::Heading(t!(
+            "recommendations-path",
+            number = index + 1,
+            shanten = path.shanten_label(),
+            how = path.win_type_label()
         )));
         lines.extend(
             path.decomposition
@@ -63,11 +62,13 @@ pub fn lines(candidates: &[Recommendation]) -> Vec<RecLine> {
                 .map(|shape| RecLine::Text(format!("   {shape}"))),
         );
         lines.push(RecLine::Text(format!("   {}", path.summary_line())));
-        let dora: Vec<String> = [("dora", path.dora), ("aka", path.aka_dora)]
-            .into_iter()
-            .filter(|(_, count)| *count > 0)
-            .map(|(name, count)| format!("{name} {count}"))
-            .collect();
+        let mut dora = Vec::new();
+        if path.dora > 0 {
+            dora.push(t!("recommendations-dora", count = path.dora));
+        }
+        if path.aka_dora > 0 {
+            dora.push(t!("recommendations-aka", count = path.aka_dora));
+        }
         if !dora.is_empty() {
             lines.push(RecLine::Text(format!("   {}", dora.join(", "))));
         }
@@ -82,9 +83,24 @@ pub fn build(list: &Recommendations, keys: &Keybinds) -> RecommendationsVm {
         lines: lines(list.candidates()),
         scroll: list.scroll(),
         hints: vec![
-            key_hints::pair(keys, BindAction::ScrollUp, BindAction::ScrollDown, "scroll"),
-            key_hints::pair(keys, BindAction::PageUp, BindAction::PageDown, "page"),
-            key_hints::pair(keys, BindAction::Recommendations, BindAction::Back, "close"),
+            key_hints::pair(
+                keys,
+                BindAction::ScrollUp,
+                BindAction::ScrollDown,
+                t!("hint-scroll"),
+            ),
+            key_hints::pair(
+                keys,
+                BindAction::PageUp,
+                BindAction::PageDown,
+                t!("hint-page"),
+            ),
+            key_hints::pair(
+                keys,
+                BindAction::Recommendations,
+                BindAction::Back,
+                t!("hint-close"),
+            ),
         ],
     }
 }

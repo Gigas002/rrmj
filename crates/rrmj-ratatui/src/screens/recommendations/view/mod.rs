@@ -3,6 +3,7 @@
 
 use ratatui::Frame;
 use ratatui::text::{Line, Span};
+use rrmj_i18n::t;
 use rrmj_ratatui_ui::molecules::dialog::centered_percent;
 use rrmj_ratatui_ui::molecules::hints::Hints;
 use rrmj_ratatui_ui::molecules::scroll_view::ScrollView;
@@ -28,7 +29,7 @@ pub fn draw(vm: &RecommendationsVm, theme: &Theme, frame: &mut Frame) {
     let area = centered_percent(80, 70, frame.area());
     let width = usize::from(area.width.saturating_sub(2));
     let lines: Vec<Line> = vm.lines.iter().map(|l| line(l, theme)).collect();
-    let list = ScrollView::new("Recommendations", lines, vm.scroll, theme)
+    let list = ScrollView::new(t!("recommendations-title"), lines, vm.scroll, theme)
         .footer(Hints::new(&vm.hints, theme).line(Some(width)));
     frame.render_widget(list, area);
 }

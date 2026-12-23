@@ -3,6 +3,7 @@
 
 use ratatui::Frame;
 use ratatui::text::{Line, Span};
+use rrmj_i18n::t;
 use rrmj_ratatui_ui::molecules::dialog::Dialog;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
@@ -30,7 +31,7 @@ pub fn draw(vm: &ScoresVm, theme: &Theme, frame: &mut Frame) {
         ])
     }));
     let footer = Line::from(Span::styled(vm.footer.clone(), theme.muted_style()));
-    let dialog = Dialog::new("Scores", lines, theme).footer(footer);
+    let dialog = Dialog::new(t!("scores-title"), lines, theme).footer(footer);
     let area = dialog.area(55, 45, frame.area());
     frame.render_widget(dialog, area);
 }

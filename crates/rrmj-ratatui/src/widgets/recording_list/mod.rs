@@ -2,20 +2,32 @@
 //! when there are none. Drawn by [`crate::widgets::menu_frame`].
 
 use rrmj_app::RecordingEntry;
+use rrmj_i18n::t;
 
+use crate::ui::input::{BindAction, Keybinds, format_chord};
 use crate::widgets::menu_frame::MenuLine;
 
 #[cfg(test)]
 mod tests;
 
-/// The lines for `entries` with the cursor on `selected`; for none, `empty` and how to
-/// go back.
-pub fn props(entries: &[RecordingEntry], selected: usize, empty: &str) -> Vec<MenuLine> {
+/// The lines for `entries` with the cursor on `selected`; for none, `empty` and which of
+/// `keys`' keys go back.
+pub fn props(
+    entries: &[RecordingEntry],
+    selected: usize,
+    empty: &str,
+    keys: &Keybinds,
+) -> Vec<MenuLine> {
     if entries.is_empty() {
+        let key = |action| format_chord(keys.chord(action));
         return vec![
             MenuLine::Text(empty.into()),
             MenuLine::Blank,
-            MenuLine::Hint("Press Enter or Esc to return".into()),
+            MenuLine::Hint(t!(
+                "list-return",
+                select = key(BindAction::MenuSelect),
+                back = key(BindAction::Back)
+            )),
         ];
     }
     entries

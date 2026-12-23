@@ -46,3 +46,20 @@ fn a_setting_applies_at_once_and_esc_saves_and_closes() {
         "{saved}"
     );
 }
+
+/// It said "press i" whatever key was bound.
+#[test]
+fn without_scenarios_the_status_names_the_import_key() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app_in(dir.path());
+    let text = "[scenarios]\nimport = \"x\"";
+    app.settings.keybinds =
+        crate::ui::input::Keybinds::parse(text, "keybinds.toml".as_ref()).unwrap();
+    app.open_scenarios(Source::Player(dir.path().to_path_buf()))
+        .unwrap();
+    assert!(
+        app.status.ends_with("(press x to import)"),
+        "{}",
+        app.status
+    );
+}

@@ -7,6 +7,7 @@ use crate::error::AppError;
 use crate::screens::resume::{Kind as ResumeKind, Resume};
 use rrmj_app::scenarios::ScenarioEntry;
 use rrmj_app::{Match, ResumeSetup};
+use rrmj_i18n::t;
 
 #[cfg(test)]
 mod tests;
@@ -33,7 +34,7 @@ impl App {
         let title = setup.entry.label.clone();
         let timers = self.settings.timers();
         self.open_match(Match::from_recording(&setup.recording, human, timers)?);
-        self.status = format!("Debug: {title}");
+        self.status = t!("status-debug", title = title);
         self.settle_loaded_game()
     }
 }

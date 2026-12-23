@@ -21,6 +21,7 @@ use rrmj_app::text::hand_label;
 use rrmj_core::agent::PlayerView;
 use rrmj_core::state::HandPhase;
 use rrmj_core::wall::LIVE_WALL_AFTER_DEAL;
+use rrmj_i18n::t;
 use rrmj_ratatui_ui::atoms::meter::Meter;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
@@ -45,20 +46,20 @@ pub struct Props {
 /// The phase as the table names it.
 pub fn phase_label(phase: HandPhase) -> &'static str {
     match phase {
-        HandPhase::Draw => "Draw",
-        HandPhase::Discard => "Discard",
-        HandPhase::Reaction => "Reaction",
-        HandPhase::Ended => "Ended",
+        HandPhase::Draw => t!("phase-draw"),
+        HandPhase::Discard => t!("phase-discard"),
+        HandPhase::Reaction => t!("phase-reaction"),
+        HandPhase::Ended => t!("phase-ended"),
     }
 }
 
 /// The panel for `view`, with `live_remaining` tiles in the wall.
 pub fn props(view: &PlayerView, live_remaining: usize) -> Props {
     Props {
-        round: format!(
-            "{} · honba {}",
-            hand_label(view.round_wind, view.kyoku),
-            view.honba
+        round: t!(
+            "table-round",
+            hand = hand_label(view.round_wind, view.kyoku),
+            honba = view.honba
         ),
         phase: phase_label(view.phase).into(),
         live_remaining,
@@ -73,7 +74,8 @@ pub fn props(view: &PlayerView, live_remaining: usize) -> Props {
 
 /// The wall bar's width, given room for its label and count beside it.
 fn meter_width(width: usize) -> usize {
-    width.saturating_sub("Wall  70".len()).min(20)
+    let beside = Span::raw(t!("table-wall")).width() + "  70".len();
+    width.saturating_sub(beside).min(20)
 }
 
 /// The panel's lines in `width` by `height` cells. Without room for all, the phase joins
@@ -92,7 +94,7 @@ pub fn lines(props: &Props, theme: &Theme, width: usize, height: usize) -> Vec<L
     };
     lines.push(
         Meter::new(
-            "Wall",
+            t!("table-wall"),
             props.live_remaining,
             LIVE_WALL_AFTER_DEAL,
             meter_width(width),
@@ -101,19 +103,19 @@ pub fn lines(props: &Props, theme: &Theme, width: usize, height: usize) -> Vec<L
     );
     if !props.dora.is_empty() {
         lines.push(Line::from(vec![
-            Span::styled("Dora ", theme.dora_style()),
+            Span::styled(format!("{} ", t!("table-dora")), theme.dora_style()),
             Span::styled(props.dora.join(" "), theme.text_style()),
         ]));
     }
     if props.riichi_sticks > 0 {
         lines.push(Line::from(Span::styled(
-            format!("Riichi sticks ×{} (1000 each)", props.riichi_sticks),
+            t!("table-sticks", count = props.riichi_sticks),
             theme.riichi_style(false),
         )));
     }
     if roomy {
         lines.push(Line::from(Span::styled(
-            "Dead wall ░░░░░░░░░░░░░░",
+            format!("{} ░░░░░░░░░░░░░░", t!("table-dead-wall")),
             theme.muted_style(),
         )));
     }
@@ -125,7 +127,7 @@ pub fn render(props: &Props, theme: &Theme, frame: &mut Frame, area: Rect) {
     let block = Block::default()
         .borders(Borders::ALL)
         .border_style(theme.block_style())
-        .title("Table");
+        .title(t!("table-title"));
     let inner = block.inner(area);
     let lines = lines(
         props,

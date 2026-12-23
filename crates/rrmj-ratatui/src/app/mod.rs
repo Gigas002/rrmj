@@ -5,6 +5,7 @@ mod play;
 mod replay;
 mod scenarios;
 
+use rrmj_i18n::t;
 use std::io;
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -229,7 +230,7 @@ impl App {
     fn report_error(&mut self, result: Result<(), AppError>) {
         if let Err(err) = result {
             tracing::error!("{err}");
-            self.status = format!("Error: {err}");
+            self.status = t!("status-error", error = err.to_string());
         }
     }
 

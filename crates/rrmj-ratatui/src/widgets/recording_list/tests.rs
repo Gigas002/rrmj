@@ -11,7 +11,7 @@ fn one_line_per_recording_with_the_cursor_on_one() {
         detail: detail.into(),
     };
     let entries = [entry("a", "East 1", "saved"), entry("b", "South 2", "old")];
-    let lines = props(&entries, 1, "none");
+    let lines = props(&entries, 1, "none", &Keybinds::default_map());
     assert_eq!(
         lines[1],
         MenuLine::Item {
@@ -31,8 +31,11 @@ fn one_line_per_recording_with_the_cursor_on_one() {
 
 #[test]
 fn no_recordings_say_so() {
-    assert_eq!(
-        props(&[], 0, "No saves.")[0],
-        MenuLine::Text("No saves.".into())
-    );
+    let keys = Keybinds::parse("[global]\nback = \"backspace\"", "k".as_ref()).unwrap();
+    let expected = [
+        MenuLine::Text("No saves.".into()),
+        MenuLine::Blank,
+        MenuLine::Hint("Press Enter or Backspace to return".into()),
+    ];
+    assert_eq!(props(&[], 0, "No saves.", &keys), expected);
 }

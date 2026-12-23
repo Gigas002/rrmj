@@ -18,6 +18,7 @@
 use ratatui::Frame;
 use rrmj_app::ActionMenu;
 use rrmj_core::action::{Action, KanIntent};
+use rrmj_i18n::t;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
 use crate::ui::input::{BindAction, Key, Keybinds};
@@ -48,14 +49,14 @@ pub enum Mode {
 
 impl Mode {
     /// What the status line calls it.
-    pub const fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
-            Self::Normal => "normal",
-            Self::Discard => "pick discard",
-            Self::Riichi => "pick riichi discard",
-            Self::ClosedKan => "pick closed kan",
-            Self::AddedKan => "pick kakan meld",
-            Self::Chi => "pick chi",
+            Self::Normal => t!("mode-normal"),
+            Self::Discard => t!("mode-discard"),
+            Self::Riichi => t!("mode-riichi"),
+            Self::ClosedKan => t!("mode-closed-kan"),
+            Self::AddedKan => t!("mode-added-kan"),
+            Self::Chi => t!("mode-chi"),
         }
     }
 }

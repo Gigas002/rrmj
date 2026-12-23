@@ -5,6 +5,7 @@ use super::HandResult;
 use crate::ui::input::{BindAction, Keybinds};
 use crate::widgets::form_dialog::{self, FormLine};
 use crate::widgets::key_hints;
+use rrmj_i18n::t;
 
 #[cfg(test)]
 mod tests;
@@ -23,9 +24,13 @@ pub fn build(result: &HandResult, keys: &Keybinds) -> HandResultVm {
     lines.extend(summary.lines.iter().cloned().map(FormLine::Text));
     HandResultVm {
         dialog: form_dialog::Props {
-            title: "Hand result".into(),
+            title: t!("hand-result-title").into(),
             lines,
-            hints: vec![key_hints::hint(keys, BindAction::Continue, "continue")],
+            hints: vec![key_hints::hint(
+                keys,
+                BindAction::Continue,
+                t!("hint-continue"),
+            )],
             width_pct: 65,
             height_pct: 55,
         },

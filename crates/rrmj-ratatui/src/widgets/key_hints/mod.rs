@@ -2,6 +2,7 @@
 //! navigate  Enter select  Esc back`. Drawn by the [`rrmj_ratatui_ui::molecules::hints`]
 //! molecule.
 
+use rrmj_i18n::t;
 use rrmj_ratatui_ui::atoms::hint::Hint;
 
 use crate::ui::input::{BindAction, Keybinds, format_chord};
@@ -29,31 +30,41 @@ pub fn pair(keys: &Keybinds, first: BindAction, second: BindAction, label: &str)
 /// The hints every menu has: move, select, help, rules.
 pub fn menu(keys: &Keybinds) -> Vec<Hint> {
     vec![
-        pair(keys, BindAction::MenuUp, BindAction::MenuDown, "navigate"),
-        hint(keys, BindAction::MenuSelect, "select"),
-        hint(keys, BindAction::Help, "help"),
-        hint(keys, BindAction::RulesReference, "rules"),
+        pair(
+            keys,
+            BindAction::MenuUp,
+            BindAction::MenuDown,
+            t!("hint-navigate"),
+        ),
+        hint(keys, BindAction::MenuSelect, t!("hint-select")),
+        hint(keys, BindAction::Help, t!("hint-help")),
+        hint(keys, BindAction::RulesReference, t!("hint-rules")),
     ]
 }
 
 /// The hints of a list: a menu's, with the back key.
 pub fn list(keys: &Keybinds) -> Vec<Hint> {
     let mut hints = menu(keys);
-    hints.insert(2, hint(keys, BindAction::Back, "back"));
+    hints.insert(2, hint(keys, BindAction::Back, t!("hint-back")));
     hints
 }
 
 /// The hints of a form: move, change the value, `confirm` (`Enter start`), go back.
 pub fn form(keys: &Keybinds, confirm: &str) -> Vec<Hint> {
     vec![
-        pair(keys, BindAction::MenuUp, BindAction::MenuDown, "navigate"),
+        pair(
+            keys,
+            BindAction::MenuUp,
+            BindAction::MenuDown,
+            t!("hint-navigate"),
+        ),
         pair(
             keys,
             BindAction::MenuToggle,
             BindAction::MenuCycle,
-            "change",
+            t!("hint-change"),
         ),
         hint(keys, BindAction::MenuSelect, confirm),
-        hint(keys, BindAction::Back, "back"),
+        hint(keys, BindAction::Back, t!("hint-back")),
     ]
 }

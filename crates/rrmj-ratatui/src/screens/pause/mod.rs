@@ -18,6 +18,7 @@
 //! ```
 
 use ratatui::Frame;
+use rrmj_i18n::t;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
 use crate::ui::input::{BindAction, Key, Keybinds};
@@ -45,12 +46,12 @@ impl Item {
     pub const ALL: [Self; 4] = [Self::Resume, Self::Save, Self::MainMenu, Self::Quit];
 
     /// What the entry says.
-    pub const fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
-            Self::Resume => "Resume",
-            Self::Save => "Save game…",
-            Self::MainMenu => "Return to main menu",
-            Self::Quit => "Quit application",
+            Self::Resume => t!("pause-resume"),
+            Self::Save => t!("pause-save"),
+            Self::MainMenu => t!("pause-main-menu"),
+            Self::Quit => t!("pause-quit"),
         }
     }
 }

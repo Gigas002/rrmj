@@ -1,13 +1,14 @@
 //! The preferences as plain values, read from the screen's state; drawn by
 //! [`super::view`].
 
+use rrmj_i18n::t;
 use std::path::Path;
 
 use rrmj_app::text::{difficulty_label, label_cpu, label_response, label_turn, seat_name};
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
 use super::{Field, SettingsScreen};
-use crate::ui::input::{BindAction, Keybinds};
+use crate::ui::input::{BindAction, Keybinds, format_chord};
 use crate::widgets::form_dialog::{self, FormLine};
 use crate::widgets::key_hints;
 
@@ -30,63 +31,83 @@ pub struct SettingsVm {
     pub dialog: form_dialog::Props,
 }
 
+/// A palette's name, by its id.
+fn theme_label(id: &'static str) -> &'static str {
+    match id {
+        "default" => t!("theme-default"),
+        "high-contrast" => t!("theme-high-contrast"),
+        id => id,
+    }
+}
+
 /// The screen's view of `screen`, naming `files` and `keys`' keys.
 pub fn build(screen: &SettingsScreen, files: Files<'_>, keys: &Keybinds) -> SettingsVm {
     let prefs = screen.prefs();
     let mut lines = vec![
-        FormLine::Text("Settings — changes saved when you press Esc".into()),
+        FormLine::Text(t!(
+            "settings-about",
+            key = format_chord(keys.chord(BindAction::Back))
+        )),
         FormLine::Blank,
     ];
     lines.extend(Field::ALL.iter().map(|field| {
         let (label, value) = match field {
-            Field::Theme => ("Theme", Theme::named(&prefs.theme).label.to_string()),
-            Field::RulesProfile => ("Rules profile", prefs.rules_profile.as_str().to_string()),
+            Field::Theme => (
+                t!("settings-theme"),
+                theme_label(Theme::named(&prefs.theme).id).to_string(),
+            ),
+            Field::RulesProfile => (
+                t!("settings-rules"),
+                prefs.rules_profile.as_str().to_string(),
+            ),
             Field::DefaultDifficulty => (
-                "Default CPU difficulty",
+                t!("settings-difficulty"),
                 difficulty_label(prefs.default_difficulty).to_string(),
             ),
-            Field::HumanSeat => (
-                "Preferred human seat",
-                seat_name(prefs.human_seat).to_string(),
-            ),
-            Field::CpuStepDelay => ("CPU decision delay", label_cpu(prefs.cpu_step_delay_ms)),
-            Field::TurnTimer => ("Turn timer", label_turn(prefs.turn_timer_ms)),
+            Field::HumanSeat => (t!("settings-seat"), seat_name(prefs.human_seat).to_string()),
+            Field::CpuStepDelay => (t!("field-cpu-delay"), label_cpu(prefs.cpu_step_delay_ms)),
+            Field::TurnTimer => (t!("field-turn-timer"), label_turn(prefs.turn_timer_ms)),
             Field::ResponseTimer => (
-                "Call response timer",
+                t!("field-response-timer"),
                 label_response(prefs.response_timer_ms),
             ),
         };
         FormLine::Item {
-            label: format!("{label}: {value}"),
+            label: t!("settings-value", name = label, value = value),
             selected: screen.selected() == *field,
         }
     }));
     lines.push(FormLine::Blank);
     lines.push(FormLine::Text(match files.config {
-        Some(path) => format!("Config file: {}", path.display()),
-        None => "Config file: none (--no-config): changes last until you quit".into(),
+        Some(path) => t!("settings-file", path = path.display().to_string()),
+        None => t!("settings-no-file").into(),
     }));
-    lines.push(FormLine::Text(format!(
-        "Keybinds: {}",
-        files.keybinds.display()
+    lines.push(FormLine::Text(t!(
+        "settings-keybinds",
+        path = files.keybinds.display().to_string()
     )));
-    lines.push(FormLine::Text(format!(
-        "Built-in themes: {}",
-        Theme::IDS.join(", ")
+    lines.push(FormLine::Text(t!(
+        "settings-themes",
+        themes = Theme::IDS.join(", ")
     )));
     SettingsVm {
         dialog: form_dialog::Props {
-            title: "Settings".into(),
+            title: t!("settings-title").into(),
             lines,
             hints: vec![
-                key_hints::pair(keys, BindAction::MenuUp, BindAction::MenuDown, "navigate"),
+                key_hints::pair(
+                    keys,
+                    BindAction::MenuUp,
+                    BindAction::MenuDown,
+                    t!("hint-navigate"),
+                ),
                 key_hints::pair(
                     keys,
                     BindAction::MenuToggle,
                     BindAction::MenuCycle,
-                    "change",
+                    t!("hint-change"),
                 ),
-                key_hints::hint(keys, BindAction::Back, "save & back"),
+                key_hints::hint(keys, BindAction::Back, t!("hint-save-and-back")),
             ],
             width_pct: 80,
             height_pct: 75,

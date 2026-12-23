@@ -5,6 +5,7 @@ use super::MatchOver;
 use crate::ui::input::{BindAction, Keybinds};
 use crate::widgets::form_dialog::{self, FormLine};
 use crate::widgets::key_hints;
+use rrmj_i18n::t;
 
 #[cfg(test)]
 mod tests;
@@ -22,13 +23,24 @@ pub fn build(over: &MatchOver, keys: &Keybinds) -> MatchOverVm {
         .names()
         .standings(&over.scores())
         .into_iter()
-        .map(|s| FormLine::Text(format!("{}. {}: {}", s.place, s.name, s.score)))
+        .map(|s| {
+            FormLine::Text(t!(
+                "match-over-place",
+                place = s.place,
+                seat = s.name,
+                score = s.score
+            ))
+        })
         .collect();
     MatchOverVm {
         dialog: form_dialog::Props {
-            title: "Match over".into(),
+            title: t!("match-over-title").into(),
             lines,
-            hints: vec![key_hints::hint(keys, BindAction::MenuSelect, "main menu")],
+            hints: vec![key_hints::hint(
+                keys,
+                BindAction::MenuSelect,
+                t!("hint-main-menu"),
+            )],
             width_pct: 55,
             height_pct: 45,
         },

@@ -6,6 +6,7 @@ use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
+use rrmj_i18n::t;
 use rrmj_ratatui_ui::molecules::scroll_view::{max_offset, offset_showing};
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
@@ -35,7 +36,7 @@ fn draw_info(vm: &ReplayVm, theme: &Theme, frame: &mut Frame, area: Rect) {
     frame.render_widget(
         Paragraph::new(lines)
             .wrap(Wrap { trim: false })
-            .block(panel("Replay info", theme)),
+            .block(panel(t!("replay-info-title"), theme)),
         area,
     );
 }
@@ -87,7 +88,7 @@ pub fn draw(vm: &ReplayVm, theme: &Theme, frame: &mut Frame) {
         Layout::vertical([rows, Constraint::Length(status_rows), panel_rows]).areas(frame.area());
     let mut inner = board;
     if height >= ROOMY {
-        let block = panel("Replay", theme);
+        let block = panel(t!("replay-title"), theme);
         inner = block.inner(board);
         frame.render_widget(block, board);
     }

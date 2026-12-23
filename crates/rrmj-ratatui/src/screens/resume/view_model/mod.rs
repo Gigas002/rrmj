@@ -1,6 +1,7 @@
 //! The seat picker as plain values, read from its state; drawn by [`super::view`].
 
 use rrmj_app::text::{SeatNames, label_cpu, label_response, label_turn};
+use rrmj_i18n::t;
 use rrmj_ratatui_ui::atoms::field::Field as FieldAtom;
 
 use super::{Field, Kind, Resume};
@@ -18,38 +19,39 @@ pub struct ResumeVm {
     pub dialog: form_dialog::Props,
 }
 
-/// The wording of each kind: title, source, saved seat's label, confirm, confirm hint.
+/// The wording of each kind: title, what is resumed, saved seat's label, confirm, confirm
+/// hint.
 struct Wording {
     title: &'static str,
-    source: &'static str,
+    what: String,
     saved: &'static str,
     confirm: &'static str,
     verb: &'static str,
 }
 
-fn wording(kind: Kind) -> Wording {
+fn wording(kind: Kind, name: &str) -> Wording {
     match kind {
         Kind::Save => Wording {
-            title: "Load game — choose seat",
-            source: "Save",
-            saved: "Originally played as",
-            confirm: "Load game",
-            verb: "load",
+            title: t!("load-title"),
+            what: t!("load-what", name = name),
+            saved: t!("resume-played-as"),
+            confirm: t!("load-confirm"),
+            verb: t!("hint-load"),
         },
         Kind::Scenario => Wording {
-            title: "Scenario — choose seat",
-            source: "Scenario",
-            saved: "Originally played as",
-            confirm: "Start scenario",
-            verb: "start",
+            title: t!("scenario-title"),
+            what: t!("scenario-what", name = name),
+            saved: t!("resume-played-as"),
+            confirm: t!("scenario-confirm"),
+            verb: t!("hint-start"),
         },
         #[cfg(feature = "debug-menu")]
         Kind::Debug => Wording {
-            title: "Debug scenario — choose seat",
-            source: "Scenario",
-            saved: "Fixture seat",
-            confirm: "Launch scenario",
-            verb: "launch",
+            title: t!("debug-scenario-title"),
+            what: t!("scenario-what", name = name),
+            saved: t!("resume-fixture-seat"),
+            confirm: t!("debug-scenario-confirm"),
+            verb: t!("hint-launch"),
         },
     }
 }
@@ -58,12 +60,9 @@ fn wording(kind: Kind) -> Wording {
 pub fn build(picker: &Resume, keys: &Keybinds) -> ResumeVm {
     let setup = picker.setup();
     let selected = picker.selected();
-    let words = wording(picker.kind());
+    let words = wording(picker.kind(), &setup.entry.label);
     let names = SeatNames::new(setup.recording.dealer, setup.selected_seat);
-    let mut lines = vec![FormLine::Text(format!(
-        "{}: {}",
-        words.source, setup.entry.label
-    ))];
+    let mut lines = vec![FormLine::Text(words.what)];
     #[cfg(feature = "debug-menu")]
     if picker.kind() == Kind::Debug {
         lines.push(FormLine::Hint(setup.entry.detail.clone()));
@@ -78,27 +77,23 @@ pub fn build(picker: &Resume, keys: &Keybinds) -> ResumeVm {
     #[cfg(not(feature = "debug-menu"))]
     let debug = false;
     if !debug {
-        lines.push(FormLine::Hint(
-            "Resume in that seat unless you want to study as another player.".into(),
-        ));
+        lines.push(FormLine::Hint(t!("resume-advice").into()));
     }
     lines.push(FormLine::Blank);
-    let seat_note = if setup.using_saved_seat() {
-        "recommended"
+    let seat = names.wind(setup.selected_seat);
+    let seat = if setup.using_saved_seat() {
+        t!("resume-same-seat", seat = seat)
     } else {
-        "study / alternate seat"
+        t!("resume-other-seat", seat = seat)
     };
     let timers = &setup.timers;
     for field in picker.fields() {
         let (label, value) = match field {
-            Field::HumanSeat => (
-                "Your seat",
-                format!("{} ({seat_note})", names.wind(setup.selected_seat)),
-            ),
-            Field::CpuStepDelay => ("CPU decision delay", label_cpu(timers.cpu_step_delay_ms)),
-            Field::TurnTimer => ("Turn timer", label_turn(timers.turn_timer_ms)),
+            Field::HumanSeat => (t!("field-seat"), seat.clone()),
+            Field::CpuStepDelay => (t!("field-cpu-delay"), label_cpu(timers.cpu_step_delay_ms)),
+            Field::TurnTimer => (t!("field-turn-timer"), label_turn(timers.turn_timer_ms)),
             Field::ResponseTimer => (
-                "Call response timer",
+                t!("field-response-timer"),
                 label_response(timers.response_timer_ms),
             ),
             Field::Confirm => {

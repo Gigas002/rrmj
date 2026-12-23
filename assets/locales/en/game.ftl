@@ -95,3 +95,10 @@ win-tsumo = Tsumo
 win-ron = Ron from { $seat }
 han-fu = { $han } han, { $fu } fu
 han-fu-limit = { $han } han, { $fu } fu ({ $limit })
+
+## Where a replay stands
+
+replay-position = Event { $event }/{ $total } · { $state }
+replay-position-start = Event start / { $total } · { $state }
+replay-playing = playing
+replay-paused = paused

@@ -1,6 +1,7 @@
 //! The help as plain values, read from its state and the bindings; drawn by
 //! [`super::view`].
 
+use rrmj_i18n::t;
 use rrmj_ratatui_ui::atoms::hint::Hint;
 
 use super::{Context, Help};
@@ -32,14 +33,17 @@ pub struct HelpVm {
     pub hints: Vec<Hint>,
 }
 
+/// A text, asked for when it is shown.
+type Text = fn() -> &'static str;
+
 /// The sections of the keybinds file, and what each is called.
-const SECTIONS: [(&str, &str); 6] = [
-    ("table", "At the table"),
-    ("replay", "Replay (the tile keys step)"),
-    ("scenarios", "Scenario lists"),
-    ("menu", "Menus"),
-    ("global", "Everywhere"),
-    ("overlay", "Overlays"),
+const SECTIONS: [(&str, Text); 6] = [
+    ("table", || t!("help-table")),
+    ("replay", || t!("help-replay")),
+    ("scenarios", || t!("help-scenarios")),
+    ("menu", || t!("help-menu")),
+    ("global", || t!("help-global")),
+    ("overlay", || t!("help-overlay")),
 ];
 
 /// The section of the screen under the help.
@@ -70,20 +74,30 @@ pub fn build(help: &Help, keys: &Keybinds) -> HelpVm {
         if !lines.is_empty() {
             lines.push(HelpLine::Blank);
         }
-        lines.push(HelpLine::Heading(heading.into()));
+        lines.push(HelpLine::Heading(heading().into()));
         let of_section = BINDINGS.iter().filter(|b| b.section == section);
         lines.extend(of_section.map(|binding| {
             let key = format_chord(keys.chord(binding.action));
-            HelpLine::Text(format!("{:28} {key}", binding.label))
+            HelpLine::Text(format!("{:28} {key}", (binding.label)()))
         }));
     }
     HelpVm {
         lines,
         scroll: help.scroll(),
         hints: vec![
-            key_hints::pair(keys, BindAction::ScrollUp, BindAction::ScrollDown, "scroll"),
-            key_hints::pair(keys, BindAction::PageUp, BindAction::PageDown, "page"),
-            key_hints::pair(keys, BindAction::Help, BindAction::Back, "close"),
+            key_hints::pair(
+                keys,
+                BindAction::ScrollUp,
+                BindAction::ScrollDown,
+                t!("hint-scroll"),
+            ),
+            key_hints::pair(
+                keys,
+                BindAction::PageUp,
+                BindAction::PageDown,
+                t!("hint-page"),
+            ),
+            key_hints::pair(keys, BindAction::Help, BindAction::Back, t!("hint-close")),
         ],
     }
 }

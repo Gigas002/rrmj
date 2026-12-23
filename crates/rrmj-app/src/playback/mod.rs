@@ -1,6 +1,7 @@
 //! A finished recording stepped through: one event at a time, by hand, or playing on its
 //! own at the pace given, on the clock the frontend gives.
 
+use rrmj_i18n::t;
 use std::time::Duration;
 
 use rrmj_core::event::Event;
@@ -191,12 +192,19 @@ impl Playback {
     /// Where the cursor is: `Event 12/340 · paused`, `Event start / 340 · playing`.
     pub fn position_label(&self) -> String {
         let total = self.player.event_count();
-        let position = self
-            .player
-            .event_index()
-            .map(|i| format!("{}/{}", i + 1, total))
-            .unwrap_or_else(|| format!("start / {total}"));
-        let play = if self.playing { "playing" } else { "paused" };
-        format!("Event {position} · {play}")
+        let state = if self.playing {
+            t!("replay-playing")
+        } else {
+            t!("replay-paused")
+        };
+        match self.player.event_index() {
+            Some(i) => t!(
+                "replay-position",
+                event = i + 1,
+                total = total,
+                state = state
+            ),
+            None => t!("replay-position-start", total = total, state = state),
+        }
     }
 }

@@ -14,6 +14,7 @@ use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 use rrmj_app::ActionMenu;
+use rrmj_i18n::t;
 use rrmj_ratatui_ui::atoms::tile::TileFace;
 use rrmj_ratatui_ui::molecules::{flow, tile_row};
 use rrmj_ratatui_ui::tokens::theme::Theme;
@@ -91,17 +92,26 @@ fn action(keys: &Keybinds, label: &str, bound: BindAction, tone: Tone) -> Action
     }
 }
 
-/// How to step through choices and confirm or cancel: `Left/Right choose tile, ...`.
-fn choose_hint(keys: &Keybinds, what: &str, also: Option<BindAction>) -> ActionLine {
-    let also = also
-        .map(|a| format!(" or {}", key(keys, a)))
-        .unwrap_or_default();
-    ActionLine::Hint(format!(
-        "{}/{}{also} choose {what}, {} confirm, {} cancel",
-        key(keys, BindAction::TilePrev),
-        key(keys, BindAction::TileNext),
-        key(keys, BindAction::Confirm),
-        key(keys, BindAction::Back),
+/// How to step through the tiles and confirm or cancel: `Left/Right choose tile, ...`.
+fn choose_tile(keys: &Keybinds) -> ActionLine {
+    ActionLine::Hint(t!(
+        "actions-choose-tile",
+        previous = key(keys, BindAction::TilePrev),
+        next = key(keys, BindAction::TileNext),
+        confirm = key(keys, BindAction::Confirm),
+        cancel = key(keys, BindAction::Back),
+    ))
+}
+
+/// The same for the chis, which their own key steps through too.
+fn choose_chi(keys: &Keybinds) -> ActionLine {
+    ActionLine::Hint(t!(
+        "actions-choose-chi",
+        previous = key(keys, BindAction::TilePrev),
+        next = key(keys, BindAction::TileNext),
+        also = key(keys, BindAction::Chi),
+        confirm = key(keys, BindAction::Confirm),
+        cancel = key(keys, BindAction::Back),
     ))
 }
 
@@ -121,17 +131,22 @@ pub fn props(
     }
     let mut lines = Vec::new();
     if let Some(timer) = timer {
-        lines.push(ActionLine::Timer(format!("Time left: {timer}")));
+        lines.push(ActionLine::Timer(t!("actions-time-left", timer = timer)));
     }
     if menu.is_reaction() {
         if menu.can_ron {
-            lines.push(action(keys, "Ron", BindAction::Ron, Tone::Danger));
+            lines.push(action(
+                keys,
+                t!("action-ron"),
+                BindAction::Ron,
+                Tone::Danger,
+            ));
         }
         if menu.can_pon {
-            lines.push(action(keys, "Pon", BindAction::Pon, Tone::Text));
+            lines.push(action(keys, t!("action-pon"), BindAction::Pon, Tone::Text));
         }
         if !menu.chi.is_empty() {
-            lines.push(action(keys, "Chi", BindAction::Chi, Tone::Text));
+            lines.push(action(keys, t!("action-chi"), BindAction::Chi, Tone::Text));
             let cursor = match choosing {
                 Choosing::Chi(cursor) => Some(cursor),
                 _ => None,
@@ -142,40 +157,65 @@ pub fn props(
                 selected: cursor == Some(i),
             }));
             if cursor.is_some() {
-                lines.push(choose_hint(keys, "chi", Some(BindAction::Chi)));
+                lines.push(choose_chi(keys));
             }
         }
         if menu.can_open_kan {
-            lines.push(action(keys, "Open kan", BindAction::OpenKan, Tone::Text));
+            lines.push(action(
+                keys,
+                t!("action-open-kan"),
+                BindAction::OpenKan,
+                Tone::Text,
+            ));
         }
         if menu.can_pass {
-            lines.push(action(keys, "Pass", BindAction::Pass, Tone::Safe));
+            lines.push(action(
+                keys,
+                t!("action-pass"),
+                BindAction::Pass,
+                Tone::Safe,
+            ));
         }
         return Props { lines };
     }
     if menu.can_tsumo {
-        lines.push(action(keys, "Tsumo", BindAction::Tsumo, Tone::Text));
+        lines.push(action(
+            keys,
+            t!("action-tsumo"),
+            BindAction::Tsumo,
+            Tone::Text,
+        ));
     }
     if !menu.riichi.is_empty() {
-        lines.push(action(keys, "Riichi", BindAction::Riichi, Tone::Text));
+        lines.push(action(
+            keys,
+            t!("action-riichi"),
+            BindAction::Riichi,
+            Tone::Text,
+        ));
     }
     if !menu.closed_kans.is_empty() {
         lines.push(action(
             keys,
-            "Closed kan",
+            t!("action-closed-kan"),
             BindAction::ClosedKan,
             Tone::Text,
         ));
     }
     if !menu.kakan.is_empty() {
-        lines.push(action(keys, "Added kan", BindAction::Kakan, Tone::Text));
+        lines.push(action(
+            keys,
+            t!("action-added-kan"),
+            BindAction::Kakan,
+            Tone::Text,
+        ));
         if let Choosing::AddedKan(cursor) = choosing {
             lines.extend(
                 menu.kakan
                     .iter()
                     .enumerate()
                     .map(|(i, meld)| ActionLine::Meld {
-                        text: format!("meld {} (open pon #{})", i + 1, meld + 1),
+                        text: t!("actions-meld", number = i + 1, pon = meld + 1),
                         selected: cursor == i,
                     }),
             );
@@ -184,15 +224,20 @@ pub fn props(
     if menu.can_abort_nine_terminals {
         lines.push(action(
             keys,
-            "Abort (9 terminals)",
+            t!("action-abort"),
             BindAction::AbortNineTerminals,
             Tone::Text,
         ));
     }
     if !menu.discards.is_empty() {
-        lines.push(action(keys, "Discard", BindAction::Discard, Tone::Text));
+        lines.push(action(
+            keys,
+            t!("action-discard"),
+            BindAction::Discard,
+            Tone::Text,
+        ));
         if matches!(choosing, Choosing::Tile | Choosing::AddedKan(_)) {
-            lines.push(choose_hint(keys, "tile", None));
+            lines.push(choose_tile(keys));
         }
     }
     Props { lines }
@@ -200,10 +245,10 @@ pub fn props(
 
 /// What the bar and the status line say while the table waits on others.
 pub fn waiting(keys: &Keybinds) -> String {
-    format!(
-        "Waiting…  ({} pause, {} main menu)",
-        key(keys, BindAction::Back),
-        key(keys, BindAction::MainMenu)
+    t!(
+        "actions-waiting",
+        pause = key(keys, BindAction::Back),
+        menu = key(keys, BindAction::MainMenu)
     )
 }
 
@@ -220,7 +265,7 @@ pub fn line(line: &ActionLine, theme: &Theme) -> Line<'static> {
             selected,
         } => {
             let mark = if *selected { "> " } else { "  " };
-            let prefix = Span::raw(format!("{mark}chi {number}: "));
+            let prefix = Span::raw(format!("{mark}{} ", t!("actions-chi", number = *number)));
             tile_row::line(Some(prefix), tiles, theme)
         }
         ActionLine::Meld { text, selected } => {
@@ -259,7 +304,7 @@ pub fn render(props: &Props, theme: &Theme, frame: &mut Frame, area: Rect) {
     let block = Block::default()
         .borders(Borders::ALL)
         .border_style(theme.block_style())
-        .title("Actions");
+        .title(t!("actions-title"));
     let rows = rows(props, theme, usize::from(block.inner(area).width));
     frame.render_widget(
         Paragraph::new(rows).wrap(Wrap { trim: false }).block(block),

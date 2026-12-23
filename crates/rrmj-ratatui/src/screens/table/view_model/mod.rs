@@ -4,6 +4,7 @@
 use rrmj_app::ActionMenu;
 use rrmj_core::agent::PlayerView;
 use rrmj_core::tile::Tile;
+use rrmj_i18n::t;
 
 use super::{Mode, Table};
 use crate::ui::input::Keybinds;
@@ -87,7 +88,7 @@ pub fn build(table: &Table, data: &TableData<'_>, keys: &Keybinds) -> TableVm {
             keys,
         ),
         status: if data.pending {
-            format!("Your decision — {}", table.mode().label())
+            t!("decision", mode = table.mode().label())
         } else {
             action_bar::waiting(keys)
         },

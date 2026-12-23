@@ -15,6 +15,7 @@
 //! └───────────────────────┘└───────────────────────────────────────┘
 //! ```
 
+use rrmj_i18n::t;
 use std::time::Duration;
 
 use ratatui::Frame;
@@ -97,7 +98,7 @@ impl Replay {
 
     /// The event log: the match's start, then each event, numbered.
     pub fn event_lines(&self) -> Vec<String> {
-        let mut lines = vec!["    · match start".into()];
+        let mut lines = vec![format!("    · {}", t!("replay-match-start"))];
         let mut names = SeatNames::new(self.first_dealer, self.view_seat);
         let events = &self.playback.player().recording().events;
         lines.extend(events.iter().enumerate().map(|(i, event)| {
@@ -119,7 +120,7 @@ impl Replay {
     /// The event at the cursor, or the match's start.
     pub fn status(&self) -> String {
         self.playback.current_event().map_or_else(
-            || "Match start".into(),
+            || t!("replay-at-start").into(),
             |event| describe_event(event, self.names()),
         )
     }

@@ -19,6 +19,7 @@
 //! ```
 
 use ratatui::Frame;
+use rrmj_i18n::t;
 use rrmj_ratatui_ui::tokens::theme::Theme;
 
 use crate::ui::input::{BindAction, Key, Keybinds};
@@ -66,14 +67,14 @@ impl Item {
     /// What the entry says.
     pub fn label(self) -> &'static str {
         match self {
-            Self::NewGame => "Start game",
-            Self::Saves => "Load game",
-            Self::Replays => "Replays",
-            Self::Scenarios => "Scenarios",
+            Self::NewGame => t!("menu-new-game"),
+            Self::Saves => t!("menu-saves"),
+            Self::Replays => t!("menu-replays"),
+            Self::Scenarios => t!("menu-scenarios"),
             #[cfg(feature = "debug-menu")]
-            Self::Debug => "Debug",
-            Self::Settings => "Settings",
-            Self::Exit => "Exit",
+            Self::Debug => t!("menu-debug"),
+            Self::Settings => t!("menu-settings"),
+            Self::Exit => t!("menu-exit"),
         }
     }
 }

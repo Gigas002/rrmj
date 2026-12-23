@@ -22,6 +22,7 @@ use ratatui::Frame;
 use ratatui::layout::{Alignment, Constraint, Layout, Rect};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph};
+use rrmj_i18n::t;
 use rrmj_ratatui_ui::atoms::badge::Badge;
 use rrmj_ratatui_ui::atoms::tile::TileFace;
 use rrmj_ratatui_ui::molecules::{flow, tile_row};
@@ -67,7 +68,7 @@ pub struct Props {
 fn standing(props: &Props, theme: &Theme) -> Vec<Span<'static>> {
     let mut spans = vec![Span::raw(props.score.to_string())];
     if props.riichi {
-        spans.push(Badge::new("RIICHI", Tone::Riichi).span(theme));
+        spans.push(Badge::new(t!("table-riichi"), Tone::Riichi).span(theme));
     }
     spans
 }
@@ -83,22 +84,31 @@ fn roomy(props: &Props, theme: &Theme, width: usize) -> Vec<Line<'static>> {
     header.extend(standing(props, theme));
     let mut lines = vec![Line::from(header), Line::from("")];
     for (kind, tiles) in &props.melds {
-        let prefix = Span::styled(format!("{kind}: "), theme.text_style());
+        let prefix = Span::styled(
+            format!("{} ", t!("table-meld", kind = kind)),
+            theme.text_style(),
+        );
         lines.push(tile_row::line(Some(prefix), tiles, theme));
     }
     if !props.melds.is_empty() {
         lines.push(Line::from(""));
     }
     if !props.river.is_empty() {
-        lines.push(Line::from(Span::styled("River", theme.muted_style())));
+        lines.push(Line::from(Span::styled(
+            t!("table-river"),
+            theme.muted_style(),
+        )));
         lines.extend(tile_row::wrapped(&props.river, width, theme));
         lines.push(Line::from(""));
     }
     match props.hand {
-        Hand::Own(_) => lines.push(Line::from(Span::styled("Hand", theme.title_style()))),
+        Hand::Own(_) => lines.push(Line::from(Span::styled(
+            t!("table-hand"),
+            theme.title_style(),
+        ))),
         Hand::Hidden(0) => {}
         Hand::Hidden(count) => lines.push(Line::from(Span::styled(
-            format!("Hand ({count} concealed)"),
+            t!("table-hand-hidden", count = count),
             theme.muted_style(),
         ))),
     }
@@ -168,7 +178,7 @@ pub fn render(props: &Props, theme: &Theme, frame: &mut Frame, area: Rect) {
         theme.block_style()
     };
     let title = if props.dealer {
-        format!("{} · dealer", props.name)
+        t!("table-dealer", seat = props.name)
     } else {
         props.name.clone()
     };

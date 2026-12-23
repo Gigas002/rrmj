@@ -4,6 +4,7 @@ use super::MainMenu;
 use crate::ui::input::Keybinds;
 use crate::widgets::key_hints;
 use crate::widgets::menu_frame::{self, MenuLine};
+use rrmj_i18n::t;
 
 #[cfg(test)]
 mod tests;
@@ -20,7 +21,7 @@ pub fn build(menu: &MainMenu, keys: &Keybinds) -> MainMenuVm {
     let selected = menu.selected();
     MainMenuVm {
         frame: menu_frame::Props {
-            title: "Main menu".into(),
+            title: t!("menu-title").into(),
             lines: menu
                 .items()
                 .iter()
