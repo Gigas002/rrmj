@@ -86,7 +86,7 @@ theme = "high-contrast"
 default_difficulty = "hard"
 human_seat = 2
 cpu_step_delay_ms = 500
-turn_timer_ms = 14000
+turn_timer_ms = 15000
 response_timer_ms = 3000
 recordings_dir = "/r"
 log_level = "debug"
@@ -103,7 +103,7 @@ log_level = "debug"
     assert_eq!(settings.default_difficulty, Difficulty::Hard);
     assert_eq!(settings.human_seat, 2);
     assert_eq!(settings.cpu_step_delay_ms, 500);
-    assert_eq!(settings.turn_timer_ms, 30_000, "not a preset: the default");
+    assert_eq!(settings.turn_timer_ms, 15_000);
     assert_eq!(settings.response_timer_ms, 3000);
     assert_eq!(settings.resolved_recordings_dir(), Path::new("/r"));
     assert_eq!(settings.log_level, tracing::Level::DEBUG);

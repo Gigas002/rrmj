@@ -3,10 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use rrmj_app::prefs::{
-    DEFAULT_CPU_MS, DEFAULT_RESPONSE_MS, DEFAULT_TURN_MS, normalize_cpu, normalize_response,
-    normalize_turn,
-};
+use rrmj_app::prefs::{DEFAULT_CPU_MS, DEFAULT_RESPONSE_MS, DEFAULT_TURN_MS};
 use rrmj_core::ai::Difficulty;
 use rrmj_core::rules::{RulesConfig, RulesProfileId, RulesRegistry};
 
@@ -131,15 +128,9 @@ impl Settings {
                 .default_difficulty
                 .unwrap_or(defaults.default_difficulty),
             human_seat: file.human_seat.unwrap_or(defaults.human_seat),
-            cpu_step_delay_ms: file
-                .cpu_step_delay_ms
-                .map_or(defaults.cpu_step_delay_ms, normalize_cpu),
-            turn_timer_ms: file
-                .turn_timer_ms
-                .map_or(defaults.turn_timer_ms, normalize_turn),
-            response_timer_ms: file
-                .response_timer_ms
-                .map_or(defaults.response_timer_ms, normalize_response),
+            cpu_step_delay_ms: file.cpu_step_delay_ms.unwrap_or(defaults.cpu_step_delay_ms),
+            turn_timer_ms: file.turn_timer_ms.unwrap_or(defaults.turn_timer_ms),
+            response_timer_ms: file.response_timer_ms.unwrap_or(defaults.response_timer_ms),
             recordings_dir: file.recordings_dir.clone(),
             scenarios_dir: file.scenarios_dir.clone(),
             log_level: file.log_level.unwrap_or(defaults.log_level),

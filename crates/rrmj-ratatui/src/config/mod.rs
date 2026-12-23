@@ -11,6 +11,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use rrmj_app::prefs::{CPU_PRESETS_MS, RESPONSE_PRESETS_MS, TURN_PRESETS_MS};
 use rrmj_core::ai::Difficulty;
 use rrmj_core::rules::RulesProfileId;
 use serde::de::Error as _;
@@ -35,12 +36,18 @@ pub struct FileConfig {
     /// `human_seat`: 0–3.
     #[serde(default, deserialize_with = "seat")]
     pub human_seat: Option<usize>,
-    /// `cpu_step_delay_ms`.
+    /// `cpu_step_delay_ms`: one of the presets.
+    #[serde(default, deserialize_with = "cpu")]
     pub cpu_step_delay_ms: Option<u64>,
-    /// `turn_timer_ms`.
+    /// `turn_timer_ms`: one of the presets.
+    #[serde(default, deserialize_with = "turn")]
     pub turn_timer_ms: Option<u64>,
-    /// `response_timer_ms`; `reaction_pass_delay_ms` before 0.1.
-    #[serde(alias = "reaction_pass_delay_ms")]
+    /// `response_timer_ms`, one of the presets; `reaction_pass_delay_ms` before 0.1.
+    #[serde(
+        default,
+        alias = "reaction_pass_delay_ms",
+        deserialize_with = "response"
+    )]
     pub response_timer_ms: Option<u64>,
     /// `recordings_dir`; `saves_dir` before 0.1.
     #[serde(alias = "saves_dir")]
@@ -156,6 +163,34 @@ fn seat<'de, D: Deserializer<'de>>(d: D) -> Result<Option<usize>, D::Error> {
             "human_seat: {seat} is not a seat (0-3)"
         ))),
     }
+}
+
+fn cpu<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u64>, D::Error> {
+    preset(d, "cpu_step_delay_ms", CPU_PRESETS_MS)
+}
+
+fn turn<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u64>, D::Error> {
+    preset(d, "turn_timer_ms", TURN_PRESETS_MS)
+}
+
+fn response<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u64>, D::Error> {
+    preset(d, "response_timer_ms", RESPONSE_PRESETS_MS)
+}
+
+fn preset<'de, D: Deserializer<'de>>(
+    d: D,
+    key: &str,
+    presets: &[u64],
+) -> Result<Option<u64>, D::Error> {
+    let ms = u64::deserialize(d)?;
+    if presets.contains(&ms) {
+        return Ok(Some(ms));
+    }
+    let presets: Vec<String> = presets.iter().map(ToString::to_string).collect();
+    let presets = presets.join(", ");
+    Err(D::Error::custom(format!(
+        "{key}: {ms} is not one of {presets}"
+    )))
 }
 
 fn log_level<'de, D: Deserializer<'de>>(d: D) -> Result<Option<tracing::Level>, D::Error> {

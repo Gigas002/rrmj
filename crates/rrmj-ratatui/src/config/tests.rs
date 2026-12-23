@@ -77,6 +77,11 @@ fn values_out_of_range_name_their_key() {
         ("human_seat = -1", "human_seat: -1 is not a seat"),
         (r#"log_level = "loud""#, "log_level: unknown level 'loud'"),
         ("turn_timer_ms = -5", "line 1"),
+        (
+            "turn_timer_ms = 14000",
+            "turn_timer_ms: 14000 is not one of 0, 5000, 10000, 15000, 30000, 60000",
+        ),
+        ("cpu_step_delay_ms = 18446744073709551615", "line 1"),
         ("turn_timer_ms = \"slow\"", "line 1"),
     ] {
         let err = parse(text).unwrap_err().to_string();

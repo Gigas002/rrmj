@@ -412,3 +412,12 @@ and who sits where is shown, not edited: the human moves with "Your seat". **Why
 "Human/CPU" switch undid itself on every press, and the `>` before "Start match" said Enter
 would start while the cursor was on a seat. **Alternatives**: make the switch work, with an
 all-CPU match to watch (a feature of its own, not wanted now).
+
+## 2026-12-23 A timer in the config is one of the presets, or an error
+
+**Decision**: a `cpu_step_delay_ms`, `turn_timer_ms` or `response_timer_ms` that isn't a
+preset stops the start with a message that lists the presets, as every other wrong value
+does. **Why**: it was replaced by the default without a word, so `turn_timer_ms = 14000`
+played with 30 seconds. A recording's own timers still fall back: they aren't the
+player's to fix. **Alternatives**: any value (the Settings screen cycles through presets,
+and a huge one overflows a deadline).
