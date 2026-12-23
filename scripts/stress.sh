@@ -13,9 +13,12 @@ shift || true
 flags=("$@")
 [ ${#flags[@]} -eq 0 ] && flags=(--all-features)
 
+built=$(cargo test --workspace "${flags[@]}" --no-run --message-format=json) || {
+    echo "the tests don't build" >&2
+    exit 2
+}
 mapfile -t binaries < <(
-    cargo test --workspace "${flags[@]}" --no-run --message-format=json 2>/dev/null |
-        grep -E '"profile":\{[^}]*"test":true' | grep -o '"executable":"[^"]*"' | sed 's/"executable":"//; s/"$//'
+    grep -E '"profile":\{[^}]*"test":true' <<<"$built" | grep -o '"executable":"[^"]*"' | sed 's/"executable":"//; s/"$//'
 )
 [ ${#binaries[@]} -gt 0 ] || { echo "no test binaries built" >&2; exit 2; }
 
