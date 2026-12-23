@@ -423,6 +423,33 @@ GPL/MIT-clean; a `uv`-based helper script packages models generated via
   (showing rendered Live2D character stages + active callout bubble), stress tests, docs,
   and full quality gates.
 
+### 23. Larger Live2D stages, full-screen arcade callout cut-ins & unique animations
+
+Decided by the user (2026-12-24, in the QA selector, on `feat/bevy`): enlarge per-seat
+Live2D character stages (`~144×180` Human/Left/Right, `~116×140` Across at `224×280`
+raster) to use the `1280×720` felt cleanly; ship pure-vector brush-calligraphy SVG callout
+wordmarks (`assets/media/callouts/*.svg`, keeping git binary-free while allowing pack
+display font & callout overrides); play a unique full-screen arcade cut-in overlay for each
+of `CHI!`, `PON!`, `KAN!`, `RIICHI!`, `RON!`, `TSUMO!` with a zoomed-in live character
+portrait; and replace repetitive looping idle motions with organic gaze/breathing plus
+distinct per-reaction Live2D choreography.
+
+- [x] 23.1 Record decisions in `docs/DECISIONS.md` and plan Milestone 23 in `docs/PLAN.md`.
+- [ ] 23.2 Hand-crafted pure-vector SVG calligraphy callout banners (`chi`, `pon`, `kan`,
+  `riichi`, `ron`, `tsumo`) in `assets/media/callouts/`, visually verified and checked by
+  `rrmj-assets`.
+- [ ] 23.3 Upgrade `rrmj-bevy-infra` and `scripts/live2d_pack.py`: higher-res `224×280`
+  portraits, organic non-repeating `LookAt` + idle drift, distinct per-reaction Cubism
+  choreography, distinct sample motions, callout SVG catalog/loading, and optional pack
+  `display_font`.
+- [ ] 23.4 Add `CalloutCutin` full-screen overlay molecule (`CutinKind` animations &
+  palettes) and enlarged stage metrics to `rrmj-bevy-ui` with headless tests.
+- [ ] 23.5 Wire enlarged seat stages, 60 FPS full-screen cut-in overlays (with deferred
+  `HandResult` on `Ron`/`Tsumo` and click/key skip), and pack `display_font` into
+  `rrmj-bevy`.
+- [ ] 23.6 Live headless screenshot verification of enlarged portraits and full-screen
+  cut-ins, docs, changelog, stress tests, and full quality gates.
+
 ### 19. After the release
 
 - [ ] 19.1 Bevy secondary screens: Replays, Scenarios, Recommendations, Scores overlay,

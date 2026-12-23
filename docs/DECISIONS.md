@@ -566,3 +566,25 @@ provides a `uv`-compatible helper to package models produced by
 `shino369/live2d-from-image` (or any `.model3.json` directory) into a ready-to-use `rrmj`
 asset pack. **Why**: keeps repository licensing clean while letting players drop any
 Live2D model into `~/.local/share/rrmj/packs/` or pass `--pack PATH`.
+
+## 2026-12-24 Larger Live2D stages, full-screen arcade cut-ins, and pure-vector SVG callout banners
+
+**Decision** (the user, in the QA selector, staying on `feat/bevy`):
+1. Enlarge per-seat Live2D character stages to `~144×180` (Human & Left/Right) and
+   `~116×140` (Across) at `224×280` internal raster resolution, placing the human character
+   stage on the bottom-left alongside the river, action bar, and 14-tile hand so the
+   `1280×720` tabletop makes full use of screen space.
+2. Ship pure-vector brush-calligraphy SVG callout banners under `assets/media/callouts/`
+   (`chi.svg`, `pon.svg`, `kan.svg`, `riichi.svg`, `ron.svg`, `tsumo.svg`) with zero binary
+   font files in git (binary packs/fonts stay external or in GitHub Release archives, with
+   optional `table.display_font` and `callouts/<key>.{png,svg}` overrides in `pack.toml`).
+3. Play a unique full-screen arcade/anime cut-in overlay (`GlobalZIndex(20)`, non-blocking,
+   skippable, calm fade under `reduced_motion`) with a zoomed-in live character portrait
+   and distinct animation choreography/motifs for each call (`CHI!`, `PON!`, `KAN!`,
+   `RIICHI!`, `RON!`, `TSUMO!`), delaying the `HandResult` modal on `RON`/`TSUMO` until the
+   cut-in finishes or is skipped.
+4. Replace repetitive single-motion Live2D looping with organic multi-frequency idle drift,
+   `LookAt` gaze shifts, varied per-seat blink intervals, distinct per-reaction procedural
+   choreography, and distinct sample motions in `scripts/live2d_pack.py`.
+**Why**: fills unused felt cleanly, gives every mahjong call unmistakable visual impact,
+keeps git 100% text-only for assets, and makes Live2D characters feel genuinely alive.
