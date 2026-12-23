@@ -67,3 +67,22 @@ fn the_cursor_of_a_long_list_stays_in_view() {
         }
     }
 }
+
+/// Titles come from files anyone may have written: an escape sequence in one must not reach
+/// the terminal.
+#[test]
+fn control_characters_in_a_title_are_not_drawn() {
+    let props = Props {
+        title: "Scenarios".into(),
+        lines: vec![MenuLine::Item {
+            label: "a\u{1b}[31mb\u{7}\u{9b}2Jc\r\nd".into(),
+            detail: None,
+            selected: false,
+        }],
+        hints: Vec::new(),
+    };
+    let rows = screen(&props, 60, 20);
+    let shown = rows.join("\n");
+    assert!(shown.contains("a[31mb"), "{shown}");
+    assert!(!rows.iter().any(|row| row.contains(char::is_control)));
+}
