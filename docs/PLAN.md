@@ -228,7 +228,7 @@ view model: lines with tones; design system: dialog, scroll_view
 
 **Features**: `rrmj-core`: `ai`, `serde` (implies `ai`); `rrmj-app`: none
 (it needs the engine's `ai` and `serde`); `rrmj-ratatui`: `ai` (default), `debug-menu`.
-Whether `ai` and `test-util` stay is the audit's (AUDIT.md §9.5).
+The frontend's `ai` changes nothing today (AUDIT.md §8).
 
 **Dependencies** (ARCHITECTURE.md §10: current, maintained, justified in DECISIONS.md):
 
@@ -261,8 +261,8 @@ Progress has one line per phase; the old plan has the detail.
 
 ### 16. Audit, parts 1–3
 
-[AUDIT.md](AUDIT.md) §1 (baseline), §2 (ruleset correctness), §3 (gameplay and match flow):
-done before the restructure.
+Baseline, ruleset correctness, gameplay and match flow: done before the restructure, summed
+up in [AUDIT.md](AUDIT.md) §2.
 
 ### R. Layered restructure (the rust template's layout)
 
@@ -306,8 +306,11 @@ done before the restructure.
 
 ### 17. Audit, parts 4–11
 
-[AUDIT.md](AUDIT.md) §4 (AI) to §11 (wrap-up), with paths updated to the new crates; the
-report in the form of [templates/AUDIT.md](templates/AUDIT.md).
+The AI, robustness, performance, usability, security and docs; the report is
+[AUDIT.md](AUDIT.md).
+
+- [x] 17.1 The audit, its fixes and its report.
+- [ ] 17.2 What it left open or didn't check (AUDIT.md §8).
 
 ### 18. Terminal polish
 
@@ -335,7 +338,7 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
 | Milestone | Checked by hand | Measured (scripts/measure.py) |
 | --------- | --------------- | ----------------------------- |
 | R | Every screen of the sketches above in a pseudo-terminal (`script -qfec rrmj-ratatui /dev/null`) with `HOME` in a scratch dir: a new match to its first hand result, save and load, a scenario, a replay, settings written back; `rrmj-ratatui < /dev/null` exits 2 | A CPU-only match from deal to end, before and after the restructure: unchanged within noise |
-| 17 | AUDIT.md's own steps | AUDIT.md §6 |
+| 17 | AUDIT.md §1 | AUDIT.md §3 |
 
 ## Progress
 
@@ -349,7 +352,9 @@ report in the form of [templates/AUDIT.md](templates/AUDIT.md).
   saved games, scenario packs, debug scenarios.
 - [x] 15 Hand planning: recommendations as full combinations, rules examples, dora in the
   hand.
-- [x] 16 Audit parts 1–3 (AUDIT.md §1–§3).
+- [x] 16 Audit parts 1–3 (AUDIT.md §2).
+- [x] 17.1 The rest of the audit: its findings and fixes are AUDIT.md §2–§7, what it left open or
+  didn't check is 17.2.
 - [x] R.1 Crates in `crates/` (2b93c77).
 - [x] R.2 Template rules, docs and tooling.
 - [x] R.3 This plan.

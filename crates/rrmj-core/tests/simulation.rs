@@ -1,5 +1,5 @@
 //! Whole-match simulation: plays seeded matches with CPU and random seats and
-//! checks engine invariants after every action (docs/AUDIT.md §2.5).
+//! checks engine invariants after every action (docs/AUDIT.md §1).
 //!
 //! `cargo test -p rrmj-core --features ai --test simulation` runs a short set.
 //! The long run is ignored by default; size it with `RRMJ_SIM_GAMES`:

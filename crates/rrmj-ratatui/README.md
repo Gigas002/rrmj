@@ -7,7 +7,7 @@ How to play and configure it: the repository's [README](../../README.md).
 
 | Feature | Default | What |
 | ------- | ------- | ---- |
-| `ai` | yes | CPU opponents; today always built, as `serde` implies it (docs/AUDIT.md §9.5) |
+| `ai` | yes | CPU opponents; today always built, as `serde` implies it (docs/AUDIT.md §8) |
 | `debug-menu` | no | A menu of the repository's debug scenarios (`examples/scenarios/`) |
 
 What it may depend on: [crates/README.md](../README.md).

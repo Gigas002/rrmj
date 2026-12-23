@@ -239,7 +239,7 @@ and the limits) against published values.
 - Declared on a discard that leaves the hand tenpai (`is_riichi_discard`).
 - Costs 1,000, put on the table with the declaration. If the declaration
   discard is ronned the riichi still stands and the stick goes to the winner
-  (standard play would void it; see AUDIT.md §2 follow-ups).
+  (standard play would void it; see AUDIT.md §8).
 - After riichi the player only discards the drawn tile (tsumogiri), can tsumo
   or ron, and can make a closed kan only of the drawn tile and only when the
   waits stay exactly the same. A player in riichi makes no calls.
