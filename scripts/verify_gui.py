@@ -136,7 +136,10 @@ def exercise(game, env, data_dir: Path, output: Path):
                 "gray:-",
                 stdin=png,
             )
-            stable = last == sample
+            stable = last is not None and (
+                sum(abs(a - b) > 12 for a, b in zip(sample, last, strict=True))
+                <= len(sample) // 40
+            )
             last = sample
             if stable and visible(sample, previous):
                 (output / f"{name}.png").write_bytes(png)
@@ -177,6 +180,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, default=ROOT / "target/debug/rrmj-bevy")
     parser.add_argument("--assets", type=Path, default=ROOT / "assets")
+    parser.add_argument("--pack", type=str, default=None, help="Optional user asset pack name or path")
     parser.add_argument("--out", type=Path, default=None, help="Directory to write screenshots into")
     args = parser.parse_args()
 
@@ -202,6 +206,8 @@ def main():
             print(binary, "sha256", hashlib.file_digest(f, "sha256").hexdigest(), file=log)
         home = Path(folder)
         cmd = [str(binary), "--no-config", "--assets", str(assets)]
+        if args.pack:
+            cmd.extend(["--pack", args.pack])
         with display(home, log) as env:
             with running(cmd, env, log) as game:
                 exercise(game, env, home / "data", output)
