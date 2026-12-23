@@ -545,6 +545,8 @@ pub(crate) fn apply_table_action(
             } else {
                 table.overlay = TableOverlay::None;
                 table.mode = TableMode::Normal;
+                table.callouts = Default::default();
+                table.active_cutin = None;
                 clamp_cursor(session, table);
             }
             table.dirty();
@@ -679,12 +681,15 @@ pub(crate) fn apply_event_reactions(
     table: &mut TableState,
     live2d: &mut Live2dStage,
 ) {
+    let batch_has_win = events.iter().any(|ev| matches!(ev, Event::Won { .. }));
     for event in events {
         match event {
             Event::HandStarted { .. } => {
-                table.callouts = Default::default();
-                table.active_cutin = None;
-                table.pending_overlay = None;
+                if !batch_has_win {
+                    table.callouts = Default::default();
+                    table.active_cutin = None;
+                    table.pending_overlay = None;
+                }
             }
             Event::Drawn { seat, .. } | Event::RinshanDrawn { seat, .. } => {
                 live2d.trigger_seat(*seat, ReactionKind::Draw);

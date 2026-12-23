@@ -150,3 +150,38 @@ fn call_riichi_and_win_events_trigger_speech_callouts_and_expire() {
     assert!(tick_callouts(&mut table.callouts, 3.0));
     assert!(table.callouts.iter().all(Option::is_none));
 }
+
+#[test]
+fn ron_followed_by_hand_started_in_same_batch_keeps_cutin_active() {
+    let mut table = TableState::default();
+    let mut live2d = Live2dStage::default();
+    let names = SeatNames::new(0, 1);
+    let batch = vec![
+        Event::Won {
+            seat: 1,
+            scoring: ScoringResult {
+                winner: 1,
+                win_type: WinType::Ron { from: 0 },
+                yaku: Vec::new(),
+                dora: 0,
+                ura_dora: 0,
+                aka_dora: 0,
+                han: 2,
+                fu: 30,
+                payments: Vec::new(),
+                deltas: [-2000, 2000, 0, 0],
+                open: false,
+                kiriage: false,
+            },
+        },
+        Event::HandStarted {
+            dealer: 1,
+            round_wind: rrmj_core::game::RoundWind::East,
+            kyoku: 2,
+            honba: 0,
+        },
+    ];
+    apply_event_reactions(&batch, names, &mut table, &mut live2d);
+    assert_eq!(table.active_cutin.as_ref().unwrap().kind, CutinKind::Ron);
+    assert!(table.callouts[1].is_some());
+}
