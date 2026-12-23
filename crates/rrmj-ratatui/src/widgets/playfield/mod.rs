@@ -7,7 +7,7 @@
 //! ┌ West (Left) ┐┌ Table ────────┐┌ South (Right) ┐
 //! └─────────────┘└───────────────┘└───────────────┘
 //! ┌────────────── East (You) ──────────────┐
-//! │ Hand  1m2m3m ...                       │
+//! │ 1m 2m 3m ...                           │
 //! └────────────────────────────────────────┘
 //! ```
 
@@ -135,14 +135,29 @@ pub fn props(board: &Board<'_>) -> Props {
     }
 }
 
+/// The least a panel is drawn in: a frame and a row.
+const LEAST: u16 = 3;
+
+/// The heights of the across seat, the middle and the own panel, in `height` rows. The own
+/// panel comes first, with a row each for the river, the melds and the hand; then the
+/// middle; the seat across takes what they leave.
+fn heights(height: u16) -> [u16; 3] {
+    let share = |percent: u16| height.saturating_mul(percent) / 100;
+    let own = share(35).max(5).min(height);
+    let rest = height - own;
+    let across = share(28).max(LEAST).min(rest.saturating_sub(5));
+    let across = if across < LEAST { 0 } else { across };
+    let middle = rest - across;
+    if middle < LEAST {
+        return [0, 0, height];
+    }
+    [across, middle, own]
+}
+
 /// Draws the playfield over `area`.
 pub fn render(props: &Props, theme: &Theme, frame: &mut Frame, area: Rect) {
-    let [across, middle, you] = Layout::vertical([
-        Constraint::Percentage(28),
-        Constraint::Percentage(37),
-        Constraint::Percentage(35),
-    ])
-    .areas(area);
+    let [across, middle, you] =
+        Layout::vertical(heights(area.height).map(Constraint::Length)).areas(area);
     let [left, center, right] = Layout::horizontal([
         Constraint::Percentage(30),
         Constraint::Percentage(40),
@@ -150,9 +165,13 @@ pub fn render(props: &Props, theme: &Theme, frame: &mut Frame, area: Rect) {
     ])
     .areas(middle);
     let [own, right_seat, across_seat, left_seat] = &props.seats;
-    seat_panel::render(across_seat, theme, frame, across);
-    seat_panel::render(left_seat, theme, frame, left);
-    center_panel::render(&props.center, theme, frame, center);
-    seat_panel::render(right_seat, theme, frame, right);
+    if across.height > 0 {
+        seat_panel::render(across_seat, theme, frame, across);
+    }
+    if middle.height > 0 {
+        seat_panel::render(left_seat, theme, frame, left);
+        center_panel::render(&props.center, theme, frame, center);
+        seat_panel::render(right_seat, theme, frame, right);
+    }
     seat_panel::render(own, theme, frame, you);
 }

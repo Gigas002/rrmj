@@ -24,10 +24,11 @@ component in a folder of its own with its tests:
 | | `atoms::meter` | a labelled bar, `Wall ████░░ 52` |
 | | `atoms::text_input` | text being typed, with a cursor |
 | molecules | `molecules::dialog` | a centred, bordered, titled box over a cleared area |
+| | `molecules::flow` | pieces one after the other, wrapped whole onto the next line |
 | | `molecules::menu` | menu entries, the cursor on one |
 | | `molecules::form` | fields, then a confirm entry |
 | | `molecules::hints` | the hints line, hints dropped whole when there is no room |
-| | `molecules::tile_row` | tiles in a row after a label, with a separator |
+| | `molecules::tile_row` | tiles in a row after a label, spaced so a red five (`5pr`) reads as one tile; or wrapped to a width |
 | | `molecules::scroll_view` | a dialog showing a window of its lines |
 
 Anything bigger knows the game (a seat's panel, the table): it is a widget in the frontend,

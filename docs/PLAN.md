@@ -176,23 +176,24 @@ menu_item, hints
 
 ```text
 table: the match; esc → pause; s scores; e recommendations; hand_result, match_over
-┌ North (Across) ────── 25000 ┐
-│ River 1m 9p E               │
-│ Hand (13 concealed)         │
-└─────────────────────────────┘
+┌ North (Across) ─────────────┐
+│ 1m 9p E                     │
+└ 25000 ──────────────────────┘
 ┌ West (Left) ┐┌ Table ─────────┐┌ East (Right) ┐
 │ ...         ││ EAST 1-1 honba 0│ ...          │
 │             ││ Wall ████░ 52   │              │
 │             ││ Dora 3m         │              │
 └─────────────┘└────────────────┘└──────────────┘
-┌ South (You) · dealer ─ 25000 ┐
-│ Hand 1m 2m 3m ...  [5s]      │
-└──────────────────────────────┘
+┌ South (You) · dealer ────────┐
+│ 3m 9s                        │
+│ [5p 5p 5p]                   │
+│ 1m 2m 3m 5pr ...             │
+└ 25000 ───────────────────────┘
 ┌ Actions ─────────────────────┐
-│ Time left: turn 28s          │
-│ Riichi (i)  Discard (d)      │
+│ Time left: turn 28s  Riichi (i)  Discard (d)
 └──────────────────────────────┘
  Your decision — pick discard   East discarded 9p
+(a tall terminal labels the river and the hand; the own hand is the last thing to go)
 view model: seats (panel props), center, actions, status; widgets: playfield,
 seat_panel, center_panel, action_bar; design system: tile_row, badge, meter, hints
 ```

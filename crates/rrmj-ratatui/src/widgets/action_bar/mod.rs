@@ -2,16 +2,11 @@
 //! time left; or that the table waits on others.
 //!
 //! ```text
-//! ┌ Actions ───────────────────────────┐
-//! │ Time left: 4 s                     │
-//! │                                    │
-//! │ Ron (r)                            │
-//! │ Chi (c)                            │
-//! │   > chi 1: 3m4m5m                  │
-//! │     chi 2: 4m5m6m                  │
-//! │ Left/Right or c choose, Enter ...  │
-//! │ Pass (p)                           │
-//! └────────────────────────────────────┘
+//! ┌ Actions ──────────────────────────────────┐
+//! │ Time left: 4 s  Ron (r)  Chi (c)  Pass (p) │
+//! │ > chi 1: 3m 4m 5m    chi 2: 4m 5m 6m       │
+//! │ Left/Right or c choose chi, Enter confirm  │
+//! └───────────────────────────────────────────┘
 //! ```
 
 use ratatui::Frame;
@@ -20,7 +15,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 use rrmj_app::ActionMenu;
 use rrmj_ratatui_ui::atoms::tile::TileFace;
-use rrmj_ratatui_ui::molecules::tile_row;
+use rrmj_ratatui_ui::molecules::{flow, tile_row};
 use rrmj_ratatui_ui::tokens::theme::Theme;
 use rrmj_ratatui_ui::tokens::tone::Tone;
 
@@ -43,7 +38,7 @@ pub enum Choosing {
     Chi(usize),
 }
 
-/// One line of the bar.
+/// One piece of the bar.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ActionLine {
     /// An action and its key, in a tone: `Ron (r)` stands out, `Pass (p)` is calm.
@@ -75,14 +70,12 @@ pub enum ActionLine {
     Timer(String),
     /// Muted text: how to choose, or that the table waits.
     Hint(String),
-    /// An empty line.
-    Blank,
 }
 
 /// What the bar shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Props {
-    /// Its lines.
+    /// Its pieces, in order.
     pub lines: Vec<ActionLine>,
 }
 
@@ -129,7 +122,6 @@ pub fn props(
     let mut lines = Vec::new();
     if let Some(timer) = timer {
         lines.push(ActionLine::Timer(format!("Time left: {timer}")));
-        lines.push(ActionLine::Blank);
     }
     if menu.is_reaction() {
         if menu.can_ron {
@@ -215,7 +207,7 @@ pub fn waiting(keys: &Keybinds) -> String {
     )
 }
 
-/// The line `line` is drawn as.
+/// The piece `line` as it is drawn.
 pub fn line(line: &ActionLine, theme: &Theme) -> Line<'static> {
     match line {
         ActionLine::Action { label, key, tone } => Line::from(Span::styled(
@@ -227,9 +219,9 @@ pub fn line(line: &ActionLine, theme: &Theme) -> Line<'static> {
             tiles,
             selected,
         } => {
-            let mark = if *selected { "  > " } else { "    " };
+            let mark = if *selected { "> " } else { "  " };
             let prefix = Span::raw(format!("{mark}chi {number}: "));
-            tile_row::line(Some(prefix), tiles, "", theme)
+            tile_row::line(Some(prefix), tiles, theme)
         }
         ActionLine::Meld { text, selected } => {
             let (mark, style) = if *selected {
@@ -241,20 +233,36 @@ pub fn line(line: &ActionLine, theme: &Theme) -> Line<'static> {
         }
         ActionLine::Timer(text) => Line::from(Span::styled(text.clone(), theme.status_style())),
         ActionLine::Hint(text) => Line::from(Span::styled(text.clone(), theme.muted_style())),
-        ActionLine::Blank => Line::from(""),
     }
+}
+
+/// The bar's rows, `width` cells wide: the time left and the actions one after the other,
+/// then the choices, then how to choose.
+pub fn rows(props: &Props, theme: &Theme, width: usize) -> Vec<Line<'static>> {
+    let (mut actions, mut choices, mut hints) = (Vec::new(), Vec::new(), Vec::new());
+    for piece in &props.lines {
+        let group = match piece {
+            ActionLine::Timer(_) | ActionLine::Action { .. } => &mut actions,
+            ActionLine::Chi { .. } | ActionLine::Meld { .. } => &mut choices,
+            ActionLine::Hint(_) => &mut hints,
+        };
+        group.push(line(piece, theme));
+    }
+    let mut rows = flow::lines(actions, "  ", width);
+    rows.extend(flow::lines(choices, "  ", width));
+    rows.extend(hints);
+    rows
 }
 
 /// Draws the bar over `area`.
 pub fn render(props: &Props, theme: &Theme, frame: &mut Frame, area: Rect) {
-    let lines: Vec<Line> = props.lines.iter().map(|l| line(l, theme)).collect();
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_style(theme.block_style())
+        .title("Actions");
+    let rows = rows(props, theme, usize::from(block.inner(area).width));
     frame.render_widget(
-        Paragraph::new(lines).wrap(Wrap { trim: true }).block(
-            Block::default()
-                .borders(Borders::ALL)
-                .border_style(theme.block_style())
-                .title("Actions"),
-        ),
+        Paragraph::new(rows).wrap(Wrap { trim: false }).block(block),
         area,
     );
 }

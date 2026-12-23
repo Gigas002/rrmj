@@ -80,3 +80,16 @@ fn every_seat_and_the_middle_are_drawn() {
         );
     }
 }
+
+#[test]
+fn the_heights_fill_the_area_with_the_own_panel_first() {
+    for height in 0..80 {
+        let [across, middle, own] = heights(height);
+        assert_eq!(across + middle + own, height, "{height} rows");
+        assert!(own >= height.min(5), "{height} rows: own {own}");
+        for panel in [across, middle] {
+            assert!(panel == 0 || panel >= LEAST, "{height} rows: {panel}");
+        }
+    }
+    assert_eq!(heights(18), [5, 7, 6]);
+}

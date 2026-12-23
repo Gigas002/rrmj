@@ -72,14 +72,34 @@ pub fn props(view: &PlayerView, live_remaining: usize) -> Props {
     }
 }
 
-/// The panel's lines.
-pub fn lines(props: &Props, theme: &Theme) -> Vec<Line<'static>> {
-    let mut lines = vec![
-        Line::from(Span::styled(props.round.clone(), theme.title_style())),
-        Line::from(Span::styled(props.phase.clone(), theme.status_style())),
-        Line::from(""),
-        Meter::new("Wall", props.live_remaining, LIVE_WALL_AFTER_DEAL, 20).line(theme),
-    ];
+/// The wall bar's width, given room for its label and count beside it.
+fn meter_width(width: usize) -> usize {
+    width.saturating_sub("Wall  70".len()).min(20)
+}
+
+/// The panel's lines in `width` by `height` cells. Without room for all, the phase joins
+/// the round and what only decorates goes.
+pub fn lines(props: &Props, theme: &Theme, width: usize, height: usize) -> Vec<Line<'static>> {
+    let round = Span::styled(props.round.clone(), theme.title_style());
+    let phase = Span::styled(props.phase.clone(), theme.status_style());
+    let facts = 1 + usize::from(!props.dora.is_empty()) + usize::from(props.riichi_sticks > 0);
+    let roomy = height >= facts + 4;
+    let mut lines = if roomy {
+        vec![Line::from(round), Line::from(phase), Line::from("")]
+    } else if height >= facts + 2 {
+        vec![Line::from(round), Line::from(phase)]
+    } else {
+        vec![Line::from(vec![round, Span::raw(" · "), phase])]
+    };
+    lines.push(
+        Meter::new(
+            "Wall",
+            props.live_remaining,
+            LIVE_WALL_AFTER_DEAL,
+            meter_width(width),
+        )
+        .line(theme),
+    );
     if !props.dora.is_empty() {
         lines.push(Line::from(vec![
             Span::styled("Dora ", theme.dora_style()),
@@ -92,24 +112,32 @@ pub fn lines(props: &Props, theme: &Theme) -> Vec<Line<'static>> {
             theme.riichi_style(false),
         )));
     }
-    lines.push(Line::from(Span::styled(
-        "Dead wall ░░░░░░░░░░░░░░",
-        theme.muted_style(),
-    )));
+    if roomy {
+        lines.push(Line::from(Span::styled(
+            "Dead wall ░░░░░░░░░░░░░░",
+            theme.muted_style(),
+        )));
+    }
     lines
 }
 
 /// Draws the panel over `area`.
 pub fn render(props: &Props, theme: &Theme, frame: &mut Frame, area: Rect) {
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_style(theme.block_style())
+        .title("Table");
+    let inner = block.inner(area);
+    let lines = lines(
+        props,
+        theme,
+        usize::from(inner.width),
+        usize::from(inner.height),
+    );
     frame.render_widget(
-        Paragraph::new(lines(props, theme))
+        Paragraph::new(lines)
             .alignment(Alignment::Center)
-            .block(
-                Block::default()
-                    .borders(Borders::ALL)
-                    .border_style(theme.block_style())
-                    .title("Table"),
-            ),
+            .block(block),
         area,
     );
 }

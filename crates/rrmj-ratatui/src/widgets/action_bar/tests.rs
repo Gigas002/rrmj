@@ -27,22 +27,34 @@ fn a_call_lists_ron_chi_and_pass_with_their_keys() {
         labels(&props),
         [
             "Time left: 4 s",
-            "",
             "Ron (r)",
             "Chi (c)",
-            "    chi 1: 3m4m5m",
-            "  > chi 2: 4m5m6m",
+            "  chi 1: 3m 4m 5m",
+            "> chi 2: 4m 5m 6m",
             "Left/Right or c choose chi, Enter confirm, Esc cancel",
             "Pass (p)",
         ]
     );
     assert!(matches!(
-        &props.lines[2],
+        &props.lines[1],
         ActionLine::Action {
             tone: Tone::Danger,
             ..
         }
     ));
+    let rows: Vec<String> = rows(&props, &Theme::dark(), 60)
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            "Time left: 4 s  Ron (r)  Chi (c)  Pass (p)",
+            "  chi 1: 3m 4m 5m  > chi 2: 4m 5m 6m",
+            "Left/Right or c choose chi, Enter confirm, Esc cancel",
+        ],
+        "all in the bar's rows on a short terminal"
+    );
 }
 
 #[test]
