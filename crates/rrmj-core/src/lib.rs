@@ -1,4 +1,25 @@
 //! Riichi mahjong rules engine.
+//!
+//! A [`Game`] says whose decision it waits for and what they may do; applying an action
+//! returns the events it caused. One hand, every seat taking a win and otherwise the first
+//! action offered:
+//!
+//! ```
+//! use rrmj_core::{Action, Event, Game, RulesConfig};
+//!
+//! # fn main() -> Result<(), rrmj_core::Error> {
+//! let mut game = Game::new(RulesConfig::standard(), 7)?;
+//! while game.hand_index() == 0 && !game.is_ended() {
+//!     let Some(seat) = game.pending_seat() else { break };
+//!     let legal = game.pending_legal_actions();
+//!     let win = legal.iter().find(|a| matches!(a, Action::Tsumo | Action::Ron));
+//!     game.apply_action(seat, *win.unwrap_or(&legal[0]))?;
+//! }
+//! let drawn = game.events().iter().filter(|e| matches!(e, Event::Drawn { .. }));
+//! assert!(drawn.count() > 0);
+//! # Ok(())
+//! # }
+//! ```
 
 /// The engine's version, from its `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
