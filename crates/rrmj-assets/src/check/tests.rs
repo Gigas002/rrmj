@@ -73,6 +73,23 @@ fn without_english_there_is_no_game() {
 }
 
 #[test]
+fn media_and_pack_files_are_accepted_and_unknown_extensions_are_stray() {
+    let (_dir, assets) = assets(&[
+        ("locales/en/a.ftl", "ok = OK\n"),
+        ("media/tiles/1m.svg", "<svg/>"),
+        ("packs/sample/pack.toml", "name = \"sample\"\n"),
+        ("packs/sample/seats/east.png", ""),
+        ("packs/sample/models/char/char.model3.json", "{}"),
+        ("packs/sample/models/char/char.moc3", ""),
+        ("media/tiles/notes.txt", ""),
+    ]);
+    assert_eq!(
+        errors(&assets),
+        ["media/tiles/notes.txt: not an asset the game reads"]
+    );
+}
+
+#[test]
 fn the_assets_of_this_repository_are_right() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
     let reports = check(&Assets::open(&dir).unwrap()).unwrap_or_else(|errors| {

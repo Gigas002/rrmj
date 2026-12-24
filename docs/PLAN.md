@@ -34,6 +34,7 @@ Before the restructure the plan was a list of phases; it is kept whole at
 
 ```text
 rrmj-ratatui [--config PATH | --no-config] [--keybinds PATH] [--assets DIR] [--log-file PATH]   play in the terminal
+rrmj-bevy [--config PATH | --no-config] [--assets DIR] [--pack NAME|PATH] [--log-file PATH]     play in the Bevy GUI
 ```
 
 The log goes to `--log-file` (or `log_file`) only; without one there is no log. A file named by
@@ -101,6 +102,9 @@ from step R.8 on, with no exceptions; the `crates` gate keeps it so.
 | rrmj-ratatui | `ui/` | The loop (`Screen`, injected `Clock` and `Events`), `input/` (keys, keybinds) |
 | rrmj-ratatui | `screens/` | One folder per screen or overlay below: `mod.rs` + `view_model/` + `view/` |
 | rrmj-ratatui | `widgets/` | Domain-aware pieces: `key_hints`, `menu_frame`, `recording_list`, `scenario_list`, `form_dialog`, `tiles`, `playfield`, `seat_panel`, `center_panel`, `action_bar` |
+| rrmj-bevy-infra | `manifest/` `packs/` `svg/` `media/` | Media catalog over `assets/media/` + optional user packs (`pack.toml`), SVG-to-Bevy `Image` rasterization (`resvg`), PNG/font loading, per-seat avatar/portrait slot resolution |
+| rrmj-bevy-ui | `tokens/` `atoms/` `molecules/` | Traditional Riichi Parlour design system synced with Penpot (`tokens` palette/type/spacing, `atoms` buttons/badges/meters/tiles, `molecules` dialogs/forms/seat cards) |
+| rrmj-bevy | `cli/` `config/` `settings/` `logger/` `error/` `screens/` `widgets/` | Bevy GUI binary: shared `config.toml` + `bevy.toml`, Main Menu, New Game, Load Save, playable Table, Pause, Hand Result, Match Over, Settings, over `rrmj-app` unchanged |
 
 **Crate rules**: `rrmj-app` and `rrmj-ratatui-ui` join the workspace (R.4, R.8);
 `serde_json` leaves `rrmj-core` (R.4).
@@ -247,6 +251,9 @@ The frontend's `ai` changes nothing today (AUDIT.md §8).
 | `toml` | `1` | Config and keybinds | — |
 | `ratatui` | `0.30` | The terminal | `cursive`, raw `crossterm` |
 | `fluent-bundle` | `0.16` | The texts | `fluent-templates` |
+| `bevy` | `0.20` | The GUI frontend, design system, and media loader (`default-features = false`) | `iced`, `egui`, `wgpu` by hand |
+| `resvg` | `0.51` | Rasterizing SVG tile and emblem assets to Bevy `Image` at load time | pre-baked PNG files only, third-party `bevy_svg` plugins |
+| `mocari` | `0.4` | Pure-Rust Live2D Cubism (`.model3.json`/`.moc3`/`.motion3.json`/`.exp3.json`) runtime and mesh driving | proprietary Live2D Cubism Core C FFI (non-GPL, `unsafe`) |
 | `tempfile` | `3` | Tests' directories | fixed `/tmp` paths |
 
 ## Risks and unknowns
@@ -350,10 +357,103 @@ assets/cheatsheet/<language>.toml        the rules cheatsheet
 - [x] 20.7 The rules cheatsheet to `assets/cheatsheet/en.toml`.
 - [x] 20.8 From the audit (17.2): Easy builds hands; the table shows furiten.
 
+### 21. Bevy GUI vertical slice
+
+Decided by the user (2026-12-23, in the QA selector): three crates (`rrmj-bevy-ui`,
+`rrmj-bevy-infra`, `rrmj-bevy`), Traditional Riichi Parlour aesthetic prototyped in Penpot
+(`rrmj` file: `01 Tokens`, `02 Components`, `03 Menu & Dialogs`, `04 Table & Overlays`),
+SVG-first tile set (`assets/media/tiles/*.svg`), and extensible user asset packs (custom
+tiles, backgrounds, and per-seat portrait/character slots supporting PNG/SVG now and
+extensible to animated sprite sheets or Live2D rigs later).
+
+```text
+rrmj-bevy [--config PATH | --no-config] [--assets DIR] [--pack NAME|PATH] [--log-file PATH]
+assets/media/tiles/*.svg              all 34 tile faces + 3 red fives + tile back
+assets/media/seats/*.svg              default East/South/West/North seat emblems
+~/.local/share/rrmj/packs/<name>/     optional user asset packs (pack.toml + overrides)
+```
+
+- [x] 21.1 Plan, crate rules (`crates/README.md`), and decisions (`docs/DECISIONS.md`).
+- [x] 21.2 SVG tile set (all 38 tiles + back) and default seat crests under `assets/media/`,
+  recognized, validated, and shipped by `rrmj-assets`.
+- [x] 21.3 `rrmj-bevy-infra`: media & pack catalog (`pack.toml` discovery and override
+  resolution for tiles, portraits/avatars, backgrounds, fonts), SVG rasterizer (`resvg`)
+  and PNG loader into Bevy `Image` handles; headless unit tests.
+- [x] 21.4 `rrmj-bevy-ui`: Traditional Riichi Parlour design system (`tokens/`, `atoms/`,
+  `molecules/`) synced with Penpot; headless Bevy `MinimalPlugins` tests.
+- [x] 21.5 `rrmj-bevy` foundation: CLI, shared `config.toml` + `bevy.toml` settings,
+  logging, assets/pack setup, Main Menu, New Game Setup, Load Save, and Settings screens
+  (each `mod.rs` + `view_model/` + `view/`) + standalone menu preview example.
+- [x] 21.6 `rrmj-bevy` playable Table screen and widgets: 4 seats with optional custom
+  avatar/portrait slots, rivers, center compass (round, honba, riichi sticks, wall meter,
+  dora indicators), human hand with drawn-tile separation & click/keyboard selection,
+  action bar (discards, riichi, chi/pon/kan, ron/tsumo, pass, timers, furiten badge), and
+  Overlays (Pause + Save, Hand Result, Match Over).
+- [x] 21.7 Headless Bevy gameplay tests + `scripts/verify_gui.py` (isolated headless
+  Sway/Xwayland screenshot verification) + manual screenshot inspection.
+- [x] 21.8 Docs pass (`README.md`, crate READMEs, asset pack guide) and full gates.
+
+### 22. Live2D character models, rendering, reactions & custom packs
+
+Decided by the user (2026-12-23, in the QA selector): pure-Rust Live2D Cubism runtime
+(`mocari` 0.4, MIT) in `rrmj-bevy-infra`, dedicated ~96×112 Live2D character stage beside
+each seat + animated speech bubbles (`Pon!`, `Chi!`, `Kan!`, `Riichi!`, `Ron!`, `Tsumo!`)
+with procedural Cubism parameter animations (breathing, eye blinking, head nod/bounce,
+lip-sync mouth movement) plus custom `.motion3.json`/`.exp3.json` and phrase overrides in
+`pack.toml`. Demo Cubism models stay external/gitignored to keep the repository strictly
+GPL/MIT-clean; a `uv`-based helper script packages models generated via
+`shino369/live2d-from-image` into ready-to-use `rrmj` asset packs.
+
+- [x] 22.1 Plan, crate rules (`mocari` restricted to `rrmj-bevy-infra`), and decisions.
+- [x] 22.2 `uv` helper script (`scripts/live2d_pack.py`) to run/package models from
+  `shino369/live2d-from-image` (or any `.model3.json` folder) into a valid `rrmj` asset
+  pack, plus `.gitignore` for local demo packs under `assets/packs/local-*`.
+- [x] 22.3 `rrmj-bevy-infra::live2d`: load standard Cubism `.model3.json` + `.moc3` +
+  textures + `.motion3.json` + `.exp3.json` via `mocari`, drive idle breathing/blinking
+  and mahjong reaction animations (Pon, Chi, Kan, Riichi, Ron, Tsumo, Draw, Discard), and
+  rasterize deformed art meshes (sorted draw order, multiply/additive blends, clipping
+  masks) into Bevy `Image` handles; extend `pack.toml` `[characters.<id>]` with per-call
+  motions, expressions, and custom phrases.
+- [x] 22.4 `rrmj-bevy-ui`: dedicated `CharacterStage` (~96×112 framed portrait window) and
+  `SpeechBubble` atoms/molecules synced with Penpot; headless Bevy tests.
+- [x] 22.5 `rrmj-bevy`: per-seat Live2D instances on the Table and Main Menu host stage,
+  event-driven callout triggers (`Event::Called`, `Event::RiichiDeclared`, `Event::Won`,
+  `Event::Kakan`), speech bubble lifetimes, and per-frame Live2D texture updates.
+- [x] 22.6 Real Cubism `.moc3` live screenshot verification via `scripts/verify_gui.py`
+  (showing rendered Live2D character stages + active callout bubble), stress tests, docs,
+  and full quality gates.
+
+### 23. Larger Live2D stages, full-screen arcade callout cut-ins & unique animations
+
+Decided by the user (2026-12-24, in the QA selector, on `feat/bevy`): enlarge per-seat
+Live2D character stages (`~144×180` Human/Left/Right, `~116×140` Across at `224×280`
+raster) to use the `1280×720` felt cleanly; ship pure-vector brush-calligraphy SVG callout
+wordmarks (`assets/media/callouts/*.svg`, keeping git binary-free while allowing pack
+display font & callout overrides); play a unique full-screen arcade cut-in overlay for each
+of `CHI!`, `PON!`, `KAN!`, `RIICHI!`, `RON!`, `TSUMO!` with a zoomed-in live character
+portrait; and replace repetitive looping idle motions with organic gaze/breathing plus
+distinct per-reaction Live2D choreography.
+
+- [x] 23.1 Record decisions in `docs/DECISIONS.md` and plan Milestone 23 in `docs/PLAN.md`.
+- [x] 23.2 Hand-crafted pure-vector SVG calligraphy callout banners (`chi`, `pon`, `kan`,
+  `riichi`, `ron`, `tsumo`) in `assets/media/callouts/`, visually verified and checked by
+  `rrmj-assets`.
+- [x] 23.3 Upgrade `rrmj-bevy-infra` and `scripts/live2d_pack.py`: higher-res `224×280`
+  portraits, organic non-repeating `LookAt` + idle drift, distinct per-reaction Cubism
+  choreography, distinct sample motions, callout SVG catalog/loading, and optional pack
+  `display_font`.
+- [x] 23.4 Add `CalloutCutin` full-screen overlay molecule (`CutinKind` animations &
+  palettes) and enlarged stage metrics to `rrmj-bevy-ui` with headless tests.
+- [x] 23.5 Wire enlarged seat stages, 60 FPS full-screen cut-in overlays (with deferred
+  `HandResult` on `Ron`/`Tsumo` and click/key skip), and pack `display_font` into
+  `rrmj-bevy`.
+- [x] 23.6 Live headless screenshot verification of enlarged portraits and full-screen
+  cut-ins, docs, changelog, stress tests, and full quality gates.
+
 ### 19. After the release
 
-- [ ] 19.1 The GUI: `rrmj-bevy-ui` and `rrmj-bevy`, on `rrmj-app` unchanged (crates join
-  crates/README.md first).
+- [ ] 19.1 Bevy secondary screens: Replays, Scenarios, Recommendations, Scores overlay,
+  Rules cheatsheet, Help, audio (`rodio`/Bevy audio), and animated/Live2D character rigs.
 - [ ] 19.2 Online (`rrmj-net`): a wire format of actions and events, a remote agent.
 - [ ] 19.3 More rulesets: a new `rules/<name>/` profile with fixtures and a picker.
 - [ ] 19.4 A stronger AI (expectimax, a network).
@@ -369,6 +469,9 @@ assets/cheatsheet/<language>.toml        the rules cheatsheet
 | --------- | --------------- | ----------------------------- |
 | R | Every screen of the sketches above in a pseudo-terminal (`script -qfec rrmj-ratatui /dev/null`) with `HOME` in a scratch dir: a new match to its first hand result, save and load, a scenario, a replay, settings written back; `rrmj-ratatui < /dev/null` exits 2 | A CPU-only match from deal to end, before and after the restructure: unchanged within noise |
 | 17 | AUDIT.md §1 | AUDIT.md §3 |
+| 21 | `scripts/verify_gui.py` on an isolated headless Sway/Xwayland session (`rrmj-bevy --no-config --assets assets`): inspected live PNG screenshots of Main Menu, New Game Setup, playable Table, post-discard drawn-tile separation, Pause, and shared save creation | — |
+| 22 | `scripts/verify_gui.py --pack <hiyori-pack>` and default SVG mode on isolated headless Sway/Xwayland: inspected live PNG screenshots showing animated Cubism Live2D `Hiyori` on Main Menu host showcase and all 4 Table seats (independent per-seat blinking, clean masks/framing, zero overlap) | — |
+| 23 | Live headless Sway/Xwayland screenshots (`scripts/verify_gui.py --pack <hiyori-pack>` + `ron_on_discard.json` Ron scenario): inspected enlarged `152×188` / `144×180` / `116×140` Live2D stages and mid-animation full-screen `RON!` arcade cut-in with zoomed Live2D character, SVG starburst wordmark, and deferred `Hand won` modal | — |
 
 ## Progress
 
@@ -443,3 +546,22 @@ assets/cheatsheet/<language>.toml        the rules cheatsheet
   (exit 0, the terminal restored). What it found predates the restructure and is in
   AUDIT.md: the own hand cut off on short terminals, a clipped result popup (§7.1), the
   new-game dialog's Enter (§7.6), seat numbering and the "Normal" label (§7.10).
+- [x] 21.1–21.8 Bevy GUI vertical slice: Penpot prototype (`rrmj` file: tokens, components,
+  menu/dialogs, table/overlays), 38 pure-vector SVG tiles + 4 seat emblems in
+  `assets/media/` checked/shipped by `rrmj-assets`, `rrmj-bevy-infra` (resvg SVG rasterizer,
+  PNG loader, `pack.toml` asset packs with per-seat portrait slots), `rrmj-bevy-ui`
+  (Traditional Riichi Parlour design system), `rrmj-bevy` (Main Menu, New Game, Load Save,
+  Settings, playable Table, Pause/Save, Hand Result, Match Over, preview example), CLI
+  integration tests, and `scripts/verify_gui.py` screenshot verification.
+- [x] 22.1–22.6 Live2D Cubism character support: Penpot Live2D Table board, `uv` pack helper
+  (`scripts/live2d_pack.py` for `shino369/live2d-from-image`, `.model3.json` packaging, and
+  sample fetch), pure-Rust `mocari` runtime + bounded loader + procedural reactions + CPU
+  mask/blend rasterizer in `rrmj-bevy-infra::live2d`, `CharacterStage` & `SpeechBubble` in
+  `rrmj-bevy-ui`, per-seat animated Live2D & callout bubbles (`Pon!`, `Chi!`, `Kan!`,
+  `Riichi!`, `Ron!`, `Tsumo!`) in `rrmj-bevy`, and live Cubism screenshot verification.
+- [x] 23.1–23.6 Enlarged Live2D stages (`152×188` Human, `144×180` Left/Right, `116×140`
+  Across at `224×280` raster), 6 pure-vector SVG calligraphy callout banners in
+  `assets/media/callouts/`, full-screen unique arcade cut-in overlays (`CalloutCutin`) with
+  zoomed Live2D close-up and deferred `HandResult` on `Ron`/`Tsumo`, non-repeating organic
+  idle gaze/breathing + distinct per-reaction Cubism choreography, optional pack
+  `display_font`, and live `RON!` cut-in screenshot verification.

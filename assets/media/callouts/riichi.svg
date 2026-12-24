@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 220" width="900" height="220">
+  <defs>
+    <linearGradient id="txtGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF7DC"/>
+      <stop offset="52%" stop-color="#FFCC5C"/>
+      <stop offset="100%" stop-color="#D94436"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+    <clipPath id="bannerClip">
+      <rect x="0" y="0" width="900" height="220"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#bannerClip)">
+    
+    <polygon points="0,18 900,10 900,204 0,196" fill="#44100D" opacity="0.84"/>
+    <polygon points="0,34 900,24 900,32 0,42" fill="#E5B85C" opacity="0.92"/>
+    <polygon points="0,184 900,174 900,182 0,192" fill="#E5B85C" opacity="0.92"/>
+    <polygon points="48,148 168,98 152,116 268,62 192,124 206,108 86,162" fill="#FFD977" opacity="0.72"/>
+    <polygon points="852,72 732,122 748,104 632,158 708,96 694,112 814,58" fill="#FFD977" opacity="0.72"/>
+    
+
+    <!-- Deep 3D impact drop shadow -->
+    <g transform="translate(8,10)" fill="#140202" stroke="#140202" stroke-width="18" stroke-linejoin="round" opacity="0.88">
+      <g transform="translate(214.2,49.2) skewX(-13.0) scale(0.880)">
+      <path d="M 4 4 L 56 4 C 81 4 93 16 93 37 C 93 52 85 64 70 69 L 96 116 L 68 116 L 45 73 L 29 73 L 29 116 L 4 116 Z M 29 24 L 29 53 L 52 53 C 63 53 68 47 68 38 C 68 29 63 24 52 24 Z" transform="translate(0.0,0)"/>
+      <path d="M 4 4 L 42 4 L 40 22 L 33 22 L 32 98 L 40 98 L 38 116 L 2 116 L 4 98 L 11 98 L 12 22 L 4 22 Z" transform="translate(106.0,0)"/>
+      <path d="M 4 4 L 42 4 L 40 22 L 33 22 L 32 98 L 40 98 L 38 116 L 2 116 L 4 98 L 11 98 L 12 22 L 4 22 Z" transform="translate(162.0,0)"/>
+      <path d="M 86 14 L 82 36 C 68 25 56 22 44 24 C 29 27 23 41 23 60 C 23 80 30 94 46 96 C 59 98 71 93 84 82 L 88 104 C 72 115 56 119 40 118 C 14 116 0 94 0 60 C 0 26 16 4 44 2 C 60 1 75 5 86 14 Z" transform="translate(218.0,0)"/>
+      <path d="M 4 4 L 30 4 L 28 48 L 68 48 L 66 4 L 92 4 L 90 116 L 64 116 L 66 68 L 26 68 L 28 116 L 2 116 Z" transform="translate(320.0,0)"/>
+      <path d="M 4 4 L 42 4 L 40 22 L 33 22 L 32 98 L 40 98 L 38 116 L 2 116 L 4 98 L 11 98 L 12 22 L 4 22 Z" transform="translate(426.0,0)"/>
+      <path d="M 8 2 L 34 2 L 29 80 L 13 80 Z" transform="translate(482.0,0)"/>
+      <path d="M 10 92 L 32 92 L 32 116 L 10 116 Z" transform="translate(482.0,0)"/>
+    </g>
+    </g>
+
+    <!-- Outer lacquer / metallic stroke -->
+    <g fill="none" stroke="#260605" stroke-width="16" stroke-linejoin="round">
+      <g transform="translate(214.2,49.2) skewX(-13.0) scale(0.880)">
+      <path d="M 4 4 L 56 4 C 81 4 93 16 93 37 C 93 52 85 64 70 69 L 96 116 L 68 116 L 45 73 L 29 73 L 29 116 L 4 116 Z M 29 24 L 29 53 L 52 53 C 63 53 68 47 68 38 C 68 29 63 24 52 24 Z" transform="translate(0.0,0)"/>
+      <path d="M 4 4 L 42 4 L 40 22 L 33 22 L 32 98 L 40 98 L 38 116 L 2 116 L 4 98 L 11 98 L 12 22 L 4 22 Z" transform="translate(106.0,0)"/>
+      <path d="M 4 4 L 42 4 L 40 22 L 33 22 L 32 98 L 40 98 L 38 116 L 2 116 L 4 98 L 11 98 L 12 22 L 4 22 Z" transform="translate(162.0,0)"/>
+      <path d="M 86 14 L 82 36 C 68 25 56 22 44 24 C 29 27 23 41 23 60 C 23 80 30 94 46 96 C 59 98 71 93 84 82 L 88 104 C 72 115 56 119 40 118 C 14 116 0 94 0 60 C 0 26 16 4 44 2 C 60 1 75 5 86 14 Z" transform="translate(218.0,0)"/>
+      <path d="M 4 4 L 30 4 L 28 48 L 68 48 L 66 4 L 92 4 L 90 116 L 64 116 L 66 68 L 26 68 L 28 116 L 2 116 Z" transform="translate(320.0,0)"/>
+      <path d="M 4 4 L 42 4 L 40 22 L 33 22 L 32 98 L 40 98 L 38 116 L 2 116 L 4 98 L 11 98 L 12 22 L 4 22 Z" transform="translate(426.0,0)"/>
+      <path d="M 8 2 L 34 2 L 29 80 L 13 80 Z" transform="translate(482.0,0)"/>
+      <path d="M 10 92 L 32 92 L 32 116 L 10 116 Z" transform="translate(482.0,0)"/>
+    </g>
+    </g>
+
+    <!-- Inner bright rim stroke -->
+    <g fill="none" stroke="#FFF3C8" stroke-width="6" stroke-linejoin="round">
+      <g transform="translate(214.2,49.2) skewX(-13.0) scale(0.880)">
+      <path d="M 4 4 L 56 4 C 81 4 93 16 93 37 C 93 52 85 64 70 69 L 96 116 L 68 116 L 45 73 L 29 73 L 29 116 L 4 116 Z M 29 24 L 29 53 L 52 53 C 63 53 68 47 68 38 C 68 29 63 24 52 24 Z" transform="translate(0.0,0)"/>
+      <path d="M 4 4 L 42 4 L 40 22 L 33 22 L 32 98 L 40 98 L 38 116 L 2 116 L 4 98 L 11 98 L 12 22 L 4 22 Z" transform="translate(106.0,0)"/>
+      <path d="M 4 4 L 42 4 L 40 22 L 33 22 L 32 98 L 40 98 L 38 116 L 2 116 L 4 98 L 11 98 L 12 22 L 4 22 Z" transform="translate(162.0,0)"/>
+      <path d="M 86 14 L 82 36 C 68 25 56 22 44 24 C 29 27 23 41 23 60 C 23 80 30 94 46 96 C 59 98 71 93 84 82 L 88 104 C 72 115 56 119 40 118 C 14 116 0 94 0 60 C 0 26 16 4 44 2 C 60 1 75 5 86 14 Z" transform="translate(218.0,0)"/>
+      <path d="M 4 4 L 30 4 L 28 48 L 68 48 L 66 4 L 92 4 L 90 116 L 64 116 L 66 68 L 26 68 L 28 116 L 2 116 Z" transform="translate(320.0,0)"/>
+      <path d="M 4 4 L 42 4 L 40 22 L 33 22 L 32 98 L 40 98 L 38 116 L 2 116 L 4 98 L 11 98 L 12 22 L 4 22 Z" transform="translate(426.0,0)"/>
+      <path d="M 8 2 L 34 2 L 29 80 L 13 80 Z" transform="translate(482.0,0)"/>
+      <path d="M 10 92 L 32 92 L 32 116 L 10 116 Z" transform="translate(482.0,0)"/>
+    </g>
+    </g>
+
+    <!-- Main calligraphic gradient fill -->
+    <g fill="url(#txtGrad)" fill-rule="evenodd">
+      <g transform="translate(214.2,49.2) skewX(-13.0) scale(0.880)">
+      <path d="M 4 4 L 56 4 C 81 4 93 16 93 37 C 93 52 85 64 70 69 L 96 116 L 68 116 L 45 73 L 29 73 L 29 116 L 4 116 Z M 29 24 L 29 53 L 52 53 C 63 53 68 47 68 38 C 68 29 63 24 52 24 Z" transform="translate(0.0,0)"/>
+      <path d="M 4 4 L 42 4 L 40 22 L 33 22 L 32 98 L 40 98 L 38 116 L 2 116 L 4 98 L 11 98 L 12 22 L 4 22 Z" transform="translate(106.0,0)"/>
+      <path d="M 4 4 L 42 4 L 40 22 L 33 22 L 32 98 L 40 98 L 38 116 L 2 116 L 4 98 L 11 98 L 12 22 L 4 22 Z" transform="translate(162.0,0)"/>
+      <path d="M 86 14 L 82 36 C 68 25 56 22 44 24 C 29 27 23 41 23 60 C 23 80 30 94 46 96 C 59 98 71 93 84 82 L 88 104 C 72 115 56 119 40 118 C 14 116 0 94 0 60 C 0 26 16 4 44 2 C 60 1 75 5 86 14 Z" transform="translate(218.0,0)"/>
+      <path d="M 4 4 L 30 4 L 28 48 L 68 48 L 66 4 L 92 4 L 90 116 L 64 116 L 66 68 L 26 68 L 28 116 L 2 116 Z" transform="translate(320.0,0)"/>
+      <path d="M 4 4 L 42 4 L 40 22 L 33 22 L 32 98 L 40 98 L 38 116 L 2 116 L 4 98 L 11 98 L 12 22 L 4 22 Z" transform="translate(426.0,0)"/>
+      <path d="M 8 2 L 34 2 L 29 80 L 13 80 Z" transform="translate(482.0,0)"/>
+      <path d="M 10 92 L 32 92 L 32 116 L 10 116 Z" transform="translate(482.0,0)"/>
+    </g>
+    </g>
+
+    <!-- Diagonal specular gleam -->
+    <g fill="url(#sheen)" fill-rule="evenodd">
+      <g transform="translate(214.2,49.2) skewX(-13.0) scale(0.880)">
+      <path d="M 4 4 L 56 4 C 81 4 93 16 93 37 C 93 52 85 64 70 69 L 96 116 L 68 116 L 45 73 L 29 73 L 29 116 L 4 116 Z M 29 24 L 29 53 L 52 53 C 63 53 68 47 68 38 C 68 29 63 24 52 24 Z" transform="translate(0.0,0)"/>
+      <path d="M 4 4 L 42 4 L 40 22 L 33 22 L 32 98 L 40 98 L 38 116 L 2 116 L 4 98 L 11 98 L 12 22 L 4 22 Z" transform="translate(106.0,0)"/>
+      <path d="M 4 4 L 42 4 L 40 22 L 33 22 L 32 98 L 40 98 L 38 116 L 2 116 L 4 98 L 11 98 L 12 22 L 4 22 Z" transform="translate(162.0,0)"/>
+      <path d="M 86 14 L 82 36 C 68 25 56 22 44 24 C 29 27 23 41 23 60 C 23 80 30 94 46 96 C 59 98 71 93 84 82 L 88 104 C 72 115 56 119 40 118 C 14 116 0 94 0 60 C 0 26 16 4 44 2 C 60 1 75 5 86 14 Z" transform="translate(218.0,0)"/>
+      <path d="M 4 4 L 30 4 L 28 48 L 68 48 L 66 4 L 92 4 L 90 116 L 64 116 L 66 68 L 26 68 L 28 116 L 2 116 Z" transform="translate(320.0,0)"/>
+      <path d="M 4 4 L 42 4 L 40 22 L 33 22 L 32 98 L 40 98 L 38 116 L 2 116 L 4 98 L 11 98 L 12 22 L 4 22 Z" transform="translate(426.0,0)"/>
+      <path d="M 8 2 L 34 2 L 29 80 L 13 80 Z" transform="translate(482.0,0)"/>
+      <path d="M 10 92 L 32 92 L 32 116 L 10 116 Z" transform="translate(482.0,0)"/>
+    </g>
+    </g>
+
+    
+    <!-- 1000-point Riichi Tenbou stick beneath wordmark -->
+    <rect x="330" y="182" width="240" height="22" rx="11" fill="#F6F1E3" stroke="#5C4735" stroke-width="3"/>
+    <circle cx="450" cy="193" r="6.5" fill="#D94436"/>
+    <polygon points="118.0,62.0 99.7,65.7 96.0,84.0 92.3,65.7 74.0,62.0 92.3,58.3 96.0,40.0 99.7,58.3" fill="#FFE17D" opacity="0.95"/>
+    <polygon points="828.0,152.0 809.7,155.7 806.0,174.0 802.3,155.7 784.0,152.0 802.3,148.3 806.0,130.0 809.7,148.3" fill="#FFE17D" opacity="0.95"/>
+    
+
+    <!-- Decorative hanko diamond accent -->
+    <polygon points="846,110 864,92 882,110 864,128" fill="#D94436" stroke="#F6F1E3" stroke-width="2.5" opacity="0.92"/>
+    <polygon points="18,110 36,92 54,110 36,128" fill="#D94436" stroke="#F6F1E3" stroke-width="2.5" opacity="0.92"/>
+  </g>
+</svg>

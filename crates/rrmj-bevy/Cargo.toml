@@ -1,0 +1,52 @@
+[package]
+name = "rrmj-bevy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Riichi mahjong in a Bevy GUI"
+keywords.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "rrmj-bevy"
+path = "src/main.rs"
+
+[[example]]
+name = "preview"
+path = "examples/preview.rs"
+
+[dependencies]
+bevy = { workspace = true, features = [
+    "async_executor",
+    "keyboard",
+    "mouse",
+    "bevy_winit",
+    "bevy_state",
+    "x11",
+    "wayland",
+    "bevy_ui_render",
+    "bevy_ui_widgets",
+    "ui_picking",
+    "png",
+    "default_font",
+] }
+clap.workspace = true
+rrmj-app.workspace = true
+rrmj-assets.workspace = true
+rrmj-bevy-infra.workspace = true
+rrmj-bevy-ui.workspace = true
+rrmj-core = { workspace = true, features = ["ai", "serde"] }
+rrmj-i18n.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+rrmj-i18n = { workspace = true, features = ["repo-texts"] }
+tempfile.workspace = true
+
+[lints]
+workspace = true

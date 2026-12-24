@@ -7,6 +7,8 @@ release ships both.
 ```text
 assets/locales/<language>/*.ftl     the texts (Fluent; read by rrmj-i18n)
 assets/cheatsheet/<language>.toml   the rules cheatsheet
+assets/media/...                    GUI media (SVG tiles, seat emblems, fonts)
+assets/packs/<name>/...             optional GUI asset packs
 ```
 
 - [`assets`](src/assets/mod.rs): `Assets`, the folder a player names or the one beside the

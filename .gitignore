@@ -4,6 +4,7 @@
 # Project specific files
 build/
 .cache
+assets/packs/local-*/
 
 # Rust (workspace)
 /target

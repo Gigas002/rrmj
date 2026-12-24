@@ -1,0 +1,15 @@
+[package]
+name = "rrmj-bevy-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Traditional Riichi Parlour Bevy design system for rrmj: tokens, atoms, molecules"
+keywords.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bevy = { workspace = true, features = ["bevy_ui_widgets", "ui_picking"] }
+
+[lints]
+workspace = true

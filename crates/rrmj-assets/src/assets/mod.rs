@@ -151,6 +151,40 @@ impl Assets {
         };
         cheatsheet::parse(&path, &read(&path)?)
     }
+
+    /// Recognized media and pack files under `media/` and `packs/`, if present.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Read`] when a directory can't be listed.
+    pub(crate) fn media_files(&self) -> Result<Vec<PathBuf>, Error> {
+        let mut found = Vec::new();
+        for folder in ["media", "packs"] {
+            let dir = self.dir.join(folder);
+            if dir.is_dir() && !dir.is_symlink() {
+                collect_media(&dir, &mut found)?;
+            }
+        }
+        Ok(found)
+    }
+}
+
+/// Extensions the GUI media and asset-pack loaders read.
+const MEDIA_EXTENSIONS: &[&str] = &["svg", "png", "ogg", "ttf", "otf", "toml", "moc3", "json"];
+
+fn collect_media(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), Error> {
+    for path in list(dir)? {
+        if path.is_dir() && !path.is_symlink() {
+            collect_media(&path, out)?;
+        } else if path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| MEDIA_EXTENSIONS.contains(&ext))
+        {
+            out.push(path);
+        }
+    }
+    Ok(())
 }
 
 /// What is in the folder `dir`, by name.

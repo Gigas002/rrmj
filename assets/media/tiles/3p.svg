@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140">
+  <rect x="2" y="2" width="96" height="136" rx="11" fill="#DDD2B8" stroke="#C2B497" stroke-width="1.8"/>
+  <rect x="4" y="4" width="92" height="124" rx="9" fill="#F6F1E3"/>
+  <rect x="7" y="7" width="86" height="18" rx="6" fill="#FFFDF7" opacity="0.65"/>
+  
+  <g transform="translate(28,30)">
+    <circle r="14" fill="#1F4A7A"/>
+    <circle r="9.24" fill="none" stroke="#F6F1E3" stroke-width="1.96"/>
+    <circle r="3.64" fill="#F6F1E3"/>
+    <circle r="1.54" fill="#1F4A7A"/>
+  </g>
+  <g transform="translate(50,66)">
+    <circle r="14" fill="#D94436"/>
+    <circle r="9.24" fill="none" stroke="#F6F1E3" stroke-width="1.96"/>
+    <circle r="3.64" fill="#F6F1E3"/>
+    <circle r="1.54" fill="#D94436"/>
+  </g>
+  <g transform="translate(72,102)">
+    <circle r="14" fill="#1F6E43"/>
+    <circle r="9.24" fill="none" stroke="#F6F1E3" stroke-width="1.96"/>
+    <circle r="3.64" fill="#F6F1E3"/>
+    <circle r="1.54" fill="#1F6E43"/>
+  </g>
+</svg>

@@ -470,3 +470,121 @@ opponent. **Measured** over 240 matches each, against three Mediums: 7.0 % of ha
 first places at three in ten; 15.2 % at one, 10.2 % at two, 3.8 % at four. One Medium against
 three such Easies still comes first in 182 of 240. **Alternatives**: more careless (idle
 again), less (close to Medium).
+
+## 2026-12-23 Three-crate Bevy layout (`rrmj-bevy-ui`, `rrmj-bevy-infra`, `rrmj-bevy`)
+
+**Decision** (the user, in the QA selector): the Bevy GUI is three workspace crates:
+`rrmj-bevy-ui` (the pure Bevy design system: tokens, atoms, molecules; zero domain logic),
+`rrmj-bevy-infra` (Bevy media IO, SVG rasterization, and user asset-pack overlay resolution),
+and `rrmj-bevy` (the binary frontend: CLI, shared config, screens as state + view model +
+view, domain widgets, wired to `rrmj-app` unchanged). **Why**: keeps pure widgets decoupled
+from media/pack loading and keeps all headless crates (`rrmj-core`, `rrmj-app`, `rrmj-i18n`,
+`rrmj-assets`, `rrmj-ratatui-ui`, `rrmj-ratatui`) completely free of Bevy. **Alternatives**:
+two crates (`rrmj-bevy-ui` + `rrmj-bevy`), which mixes media IO and pack resolution into
+either the binary or the design system. **Cost**: one extra crate manifest in the workspace.
+
+## 2026-12-23 `bevy` 0.20 with `default-features = false`
+
+**Decision**: `bevy = "0.20"` in `[workspace.dependencies]` with `default-features = false`
+and `features = ["std"]`; each Bevy crate enables only the features it uses (`bevy_ui_widgets`,
+`ui_picking` in `rrmj-bevy-ui`; `bevy_image`, `bevy_asset`, `bevy_text`, `png` in
+`rrmj-bevy-infra`; `async_executor`, `keyboard`, `mouse`, `bevy_winit`, `bevy_state`, `x11`,
+`wayland`, `bevy_ui_render`, `png`, `default_font` in `rrmj-bevy`). **Why**: latest stable
+major release, avoids pulling 3D PBR/audio/networking crates we do not need, and lets unit
+tests run headlessly with `MinimalPlugins`. **Alternatives**: `bevy` default features (much
+heavier compile time and binary size); `iced` or `egui` (less suited to animated tabletop
+layout and future character/Live2D rendering). **Cost**: substantial initial build time for
+the Bevy crates; zero impact on headless crates.
+
+## 2026-12-23 SVG-first tiles and vector emblems rasterized via `resvg` 0.51
+
+**Decision** (the user, in the QA selector): the shipped mahjong tiles (all 34 faces, 3 red
+fives, and the tile back) and default seat wind emblems are vector `.svg` files under
+`assets/media/` built from pure geometric SVG paths (no external font dependency).
+`rrmj-bevy-infra` rasterizes `.svg` assets to RGBA8 Bevy `Image` handles at load time using
+`resvg = "0.51"` (Apache-2.0 OR MIT, latest stable release Dec 2026), while also supporting
+`.png` images for user-provided artwork. **Why**: SVGs stay small, crisp at any HiDPI scale,
+git-friendly, and trivial for modders to edit, while `resvg` decouples SVG support from
+Bevy-version-specific third-party plugins. **Alternatives**: pre-rendered PNG files only (larger
+binary assets in git, fixed resolution); third-party `bevy_svg` plugins (often lag behind
+new Bevy majors). **Cost**: `resvg` and `tiny-skia` in `rrmj-bevy-infra` only (restricted
+in `crates/README.md`).
+
+## 2026-12-23 External asset packs and per-seat character portrait slots
+
+**Decision** (the user, in the QA selector): every seat nameplate includes a dedicated
+portrait/avatar slot (defaulting to the East/South/West/North crest SVG), and
+`rrmj-bevy-infra` supports external asset packs (`--pack NAME|PATH` or `pack` in `bevy.toml`,
+discovered under `assets/packs/` and `~/.local/share/rrmj/packs/`). A pack's `pack.toml`
+declares metadata and optional overrides for tiles, table backgrounds, fonts, and per-seat
+portraits (`seat_0`..`seat_3` or `human`/`cpu_1`..`cpu_3`, PNG or SVG), with a reserved
+`[characters]` section designed to accommodate future animated sprite sheets or Live2D rigs
+without breaking the core or UI architecture. **Why**: lets players drop in custom themes
+and character art (such as anime portraits) without touching Rust code, matching the
+external-assets principle. **Alternatives**: hard-coded built-in assets (not moddable).
+
+## 2026-12-23 Traditional Riichi Parlour design system synced with Penpot
+
+**Decision** (the user, in the QA selector): the GUI visual language is Traditional Riichi
+Parlour (deep baize felt `#0D3B2E`, walnut/lacquer panels `#1B1410`, brass trim `#5C4735`,
+ivory tiles `#F6F1E3`, antique gold `#E5B85C`, vermilion `#D94436`, jade `#4EA885`),
+prototyped in Penpot (`rrmj` file) and mirrored 1:1 in `rrmj-bevy-ui::tokens`. **Why**:
+gives authentic riichi table contrast and a single visual spec for atoms, molecules, and
+screens. **Alternatives**: dark minimal slate or bright washi themes (can be added later as
+additional palettes or asset packs).
+
+## 2026-12-23 Allow `MIT-0` in `deny.toml`
+
+**Decision**: allow the OSI-approved `MIT-0` (MIT No Attribution) license in `deny.toml`.
+**Why**: Bevy 0.20's shader/GPU buffer layout dependency `encase` is licensed under `MIT-0`,
+which is strictly more permissive than `MIT` and compatible with `GPL-3.0-only`.
+**Alternatives**: none without dropping `bevy`.
+
+## 2026-12-23 Pure-Rust Live2D Cubism support via `mocari` 0.4
+
+**Decision** (the user, in the QA selector): load and animate standard Live2D Cubism
+3/4/5 models (`.model3.json`, `.moc3`, `.motion3.json`, `.exp3.json`, PNG textures) in
+`rrmj-bevy-infra` using `mocari = "0.4"` (MIT license, released Nov 2026, pure Rust),
+rendering each active character into a per-seat Bevy `Image` portrait with clipping masks
+and blend modes, driven by procedural Cubism parameter animations (breathing, blinking,
+head nod/bounce, lip-sync) plus optional custom `.motion3.json`/`.exp3.json` files and
+localized/custom call phrases in `pack.toml`. **Why**: 100% open-source GPL-3.0-compatible,
+zero proprietary Cubism Core binaries to distribute, no `unsafe` FFI (keeps
+`unsafe_code = "forbid"`), and loads models exported by `shino369/live2d-from-image`,
+VTube Studio, and Live2D Cubism Editor directly. **Alternatives**: official
+`live2d-cubism-core-sys` C FFI (proprietary SDK cannot be bundled in GPL-3.0, requires
+manual EULA download per user and `unsafe` FFI). **Cost**: `mocari` is an independent
+0.4.x runtime; restricted strictly to `rrmj-bevy-infra` in `crates/README.md`.
+
+## 2026-12-23 External/gitignored Live2D demo models and `uv` pack helper
+
+**Decision** (the user, in the QA selector): third-party Live2D demo characters (whose
+artwork is not licensed under GPL-3.0/MIT) are never committed to the repository; local
+demo packs under `assets/packs/local-*` are gitignored (and skipped by `rrmj-assets check`
+when ignored or placed in `~/.local/share/rrmj/packs/`), and `scripts/live2d_pack.py`
+provides a `uv`-compatible helper to package models produced by
+`shino369/live2d-from-image` (or any `.model3.json` directory) into a ready-to-use `rrmj`
+asset pack. **Why**: keeps repository licensing clean while letting players drop any
+Live2D model into `~/.local/share/rrmj/packs/` or pass `--pack PATH`.
+
+## 2026-12-24 Larger Live2D stages, full-screen arcade cut-ins, and pure-vector SVG callout banners
+
+**Decision** (the user, in the QA selector, staying on `feat/bevy`):
+1. Enlarge per-seat Live2D character stages to `~144×180` (Human & Left/Right) and
+   `~116×140` (Across) at `224×280` internal raster resolution, placing the human character
+   stage on the bottom-left alongside the river, action bar, and 14-tile hand so the
+   `1280×720` tabletop makes full use of screen space.
+2. Ship pure-vector brush-calligraphy SVG callout banners under `assets/media/callouts/`
+   (`chi.svg`, `pon.svg`, `kan.svg`, `riichi.svg`, `ron.svg`, `tsumo.svg`) with zero binary
+   font files in git (binary packs/fonts stay external or in GitHub Release archives, with
+   optional `table.display_font` and `callouts/<key>.{png,svg}` overrides in `pack.toml`).
+3. Play a unique full-screen arcade/anime cut-in overlay (`GlobalZIndex(20)`, non-blocking,
+   skippable, calm fade under `reduced_motion`) with a zoomed-in live character portrait
+   and distinct animation choreography/motifs for each call (`CHI!`, `PON!`, `KAN!`,
+   `RIICHI!`, `RON!`, `TSUMO!`), delaying the `HandResult` modal on `RON`/`TSUMO` until the
+   cut-in finishes or is skipped.
+4. Replace repetitive single-motion Live2D looping with organic multi-frequency idle drift,
+   `LookAt` gaze shifts, varied per-seat blink intervals, distinct per-reaction procedural
+   choreography, and distinct sample motions in `scripts/live2d_pack.py`.
+**Why**: fills unused felt cleanly, gives every mahjong call unmistakable visual impact,
+keeps git 100% text-only for assets, and makes Live2D characters feel genuinely alive.
